@@ -348,7 +348,7 @@ export function buildAssetQrLabelHtml(
       <div class="qr-panel">
         <p class="qr-label">QR firmado</p>
         <div class="qr-frame">
-          <img class="qr" src="${qrDataUrl}" alt="QR ${tag}" />
+          <img class="qr" src="${escapeHtml(qrDataUrl)}" alt="QR ${tag}" />
         </div>
         <span class="scan-pill">Escanear</span>
       </div>
