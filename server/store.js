@@ -13,6 +13,7 @@ import {
 import { mutatePostgresStateWithLock } from './modules/postgres-state.js';
 import { normalizeTicketDates, syncTicketCycle } from './domain/ticket-lifecycle.js';
 import { buildPoolOptions, attachPoolErrorHandler, withPgRetry } from './modules/postgres-pool.js';
+import { leerEnteroDeEntorno } from './utils/env.js';
 import { resolveRuntimePaths } from './modules/runtime-paths.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -28,7 +29,9 @@ const {
   backupDir: BACKUP_DIR,
   seedFile: DEFAULT_SEED_FILE,
 } = resolveRuntimePaths({ dbFile: process.env.DB_FILE, defaultDataDir: DEFAULT_DATA_DIR });
-const DB_BACKUP_KEEP = Math.max(1, Math.trunc(Number(process.env.DB_BACKUP_KEEP || 50)));
+// Con NaN acá la poda no corría: `backups.length <= NaN` es false y el slice posterior
+// devolvía una lista vacía, así que los respaldos crecían sin techo y en silencio.
+const DB_BACKUP_KEEP = leerEnteroDeEntorno('DB_BACKUP_KEEP', { porDefecto: 50, min: 1 });
 const DB_BACKUP_ENABLE = String(process.env.DB_BACKUP_ENABLE || 'true').toLowerCase() !== 'false';
 const IS_PRODUCTION = String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production';
 const ALLOW_PRODUCTION_SEED = String(process.env.ALLOW_PRODUCTION_SEED || 'false').trim().toLowerCase() === 'true';
@@ -213,6 +216,10 @@ const DEFAULT_DB = {
 
 let queue = Promise.resolve();
 
+// Id más alto que ya existe en el documento. Debe mirar TODA colección que tome id de
+// `nextId`, porque de acá sale el piso cuando hay que reconstruir el contador. Los adjuntos
+// de ticket faltaban: toman id del mismo contador (routes/tickets.js) pero viven anidados
+// en cada ticket, así que una reconstrucción podía repartir un id que ya era de un adjunto.
 function maxExistingId(db) {
   const sources = [
     ...(Array.isArray(db.users) ? db.users : []),
@@ -221,6 +228,9 @@ function maxExistingId(db) {
     ...(Array.isArray(db.travelAdjustments) ? db.travelAdjustments : []),
     ...(Array.isArray(db.tickets) ? db.tickets : []),
     ...(Array.isArray(db.auditoria) ? db.auditoria : []),
+    ...(Array.isArray(db.tickets)
+      ? db.tickets.flatMap((ticket) => (Array.isArray(ticket?.attachments) ? ticket.attachments : []))
+      : []),
   ];
 
   return sources.reduce((acc, item) => {
@@ -906,13 +916,29 @@ function normalizeDbShape(db) {
   }
   normalized.auditoria = Array.isArray(db.auditoria) ? normalizeAuditEntries(db.auditoria) : [];
 
+  // `meta.nextId` guarda el ÚLTIMO id entregado, no el próximo libre. Esa es la convención
+  // que implementa `nextId()`: incrementa primero y devuelve el valor ya incrementado, así
+  // que el id entregado es igual a `meta.nextId`.
+  //
+  // Acá había un `+ 1` que leía el campo como "próximo libre", y las dos convenciones no
+  // se podían cumplir a la vez: tras entregarle el id N a una entrada de auditoría queda
+  // maxExistingId === meta.nextId === N, y `Math.max(N, N + 1)` dejaba N + 1. Cada
+  // normalización arrastraba un +1 que la escritura siguiente descargaba, así que el
+  // contador avanzaba de 2 en 2 por entrada y quemaba la mitad del espacio de ids. Peor:
+  // su valor pasaba a reflejar cuántas veces se normalizó el documento, no cuántos ids se
+  // repartieron.
+  //
+  // Sin el `+ 1` el guard sigue siendo seguro porque `nextId()` siempre entrega
+  // `meta.nextId + 1`, estrictamente mayor que cualquier id existente. Sobre una base que
+  // ya derivó hacia arriba no se reclama nada: los ids quemados quedan quemados y la deriva
+  // simplemente deja de acumularse.
   if (!normalized.meta || typeof normalized.meta !== 'object') {
-    normalized.meta = { nextId: maxExistingId(normalized) + 1 };
+    normalized.meta = { nextId: maxExistingId(normalized) };
   }
   if (!Number.isFinite(Number(normalized.meta.nextId))) {
-    normalized.meta.nextId = maxExistingId(normalized) + 1;
+    normalized.meta.nextId = maxExistingId(normalized);
   }
-  normalized.meta.nextId = Math.max(Math.trunc(Number(normalized.meta.nextId)), maxExistingId(normalized) + 1);
+  normalized.meta.nextId = Math.max(Math.trunc(Number(normalized.meta.nextId)), maxExistingId(normalized));
   normalized.meta.revision = Math.max(0, Math.trunc(Number(normalized.meta.revision) || 0));
 
   return normalized;
@@ -1199,7 +1225,16 @@ export async function updateDb(mutator) {
   const job = queue.then(async () => {
     const parsed = await readFileDbRaw();
     const db = normalizeDbShape(parsed);
-    const snapshotBefore = JSON.stringify(parsed);
+    // La foto previa se toma del documento YA NORMALIZADO, no del crudo. Comparando crudo
+    // contra normalizado, cualquier reparación de la normalización —una fecha desalineada,
+    // un campo que falta— era indistinguible de un cambio del mutador, así que una petición
+    // RECHAZADA terminaba escribiendo el documento y subiendo meta.revision, lo que invalida
+    // el ETag de bootstrap de todos los clientes conectados. Comparando normalizado contra
+    // normalizado, la pregunta que se responde es la correcta: ¿cambió algo el mutador?
+    //
+    // Las migraciones declaradas no dependen de esta comparación: readDbSnapshot las
+    // persiste por su cuenta cuando getDbMigrationFlags las marca como requeridas.
+    const snapshotBefore = JSON.stringify(db);
     const result = await mutator(db);
     const snapshotAfter = JSON.stringify(db);
 

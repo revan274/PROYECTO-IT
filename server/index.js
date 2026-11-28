@@ -13,6 +13,7 @@ import { createActivosRouter } from './routes/activos.js';
 import { createTicketsRouter } from './routes/tickets.js';
 import { createUsersRouter } from './routes/users.js';
 import { startKeepAlive } from './utils/keepAlive.js';
+import { leerEnteroDeEntorno } from './utils/env.js';
 import {
   getMailSettings,
   isMailEnabled,
@@ -126,8 +127,14 @@ const __dirname = path.dirname(__filename);
 
 const IMPORT_MAX_ROWS = 5000;
 const RISK_DUPLICATE_SAMPLE_LIMIT = 10;
-const TICKET_ATTACHMENT_MAX_BYTES = Math.max(64 * 1024, Math.trunc(Number(process.env.TICKET_ATTACHMENT_MAX_BYTES || 5 * 1024 * 1024)));
-const TICKET_ATTACHMENT_MAX_COUNT = Math.max(1, Math.trunc(Number(process.env.TICKET_ATTACHMENT_MAX_COUNT || 10)));
+const TICKET_ATTACHMENT_MAX_BYTES = leerEnteroDeEntorno('TICKET_ATTACHMENT_MAX_BYTES', {
+  porDefecto: 5 * 1024 * 1024,
+  min: 64 * 1024,
+});
+const TICKET_ATTACHMENT_MAX_COUNT = leerEnteroDeEntorno('TICKET_ATTACHMENT_MAX_COUNT', {
+  porDefecto: 10,
+  min: 1,
+});
 
 const CORS_ORIGINS = String(process.env.CORS_ORIGIN || process.env.CORS_ORIGINS || '')
   .split(',')
@@ -144,7 +151,7 @@ const TRUST_PROXY = process.env.TRUST_PROXY;
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: Math.max(10, Math.trunc(Number(process.env.AUTH_RATE_LIMIT_MAX || 30))),
+  max: leerEnteroDeEntorno('AUTH_RATE_LIMIT_MAX', { porDefecto: 30, min: 10 }),
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Demasiados intentos de autenticación. Intenta más tarde.' },
@@ -152,7 +159,7 @@ const authLimiter = rateLimit({
 
 const uploadLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: Math.max(5, Math.trunc(Number(process.env.UPLOAD_RATE_LIMIT_MAX || 12))),
+  max: leerEnteroDeEntorno('UPLOAD_RATE_LIMIT_MAX', { porDefecto: 12, min: 5 }),
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Demasiadas cargas de adjuntos. Intenta más tarde.' },
@@ -240,7 +247,7 @@ function configureCommonMiddleware(app) {
   }));
   app.use('/api', rateLimit({
     windowMs: 60 * 1000,
-    max: Math.max(60, Math.trunc(Number(process.env.RATE_LIMIT_MAX || 240))),
+    max: leerEnteroDeEntorno('RATE_LIMIT_MAX', { porDefecto: 240, min: 60 }),
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: 'Demasiadas solicitudes. Intenta más tarde.' },
