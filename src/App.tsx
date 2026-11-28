@@ -2336,6 +2336,7 @@ export default function App() {
                       supplyStockDrafts={supplyStockDrafts}
                       setSupplyStockDrafts={setSupplyStockDrafts}
                       confirmarStockManual={confirmarStockManual}
+                      onExportError={() => showToast('No se pudo exportar el Excel de insumos', 'error')}
                       insumoFormModal={{
                         isOpen: isSupplyModalOpen,
                         title: getModalTitle('insumo', editingAssetId, editingInsumoId),
