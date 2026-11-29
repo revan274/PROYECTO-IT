@@ -225,7 +225,13 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
 
       const isSelf = Number(req.authUser?.id) === Number(user.id);
       const nextRol = rol || user.rol;
-      if (!roleIsEnabledByCatalog(db, nextRol)) return { ok: false, code: 'ROLE_DISABLED' };
+      // Solo se valida el catálogo cuando el rol CAMBIA. Validando `nextRol` —que cae al rol
+      // que el usuario ya tenía— deshabilitar un rol en el catálogo dejaba a sus usuarios
+      // inmodificables: no se les podía corregir el correo ni, peor, desactivarlos, porque
+      // cualquier PATCH respondía ROLE_DISABLED. El admin quedaba obligado a cambiarles el
+      // rol antes de poder tocarlos. Deshabilitar un rol impide asignarlo, no administrar a
+      // quien lo tiene.
+      if (rol && !roleIsEnabledByCatalog(db, rol)) return { ok: false, code: 'ROLE_DISABLED' };
       const nextActivo = hasActivo ? activo : user.activo !== false;
 
       if (isSelf && (nextActivo === false || nextRol !== 'admin')) {
