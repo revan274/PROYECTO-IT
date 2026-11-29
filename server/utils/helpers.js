@@ -136,7 +136,14 @@ export function normalizeTextKey(value) {
     .toLowerCase();
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Excluye, además de los espacios, los caracteres con los que RFC 5322 separa y agrupa
+// direcciones: coma, punto y coma, dos puntos, <>, paréntesis, corchetes, comillas y barra
+// invertida. No es cosmético: nodemailer recibe los destinatarios unidos con ", " y PARSEA
+// esa cadena, así que un correo guardado como "luis,fuga@externo.com" pasaba la validación
+// y se convertía en DOS destinatarios reales. Comprobado ejecutando nodemailer: el sobre
+// salía con ["fuga@externo.com", ...]. Cada aviso de ticket se copiaba a una dirección
+// ajena. El patrón anterior solo rechazaba espacios y saltos de línea.
+const EMAIL_PATTERN = /^[^\s@,;:<>"()[\]\\]+@[^\s@,;:<>"()[\]\\]+\.[^\s@,;:<>"()[\]\\]+$/;
 
 export function isValidEmail(value) {
   const raw = asNonEmptyString(value);

@@ -20,7 +20,11 @@ const NOTIFY_TICKET_EMAIL = String(process.env.NOTIFY_TICKET_EMAIL || '').trim()
 
 const MAIL_ENABLED = Boolean(SMTP_USER && SMTP_PASS && MAIL_FROM);
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Mismo patrón que `isValidEmail` en utils/helpers.js, y por el mismo motivo: los
+// destinatarios se unen con ", " y nodemailer PARSEA esa cadena, así que una coma dentro de
+// una dirección agrega destinatarios. Esta es la última barrera antes del envío, así que
+// tiene que rechazar los separadores aunque el valor ya haya pasado por otra validación.
+const EMAIL_PATTERN = /^[^\s@,;:<>"()[\]\\]+@[^\s@,;:<>"()[\]\\]+\.[^\s@,;:<>"()[\]\\]+$/;
 
 function isValidRecipient(value) {
   const raw = String(value || '').trim();
