@@ -4,10 +4,20 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Premium Fonts -->
+    <!--
+      Fuentes. Los pesos NO son a gusto: salen de contar las clases de Tailwind en src/.
+      Inter: 400 (por defecto del body), 500 (font-medium, 2 usos), 600 (font-semibold, 13),
+      700 (font-bold, 39) y 900 (font-black, 437). No hay font-light, font-extrabold,
+      font-normal ni pesos arbitrarios font-[NNN], asi que 300 y 800 se pedian de mas.
+      Outfit: solo 900. Sus 13 usos van TODOS con font-black, y antes se pedian 400 a 800
+      sin pedir el 900, asi que esos titulos renderizaban con el peso mas cercano (800) en
+      lugar del que declara el codigo. Este cambio corrige esa fidelidad.
+      No agregues pesos sin contar los usos primero: cada uno es una declaracion mas en un
+      CSS que bloquea el render y viene de un tercero.
+    -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=Outfit:wght@900&display=swap" rel="stylesheet">
     <meta name="author" content="Supermercado los Gigantes" />
     <title>Mesa IT | Supermercado los Gigantes</title>
   </head>
