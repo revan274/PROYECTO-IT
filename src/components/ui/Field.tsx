@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 
-const LABEL_CLASSES = 'block text-[10px] font-black uppercase tracking-widest text-slate-400';
-const ERROR_CLASSES = 'px-1 text-[10px] font-black uppercase tracking-wider text-red-500';
-const HINT_CLASSES = 'text-[10px] text-slate-400 font-black uppercase tracking-wider';
+const LABEL_CLASSES = 'block text-xs font-medium text-text-muted';
+const ERROR_CLASSES = 'px-1 text-xs font-medium text-critical';
+const HINT_CLASSES = 'text-xs font-normal text-text-subtle';
 
 export interface FieldProps {
   /** Etiqueta del campo. ReactNode para permitir composición. */

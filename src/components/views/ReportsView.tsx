@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
@@ -173,6 +173,21 @@ interface ReportsViewProps {
   reportSupplySnapshot: SupplySnapshot;
 }
 
+const CARD = 'bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card)';
+
+function barPct(count: number, max: number): number {
+  const pct = max > 0 ? Math.round((count / max) * 100) : 0;
+  return Math.min(100, Math.max(0, pct));
+}
+
+function DistBar({ count, max, className }: { count: number; max: number; className?: string }) {
+  return (
+    <div className={['h-1.5 rounded-full bg-surface-sunken overflow-hidden', className].filter(Boolean).join(' ')}>
+      <div className="h-full rounded-full bg-border-strong" style={{ width: `${barPct(count, max)}%` }} />
+    </div>
+  );
+}
+
 export function ReportsView({
   openReportExecutivePresentation,
   exportReportExcel,
@@ -280,49 +295,43 @@ export function ReportsView({
   reportInventorySnapshot,
   reportSupplySnapshot,
 }: ReportsViewProps) {
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
+  const hiddenActiveFilters = [
+    reportAreaFilter !== 'TODAS',
+    reportPriorityFilter !== 'TODAS',
+    reportAttentionFilter !== 'TODAS',
+    reportTechnicianFilter !== 'TODOS',
+  ].filter(Boolean).length;
+
   return (
     <div className="space-y-6">
-      <div className="glass-panel bg-white/90 rounded-[2.5rem] shadow-2xl border border-white/40 overflow-hidden">
-        <div className="p-8 border-b border-slate-50 bg-slate-50/30 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className={`${CARD} overflow-hidden`}>
+        <div className="p-6 border-b border-border flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Analitica Operativa</p>
-            <h3 className="font-black font-['Outfit'] text-slate-800 uppercase tracking-tight text-2xl">Reporteria Ejecutiva</h3>
+            <p className="text-xs font-medium tracking-wide text-text-subtle">Analítica operativa</p>
+            <h3 className="text-lg font-semibold text-text">Reportería ejecutiva</h3>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="plain" size="bare"
-              onClick={openReportExecutivePresentation}
-              className="px-4 py-3 rounded-2xl border border-indigo-200 bg-indigo-50 text-xs font-black uppercase text-indigo-700 hover:bg-indigo-100"
-            >
-              Abrir Presentacion
+            <Button variant="primary" onClick={openReportExecutivePresentation}>
+              Abrir presentación
             </Button>
-            <Button variant="plain" size="bare"
-              onClick={exportReportExcel}
-              className="px-4 py-3 rounded-2xl border border-emerald-200 bg-emerald-50 text-xs font-black uppercase text-emerald-700 hover:bg-emerald-100"
-            >
+            <Button variant="secondary" onClick={exportReportExcel}>
               Exportar Excel
             </Button>
-            <Button variant="plain" size="bare"
-              onClick={exportReportCsv}
-              className="px-4 py-3 rounded-2xl border border-emerald-200 bg-emerald-50 text-xs font-black uppercase text-emerald-700 hover:bg-emerald-100"
-            >
+            <Button variant="secondary" onClick={exportReportCsv}>
               Exportar CSV
             </Button>
-            <Button variant="plain" size="bare"
-              onClick={exportReportPdf}
-              className="px-4 py-3 rounded-2xl border border-blue-200 bg-blue-50 text-xs font-black uppercase text-blue-700 hover:bg-blue-100"
-            >
+            <Button variant="secondary" onClick={exportReportPdf}>
               Exportar PDF
             </Button>
           </div>
-          <p className="text-xs font-bold text-slate-500" aria-live="polite">
+          <p className="text-xs text-text-muted" aria-live="polite">
             Exportando {reportTicketsCount} registros según los filtros de Reportería
           </p>
         </div>
 
-        <div className="p-8 border-b border-slate-50 space-y-4">
-          {/* Nueve columnas iguales dejaban ~105 px por filtro y truncaban toda etiqueta
-              a media palabra ("Sucursal: todas" -> "SUCURS"). Con auto-fit cada filtro
-              reclama el ancho que necesita y la fila se parte cuando toca. */}
+        <div className="p-6 space-y-4">
+          {/* Con auto-fit cada filtro reclama el ancho que necesita y la fila se parte cuando toca. */}
           <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(12rem,1fr))]">
             <Input
               type="date"
@@ -349,18 +358,6 @@ export function ReportsView({
               ))}
             </Select>
             <Select
-              value={reportAreaFilter}
-              onChange={(event) => setReportAreaFilter(event.target.value)}
-              variant="filter"
-            >
-              <option value="TODAS">Area: todas</option>
-              {reportAreaOptions.map((area) => (
-                <option key={`rep-area-${area}`} value={area}>
-                  {area}
-                </option>
-              ))}
-            </Select>
-            <Select
               value={reportStateFilter}
               onChange={(event) => setReportStateFilter(event.target.value as ReportStateFilter)}
               variant="filter"
@@ -372,118 +369,136 @@ export function ReportsView({
                 </option>
               ))}
             </Select>
-            <Select
-              value={reportPriorityFilter}
-              onChange={(event) => setReportPriorityFilter(event.target.value as ReportPriorityFilter)}
-              variant="filter"
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Button
+              className="text-xs"
+              aria-expanded={showMoreFilters}
+              onClick={() => setShowMoreFilters((prev) => !prev)}
             >
-              <option value="TODAS">Prioridad: todas</option>
-              <option value="MEDIA">Media</option>
-              <option value="ALTA">Alta</option>
-              <option value="CRITICA">Critica</option>
-            </Select>
-            <Select
-              value={reportAttentionFilter}
-              onChange={(event) => setReportAttentionFilter(event.target.value as ReportAttentionFilter)}
-              variant="filter"
-            >
-              <option value="TODAS">Atención: todas</option>
-              {ticketAttentionTypes.map((type) => (
-                <option key={`rep-attention-${type}`} value={type}>
-                  {formatTicketAttentionType(type)}
-                </option>
-              ))}
-            </Select>
-            <Select
-              value={reportTechnicianFilter}
-              onChange={(event) => setReportTechnicianFilter(event.target.value)}
-              variant="filter"
-            >
-              <option value="TODOS">Técnico: todos</option>
-              <option value="SIN_ASIGNAR">Técnico: sin asignar</option>
-              {reportTechnicianOptions.map((name) => (
-                <option key={`rep-tech-${name}`} value={name}>
-                  {name}
-                </option>
-              ))}
-            </Select>
-            <Button variant="plain" size="bare"
-              onClick={resetReportFilters}
-              className="px-4 py-3 rounded-2xl border border-slate-200 bg-white text-xs font-black uppercase text-slate-600 hover:bg-slate-50"
-            >
+              {showMoreFilters ? 'Menos filtros' : 'Más filtros'}
+              {hiddenActiveFilters > 0 ? ` (${hiddenActiveFilters})` : ''}
+            </Button>
+            <Button className="text-xs" onClick={resetReportFilters}>
               Limpiar
             </Button>
           </div>
 
-          <div className="flex flex-col lg:flex-row gap-3">
-            <div className="flex-1 flex flex-col sm:flex-row gap-2">
-              <Input
-                type="text"
-                value={reportPresetName}
-                onChange={(event) => setReportPresetName(event.target.value)}
-                placeholder="Nombre del preset"
-                variant="filter" className="flex-1"
-              />
-              <Button variant="plain" size="bare"
-                onClick={saveCurrentReportFilterPreset}
-                className="px-4 py-3 rounded-2xl border border-indigo-200 bg-indigo-50 text-xs font-black uppercase text-indigo-700 hover:bg-indigo-100"
-              >
-                Guardar Preset
-              </Button>
-            </div>
-            <div className="text-[10px] font-black uppercase tracking-widest text-slate-400 self-center">
-              Presets guardados: {reportFilterPresets.length}
-            </div>
-          </div>
+          {showMoreFilters && (
+            <div className="space-y-4">
+              <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(12rem,1fr))]">
+                <Select
+                  value={reportAreaFilter}
+                  onChange={(event) => setReportAreaFilter(event.target.value)}
+                  variant="filter"
+                >
+                  <option value="TODAS">Area: todas</option>
+                  {reportAreaOptions.map((area) => (
+                    <option key={`rep-area-${area}`} value={area}>
+                      {area}
+                    </option>
+                  ))}
+                </Select>
+                <Select
+                  value={reportPriorityFilter}
+                  onChange={(event) => setReportPriorityFilter(event.target.value as ReportPriorityFilter)}
+                  variant="filter"
+                >
+                  <option value="TODAS">Prioridad: todas</option>
+                  <option value="MEDIA">Media</option>
+                  <option value="ALTA">Alta</option>
+                  <option value="CRITICA">Critica</option>
+                </Select>
+                <Select
+                  value={reportAttentionFilter}
+                  onChange={(event) => setReportAttentionFilter(event.target.value as ReportAttentionFilter)}
+                  variant="filter"
+                >
+                  <option value="TODAS">Atención: todas</option>
+                  {ticketAttentionTypes.map((type) => (
+                    <option key={`rep-attention-${type}`} value={type}>
+                      {formatTicketAttentionType(type)}
+                    </option>
+                  ))}
+                </Select>
+                <Select
+                  value={reportTechnicianFilter}
+                  onChange={(event) => setReportTechnicianFilter(event.target.value)}
+                  variant="filter"
+                >
+                  <option value="TODOS">Técnico: todos</option>
+                  <option value="SIN_ASIGNAR">Técnico: sin asignar</option>
+                  {reportTechnicianOptions.map((name) => (
+                    <option key={`rep-tech-${name}`} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
 
-          <div className="flex flex-wrap gap-2">
-            {reportFilterPresets.map((preset) => (
-              <div key={preset.id} className="flex items-center rounded-2xl border border-slate-200 overflow-hidden bg-white">
-                <Button variant="plain" size="bare"
-                  onClick={() => applyReportFilterPreset(preset)}
-                  className="px-3 py-2 text-[10px] font-black uppercase text-slate-700 hover:bg-slate-50"
-                >
-                  {preset.name}
-                </Button>
-                <Button variant="plain" size="bare"
-                  onClick={() => deleteReportFilterPreset(preset)}
-                  className="px-3 py-2 text-[10px] font-black uppercase text-red-500 border-l border-slate-200 hover:bg-red-50"
-                >
-                  Eliminar
-                </Button>
+              <div className="flex flex-col lg:flex-row gap-3">
+                <div className="flex-1 flex flex-col sm:flex-row gap-2">
+                  <Input
+                    type="text"
+                    value={reportPresetName}
+                    onChange={(event) => setReportPresetName(event.target.value)}
+                    placeholder="Nombre del preset"
+                    variant="filter" className="flex-1"
+                  />
+                  <Button onClick={saveCurrentReportFilterPreset}>
+                    Guardar preset
+                  </Button>
+                </div>
+                <div className="text-xs text-text-subtle self-center tabular-nums">
+                  Presets guardados: {reportFilterPresets.length}
+                </div>
               </div>
-            ))}
-            {reportFilterPresets.length === 0 && (
-              <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                No hay presets guardados para este usuario.
+
+              <div className="flex flex-wrap gap-2">
+                {reportFilterPresets.map((preset) => (
+                  <div key={preset.id} className="flex items-center rounded-(--radius-control) border border-border overflow-hidden bg-surface">
+                    <Button variant="plain" size="bare"
+                      onClick={() => applyReportFilterPreset(preset)}
+                      className="px-3 py-2 text-xs font-medium text-text hover:bg-surface-sunken"
+                    >
+                      {preset.name}
+                    </Button>
+                    <Button variant="plain" size="bare"
+                      onClick={() => deleteReportFilterPreset(preset)}
+                      className="px-3 py-2 text-xs font-medium text-critical border-l border-border hover:bg-critical-soft"
+                    >
+                      Eliminar
+                    </Button>
+                  </div>
+                ))}
+                {reportFilterPresets.length === 0 && (
+                  <div className="text-xs text-text-subtle">
+                    No hay presets guardados para este usuario.
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
 
-      <div className="bg-white border border-slate-100 rounded-[2.5rem] shadow-xl overflow-hidden">
-        <div className="p-8 border-b border-slate-50 bg-amber-50/30 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <div className="mb-3 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-amber-700">Movilidad y combustible</p>
-            <h3 className="font-black font-['Outfit'] text-slate-800 uppercase tracking-tight text-2xl">Formato Mensual de Viajes IT</h3>
+            <p className="text-xs font-medium tracking-wide text-text-subtle">Movilidad y combustible</p>
+            <h3 className="text-lg font-semibold text-text">Formato mensual de viajes IT</h3>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="plain" size="bare"
-              onClick={openTravelMovementSheet}
-              className="px-4 py-3 rounded-2xl border border-amber-300 bg-amber-100 text-xs font-black uppercase text-amber-800 hover:bg-amber-200"
-            >
-              Abrir Formato
+            <Button onClick={openTravelMovementSheet}>
+              Abrir formato
             </Button>
-            <Button variant="plain" size="bare"
-              onClick={printTravelMovementSheet}
-              className="px-4 py-3 rounded-2xl border border-orange-300 bg-orange-100 text-xs font-black uppercase text-orange-800 hover:bg-orange-200"
-            >
-              Imprimir Formato
+            <Button onClick={printTravelMovementSheet}>
+              Imprimir formato
             </Button>
           </div>
         </div>
-        <div className="p-8 space-y-6">
+        <div className={`${CARD} p-6 space-y-6`}>
           <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(12rem,1fr))]">
             <Input
               type="month"
@@ -542,17 +557,17 @@ export function ReportsView({
           </div>
 
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 space-y-3">
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+            <div className="rounded-(--radius-control) border border-border bg-surface-sunken p-4 space-y-3">
+              <p className="text-xs font-medium text-text-subtle">
                 Tabla de rutas / kms base
               </p>
               <div className="space-y-2">
                 {travelDestinationRules.map((row) => (
-                  <div key={`travel-kms-${row.code}`} className="grid grid-cols-1 gap-2 rounded-2xl border border-slate-200 bg-white p-3 sm:grid-cols-[42px_minmax(0,1fr)_88px_76px] sm:items-center">
-                    <div className="text-xs font-black uppercase text-slate-500 text-center">#{row.index}</div>
-                    <div className="text-xs font-black uppercase text-slate-700">{row.label}</div>
-                    <div className="px-3 py-2 text-xs font-black uppercase text-slate-700 text-center">{row.kms} km</div>
-                    <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 text-left sm:text-right">
+                  <div key={`travel-kms-${row.code}`} className="grid grid-cols-1 gap-2 rounded-(--radius-control) border border-border bg-surface p-3 sm:grid-cols-[42px_minmax(0,1fr)_88px_76px] sm:items-center">
+                    <div className="text-xs font-medium text-text-subtle text-center tabular-nums">#{row.index}</div>
+                    <div className="text-xs font-medium text-text">{row.label}</div>
+                    <div className="px-3 py-2 text-xs font-medium text-text text-center tabular-nums">{row.kms} km</div>
+                    <div className="text-xs text-text-subtle text-left sm:text-right tabular-nums">
                       {travelSuggestedTripsByCode.get(row.code) || 0} viajes
                     </div>
                   </div>
@@ -560,35 +575,35 @@ export function ReportsView({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-100 bg-amber-50/50 p-5 space-y-3">
-              <p className="text-[10px] font-black uppercase tracking-widest text-amber-700">Resumen del formato</p>
+            <div className="rounded-(--radius-control) border border-border bg-surface-sunken p-4 space-y-3">
+              <p className="text-xs font-medium text-text-subtle">Resumen del formato</p>
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl bg-white border border-amber-100 px-4 py-3">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-amber-600">Mes</p>
-                  <p className="text-sm font-black uppercase text-slate-800">{travelMonthLabel}</p>
+                <div className="rounded-(--radius-control) bg-surface border border-border px-4 py-3">
+                  <p className="text-xs text-text-subtle">Mes</p>
+                  <p className="text-sm font-semibold text-text">{travelMonthLabel}</p>
                 </div>
-                <div className="rounded-xl bg-white border border-amber-100 px-4 py-3">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-amber-600">Reporta</p>
-                  <p className="text-sm font-black uppercase text-slate-800">{effectiveTravelReporterName}</p>
+                <div className="rounded-(--radius-control) bg-surface border border-border px-4 py-3">
+                  <p className="text-xs text-text-subtle">Reporta</p>
+                  <p className="text-sm font-semibold text-text">{effectiveTravelReporterName}</p>
                 </div>
-                <div className="rounded-xl bg-white border border-amber-100 px-4 py-3">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-amber-600">Total viajes</p>
-                  <p className="text-2xl font-black text-slate-800">{travelTotalTrips}</p>
+                <div className="rounded-(--radius-control) bg-surface border border-border px-4 py-3">
+                  <p className="text-xs text-text-subtle">Total viajes</p>
+                  <p className="text-2xl font-semibold tabular-nums text-text">{travelTotalTrips}</p>
                 </div>
-                <div className="rounded-xl bg-white border border-amber-100 px-4 py-3">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-amber-600">Total kms</p>
-                  <p className="text-2xl font-black text-slate-800">{formatTravelNumber(travelTotalKms)}</p>
+                <div className="rounded-(--radius-control) bg-surface border border-border px-4 py-3">
+                  <p className="text-xs text-text-subtle">Total kms</p>
+                  <p className="text-2xl font-semibold tabular-nums text-text">{formatTravelNumber(travelTotalKms)}</p>
                 </div>
-                <div className="rounded-xl bg-white border border-amber-100 px-4 py-3">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-amber-600">Rendimiento</p>
-                  <p className="text-sm font-black uppercase text-slate-800">{travelFuelEfficiencyValue} km/l</p>
+                <div className="rounded-(--radius-control) bg-surface border border-border px-4 py-3">
+                  <p className="text-xs text-text-subtle">Rendimiento</p>
+                  <p className="text-sm font-semibold tabular-nums text-text">{travelFuelEfficiencyValue} km/l</p>
                 </div>
-                <div className="rounded-xl bg-white border border-amber-100 px-4 py-3">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-amber-600">Litros</p>
-                  <p className="text-2xl font-black text-slate-800">{travelFuelEfficiencyValue > 0 ? travelFuelLiters.toFixed(1) : 'N/D'}</p>
+                <div className="rounded-(--radius-control) bg-surface border border-border px-4 py-3">
+                  <p className="text-xs text-text-subtle">Litros</p>
+                  <p className="text-2xl font-semibold tabular-nums text-text">{travelFuelEfficiencyValue > 0 ? travelFuelLiters.toFixed(1) : 'N/D'}</p>
                 </div>
               </div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+              <p className="text-xs text-text-subtle">
                 El formato toma tickets del mes seleccionado y respeta filtros de sucursal, área, estado y prioridad.
               </p>
             </div>
@@ -597,51 +612,51 @@ export function ReportsView({
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
-        <div className="bg-white border border-slate-100 rounded-2xl p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Tickets</p>
-          <p className="text-3xl font-black text-slate-800">{reportTicketsCount}</p>
+        <div className={`${CARD} p-4`}>
+          <p className="text-xs text-text-subtle">Tickets</p>
+          <p className="text-2xl font-semibold tabular-nums text-text">{reportTicketsCount}</p>
           {hasReportComparison && (
-            <p className={`text-[10px] font-black uppercase tracking-wider mt-2 ${reportTicketsTrend.toneClass}`}>{reportTicketsTrend.label}</p>
+            <p className={`text-xs mt-2 ${reportTicketsTrend.toneClass}`}>{reportTicketsTrend.label}</p>
           )}
         </div>
-        <div className="bg-white border border-slate-100 rounded-2xl p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Abiertos</p>
-          <p className="text-3xl font-black text-blue-600">{reportOpenCount}</p>
+        <div className={`${CARD} p-4`}>
+          <p className="text-xs text-text-subtle">Abiertos</p>
+          <p className="text-2xl font-semibold tabular-nums text-text">{reportOpenCount}</p>
           {hasReportComparison && (
-            <p className={`text-[10px] font-black uppercase tracking-wider mt-2 ${reportOpenTrend.toneClass}`}>{reportOpenTrend.label}</p>
+            <p className={`text-xs mt-2 ${reportOpenTrend.toneClass}`}>{reportOpenTrend.label}</p>
           )}
         </div>
-        <div className="bg-white border border-slate-100 rounded-2xl p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Cerrados</p>
-          <p className="text-3xl font-black text-green-600">{reportClosedCount}</p>
+        <div className={`${CARD} p-4`}>
+          <p className="text-xs text-text-subtle">Cerrados</p>
+          <p className="text-2xl font-semibold tabular-nums text-text">{reportClosedCount}</p>
         </div>
-        <div className="bg-green-50 border border-green-100 rounded-2xl p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-green-700">Cumplimiento SLA</p>
-          <p className="text-3xl font-black text-green-700">{reportSlaCompliancePct === null ? 'N/D' : `${reportSlaCompliancePct}%`}</p>
-          <p className="text-[10px] font-black uppercase tracking-widest text-green-600">
+        <div className={`${CARD} p-4`}>
+          <p className="text-xs text-text-subtle">Cumplimiento SLA</p>
+          <p className="text-2xl font-semibold tabular-nums text-text">{reportSlaCompliancePct === null ? 'N/D' : `${reportSlaCompliancePct}%`}</p>
+          <p className="text-xs text-text-subtle">
             {reportSlaTotalCount > 0 ? `${reportSlaCompliantCount}/${reportSlaTotalCount} resueltos en tiempo` : 'Sin resoluciones evaluables'}
           </p>
           {hasReportComparison && (
-            <p className={`text-[10px] font-black uppercase tracking-wider mt-2 ${reportSlaComplianceTrend.toneClass}`}>
+            <p className={`text-xs mt-2 ${reportSlaComplianceTrend.toneClass}`}>
               {reportSlaComplianceTrend.label}
             </p>
           )}
         </div>
-        <div className="bg-white border border-slate-100 rounded-2xl p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">SLA Vencido</p>
-          <p className="text-3xl font-black text-red-600">{reportSlaExpiredCount}</p>
+        <div className={`${CARD} p-4`}>
+          <p className="text-xs text-text-subtle">SLA vencido</p>
+          <p className={`text-2xl font-semibold tabular-nums ${reportSlaExpiredCount > 0 ? 'text-critical' : 'text-text'}`}>{reportSlaExpiredCount}</p>
         </div>
-        <div className="bg-white border border-slate-100 rounded-2xl p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Traslados Req.</p>
-          <p className="text-3xl font-black text-amber-600">{reportTravelCount}</p>
+        <div className={`${CARD} p-4`}>
+          <p className="text-xs text-text-subtle">Traslados req.</p>
+          <p className="text-2xl font-semibold tabular-nums text-text">{reportTravelCount}</p>
         </div>
       </div>
 
-      <section className="rounded-[2.5rem] border border-slate-100 bg-white p-6 shadow-xl sm:p-8" aria-labelledby="first-response-title">
+      <section className={`${CARD} p-6`} aria-labelledby="first-response-title">
         <div className="mb-5">
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Atención inicial</p>
-          <h4 id="first-response-title" className="text-base font-black uppercase text-slate-800">Tiempo de primera respuesta</h4>
-          <p className="mt-1 text-xs font-semibold text-slate-500">Desde la creación hasta la primera atención. No es tiempo de resolución.</p>
+          <p className="text-xs font-medium tracking-wide text-text-subtle">Atención inicial</p>
+          <h4 id="first-response-title" className="text-lg font-semibold text-text">Tiempo de primera respuesta</h4>
+          <p className="mt-1 text-xs text-text-muted">Desde la creación hasta la primera atención. No es tiempo de resolución.</p>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {[
@@ -649,11 +664,11 @@ export function ReportsView({
             { label: 'Mediana', value: reportMedianFirstResponseHours },
             { label: 'P90', value: reportP90FirstResponseHours },
           ].map((metric) => (
-            <div key={metric.label} className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{metric.label}</p>
-              <p className="mt-2 text-3xl font-black text-indigo-700 tabular-nums">{metric.value === null ? 'N/D' : `${metric.value} h`}</p>
+            <div key={metric.label} className="rounded-(--radius-control) border border-border bg-surface-sunken p-4">
+              <p className="text-xs text-text-subtle">{metric.label}</p>
+              <p className="mt-2 text-2xl font-semibold tabular-nums text-text">{metric.value === null ? 'N/D' : `${metric.value} h`}</p>
               {metric.label === 'Mediana' && hasReportComparison && (
-                <p className={`mt-2 text-[10px] font-black uppercase tracking-wider ${reportFirstResponseMedianTrend.toneClass}`}>
+                <p className={`mt-2 text-xs ${reportFirstResponseMedianTrend.toneClass}`}>
                   {reportFirstResponseMedianTrend.label}
                 </p>
               )}
@@ -662,11 +677,11 @@ export function ReportsView({
         </div>
       </section>
 
-      <section className="rounded-[2.5rem] border border-slate-100 bg-white p-6 shadow-xl sm:p-8" aria-labelledby="resolution-time-title">
+      <section className={`${CARD} p-6`} aria-labelledby="resolution-time-title">
         <div className="mb-5">
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Resolución técnica</p>
-          <h4 id="resolution-time-title" className="text-base font-black uppercase text-slate-800">MTTR por ciclo resuelto</h4>
-          <p className="mt-1 text-xs font-semibold text-slate-500">Inicio del ciclo → resolución. El cierre administrativo no interviene.</p>
+          <p className="text-xs font-medium tracking-wide text-text-subtle">Resolución técnica</p>
+          <h4 id="resolution-time-title" className="text-lg font-semibold text-text">MTTR por ciclo resuelto</h4>
+          <p className="mt-1 text-xs text-text-muted">Inicio del ciclo → resolución. El cierre administrativo no interviene.</p>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {[
@@ -674,11 +689,11 @@ export function ReportsView({
             { label: 'Mediana', value: reportMedianResolutionHours },
             { label: 'P90', value: reportP90ResolutionHours },
           ].map((metric) => (
-            <div key={metric.label} className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{metric.label}</p>
-              <p className="mt-2 text-3xl font-black text-emerald-700 tabular-nums">{metric.value === null ? 'N/D' : `${metric.value} h`}</p>
+            <div key={metric.label} className="rounded-(--radius-control) border border-border bg-surface-sunken p-4">
+              <p className="text-xs text-text-subtle">{metric.label}</p>
+              <p className="mt-2 text-2xl font-semibold tabular-nums text-text">{metric.value === null ? 'N/D' : `${metric.value} h`}</p>
               {metric.label === 'Mediana' && hasReportComparison && (
-                <p className={`mt-2 text-[10px] font-black uppercase tracking-wider ${reportMttrMedianTrend.toneClass}`}>
+                <p className={`mt-2 text-xs ${reportMttrMedianTrend.toneClass}`}>
                   {reportMttrMedianTrend.label}
                 </p>
               )}
@@ -687,57 +702,47 @@ export function ReportsView({
         </div>
       </section>
 
-      <div className="bg-white border border-slate-100 rounded-[2.5rem] p-8 space-y-5 shadow-xl">
+      <div className={`${CARD} p-6 space-y-5`}>
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
           <div>
-            <h4 className="text-base font-black uppercase text-slate-800">
-              Tendencia {reportTrendMode === 'SEMANAL' ? 'Semanal' : 'Diaria'}: Creados vs Cerrados
+            <h4 className="text-lg font-semibold text-text">
+              Tendencia {reportTrendMode === 'SEMANAL' ? 'semanal' : 'diaria'}: creados vs cerrados
             </h4>
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+            <p className="text-xs text-text-subtle">
               Creado por fecha de alta y cerrado por fecha de cierre
             </p>
           </div>
-          <div className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+          <div className="text-xs text-text-muted tabular-nums">
             Creados: {reportCreatedInPeriodCount} | Cerrados: {reportClosedInPeriodCount}
           </div>
         </div>
         <div className="space-y-4">
           {reportLifecycleTrend.map((item) => (
             <div key={`report-trend-${item.key}`} className="space-y-2">
-              <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-slate-500">
+              <div className="flex items-center justify-between text-xs text-text-muted">
                 <span>{item.label}</span>
-                <span>Cre: {item.created} | Cer: {item.closed}</span>
+                <span className="tabular-nums">Cre: {item.created} | Cer: {item.closed}</span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                <div className="rounded-xl border border-blue-100 bg-blue-50 p-2">
-                  <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-blue-700">
+                <div className="rounded-(--radius-control) border border-border p-2">
+                  <div className="flex items-center justify-between text-xs text-text-muted">
                     <span>Creados</span>
-                    <span>{item.created}</span>
+                    <span className="tabular-nums text-text">{item.created}</span>
                   </div>
-                  <div className="mt-1 h-2 rounded-full bg-blue-100 overflow-hidden">
-                    <div
-                      className="h-full bg-blue-500"
-                      style={{ width: `${Math.round((item.created / reportLifecycleTrendMax) * 100)}%` }}
-                    />
-                  </div>
+                  <DistBar count={item.created} max={reportLifecycleTrendMax} className="mt-1" />
                 </div>
-                <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-2">
-                  <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-emerald-700">
+                <div className="rounded-(--radius-control) border border-border p-2">
+                  <div className="flex items-center justify-between text-xs text-text-muted">
                     <span>Cerrados</span>
-                    <span>{item.closed}</span>
+                    <span className="tabular-nums text-text">{item.closed}</span>
                   </div>
-                  <div className="mt-1 h-2 rounded-full bg-emerald-100 overflow-hidden">
-                    <div
-                      className="h-full bg-emerald-500"
-                      style={{ width: `${Math.round((item.closed / reportLifecycleTrendMax) * 100)}%` }}
-                    />
-                  </div>
+                  <DistBar count={item.closed} max={reportLifecycleTrendMax} className="mt-1" />
                 </div>
               </div>
             </div>
           ))}
           {reportLifecycleTrend.length === 0 && (
-            <div className="border border-dashed border-slate-200 rounded-2xl p-4 text-center text-[10px] font-black uppercase tracking-wider text-slate-400">
+            <div className="border border-dashed border-border rounded-(--radius-control) p-4 text-center text-xs text-text-subtle">
               Sin datos para tendencia en este periodo.
             </div>
           )}
@@ -745,10 +750,10 @@ export function ReportsView({
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <div className="bg-white border border-slate-100 rounded-[2.5rem] p-8 space-y-5 shadow-xl">
+        <div className={`${CARD} p-6 space-y-5`}>
           <div className="flex items-center justify-between">
-            <h4 className="text-base font-black uppercase text-slate-800">Tickets por Estado</h4>
-            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Drill-down</span>
+            <h4 className="text-lg font-semibold text-text">Tickets por estado</h4>
+            <span className="text-xs text-text-subtle">Drill-down</span>
           </div>
           {reportStateBars.map((item) => (
             <Button variant="plain" size="bare"
@@ -756,24 +761,19 @@ export function ReportsView({
               onClick={() => applyReportDrillDown({ estado: item.label as TicketEstado })}
               className="w-full flex-col items-stretch text-left space-y-1"
             >
-              <div className="flex items-center justify-between text-xs font-black uppercase text-slate-600">
+              <div className="flex items-center justify-between text-sm text-text-muted">
                 <span>{item.label}</span>
-                <span>{item.count}</span>
+                <span className="tabular-nums text-text">{item.count}</span>
               </div>
-              <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                <div
-                  className="h-full bg-brand"
-                  style={{ width: `${Math.round((item.count / reportStateMax) * 100)}%` }}
-                />
-              </div>
+              <DistBar count={item.count} max={reportStateMax} />
             </Button>
           ))}
         </div>
 
-        <div className="bg-white border border-slate-100 rounded-[2.5rem] p-8 space-y-5 shadow-xl">
+        <div className={`${CARD} p-6 space-y-5`}>
           <div className="flex items-center justify-between">
-            <h4 className="text-base font-black uppercase text-slate-800">Tickets por Sucursal</h4>
-            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Drill-down</span>
+            <h4 className="text-lg font-semibold text-text">Tickets por sucursal</h4>
+            <span className="text-xs text-text-subtle">Drill-down</span>
           </div>
           {reportBranchBars.map((item) => (
             <Button variant="plain" size="bare"
@@ -781,20 +781,15 @@ export function ReportsView({
               onClick={() => applyReportDrillDown({ sucursalCode: item.code })}
               className="w-full flex-col items-stretch text-left space-y-1"
             >
-              <div className="flex items-center justify-between text-xs font-black uppercase text-slate-600">
+              <div className="flex items-center justify-between text-sm text-text-muted">
                 <span>{item.label}</span>
-                <span>{item.count}</span>
+                <span className="tabular-nums text-text">{item.count}</span>
               </div>
-              <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                <div
-                  className="h-full bg-indigo-500"
-                  style={{ width: `${Math.round((item.count / reportBranchMax) * 100)}%` }}
-                />
-              </div>
+              <DistBar count={item.count} max={reportBranchMax} />
             </Button>
           ))}
           {reportBranchBars.length === 0 && (
-            <div className="border border-dashed border-slate-200 rounded-2xl p-4 text-center text-[10px] font-black uppercase tracking-wider text-slate-400">
+            <div className="border border-dashed border-border rounded-(--radius-control) p-4 text-center text-xs text-text-subtle">
               Sin datos de sucursal para este periodo.
             </div>
           )}
@@ -802,27 +797,25 @@ export function ReportsView({
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="bg-white border border-slate-100 rounded-[2.5rem] p-8 space-y-4 shadow-xl">
-          <h4 className="text-base font-black uppercase text-slate-800">Top Areas</h4>
+        <div className={`${CARD} p-6 space-y-4`}>
+          <h4 className="text-lg font-semibold text-text">Top áreas</h4>
           {reportAreaBars.slice(0, 8).map((item) => (
             <Button variant="plain" size="bare"
               key={`report-area-${item.label}`}
               onClick={() => applyReportDrillDown({ area: item.label })}
               className="w-full flex-col items-stretch text-left space-y-1"
             >
-              <div className="flex items-center justify-between text-xs font-black uppercase text-slate-600">
+              <div className="flex items-center justify-between text-sm text-text-muted">
                 <span>{item.label}</span>
-                <span>{item.count}</span>
+                <span className="tabular-nums text-text">{item.count}</span>
               </div>
-              <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                <div className="h-full bg-emerald-500" style={{ width: `${Math.round((item.count / reportAreaMax) * 100)}%` }} />
-              </div>
+              <DistBar count={item.count} max={reportAreaMax} />
             </Button>
           ))}
         </div>
 
-        <div className="bg-white border border-slate-100 rounded-[2.5rem] p-8 space-y-4 shadow-xl">
-          <h4 className="text-base font-black uppercase text-slate-800">Carga por Técnico</h4>
+        <div className={`${CARD} p-6 space-y-4`}>
+          <h4 className="text-lg font-semibold text-text">Carga por técnico</h4>
           {reportTechBars.slice(0, 8).map((item) => (
             <Button variant="plain" size="bare"
               key={`report-tech-${item.label}`}
@@ -830,102 +823,88 @@ export function ReportsView({
               className="w-full flex-col items-stretch text-left space-y-1 disabled:cursor-not-allowed"
               disabled={item.label === 'SIN ASIGNAR'}
             >
-              <div className="flex items-center justify-between text-xs font-black uppercase text-slate-600">
+              <div className="flex items-center justify-between text-sm text-text-muted">
                 <span>{item.label}</span>
-                <span>{item.count}</span>
+                <span className="tabular-nums text-text">{item.count}</span>
               </div>
-              <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                <div className="h-full bg-amber-500" style={{ width: `${Math.round((item.count / reportTechMax) * 100)}%` }} />
-              </div>
+              <DistBar count={item.count} max={reportTechMax} />
             </Button>
           ))}
         </div>
 
-        <div className="bg-white border border-slate-100 rounded-[2.5rem] p-8 space-y-4 shadow-xl">
-          <h4 className="text-base font-black uppercase text-slate-800">Auditoría por Módulo</h4>
+        <div className={`${CARD} p-6 space-y-4`}>
+          <h4 className="text-lg font-semibold text-text">Auditoría por módulo</h4>
           {reportAuditModuleBars.map((item) => (
             <div key={`report-audit-${item.module}`} className="space-y-1">
-              <div className="flex items-center justify-between text-xs font-black uppercase text-slate-600">
+              <div className="flex items-center justify-between text-sm text-text-muted">
                 <span>{item.label}</span>
-                <span>{item.count}</span>
+                <span className="tabular-nums text-text">{item.count}</span>
               </div>
-              <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                <div className="h-full bg-slate-700" style={{ width: `${Math.round((item.count / reportAuditMax) * 100)}%` }} />
-              </div>
+              <DistBar count={item.count} max={reportAuditMax} />
             </div>
           ))}
-          <div className="pt-2 text-[10px] font-black uppercase tracking-wider text-slate-400">
+          <div className="pt-2 text-xs text-text-subtle tabular-nums">
             Logs filtrados: {reportAuditRowsCount} | Total auditoría: {reportAuditTotalCount}
           </div>
         </div>
       </div>
 
-    <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-      <div className="bg-white border border-slate-100 rounded-[2.5rem] p-8 space-y-4 shadow-xl">
-        <div className="flex items-center justify-between">
-          <h4 className="text-base font-black uppercase text-slate-800">Top Causas Recurrentes</h4>
-          <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Area + Falla</span>
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <div className={`${CARD} p-6 space-y-4`}>
+          <div className="flex items-center justify-between">
+            <h4 className="text-lg font-semibold text-text">Top causas recurrentes</h4>
+            <span className="text-xs text-text-subtle">Area + falla</span>
+          </div>
+          {reportIncidentCauseBars.map((item) => (
+            <Button variant="plain" size="bare"
+              key={`report-cause-${item.key}`}
+              onClick={() => applyReportIncidentCauseDrillDown(item.area, item.cause)}
+              className="w-full flex-col items-stretch text-left space-y-1"
+            >
+              <p className="text-xs text-text-subtle">{item.area}</p>
+              <div className="flex items-center justify-between gap-3 text-sm text-text-muted">
+                <span>{item.cause}</span>
+                <span className="tabular-nums text-text">{item.count}</span>
+              </div>
+              <DistBar count={item.count} max={reportIncidentCauseMax} />
+            </Button>
+          ))}
+          {reportIncidentCauseBars.length === 0 && (
+            <div className="border border-dashed border-border rounded-(--radius-control) p-4 text-center text-xs text-text-subtle">
+              Sin incidencias recurrentes para este periodo.
+            </div>
+          )}
         </div>
-        {reportIncidentCauseBars.map((item) => (
-          <Button variant="plain" size="bare"
-            key={`report-cause-${item.key}`}
-            onClick={() => applyReportIncidentCauseDrillDown(item.area, item.cause)}
-            className="w-full flex-col items-stretch text-left space-y-1"
-          >
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{item.area}</p>
-            <div className="flex items-center justify-between gap-3 text-xs font-black text-slate-700">
-              <span>{item.cause}</span>
-              <span>{item.count}</span>
-            </div>
-            <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-              <div
-                className="h-full bg-fuchsia-500"
-                style={{ width: `${Math.round((item.count / reportIncidentCauseMax) * 100)}%` }}
-              />
-            </div>
-          </Button>
-        ))}
-        {reportIncidentCauseBars.length === 0 && (
-          <div className="border border-dashed border-slate-200 rounded-2xl p-4 text-center text-[10px] font-black uppercase tracking-wider text-slate-400">
-            Sin incidencias recurrentes para este periodo.
-          </div>
-        )}
-      </div>
 
-      <div className="bg-white border border-slate-100 rounded-[2.5rem] p-8 space-y-4 shadow-xl">
-        <h4 className="text-base font-black uppercase text-slate-800">Tipos de Atención</h4>
-        {reportAttentionBars.map((item) => (
-          <div key={`report-attention-${item.label}`} className="w-full text-left space-y-1">
-            <div className="flex items-center justify-between text-xs font-black uppercase text-slate-600">
-              <span>{item.label}</span>
-              <span>{item.count}</span>
+        <div className={`${CARD} p-6 space-y-4`}>
+          <h4 className="text-lg font-semibold text-text">Tipos de atención</h4>
+          {reportAttentionBars.map((item) => (
+            <div key={`report-attention-${item.label}`} className="w-full text-left space-y-1">
+              <div className="flex items-center justify-between text-sm text-text-muted">
+                <span>{item.label}</span>
+                <span className="tabular-nums text-text">{item.count}</span>
+              </div>
+              <DistBar count={item.count} max={reportAttentionMax} />
             </div>
-            <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-              <div
-                className="h-full bg-blue-500"
-                style={{ width: `${Math.round((item.count / reportAttentionMax) * 100)}%` }}
-              />
+          ))}
+          {reportAttentionBars.length === 0 && (
+            <div className="border border-dashed border-border rounded-(--radius-control) p-4 text-center text-xs text-text-subtle">
+              Sin datos de atención para este período.
             </div>
-          </div>
-        ))}
-        {reportAttentionBars.length === 0 && (
-          <div className="border border-dashed border-slate-200 rounded-2xl p-4 text-center text-[10px] font-black uppercase tracking-wider text-slate-400">
-            Sin datos de atención para este período.
-          </div>
-        )}
+          )}
+        </div>
       </div>
-    </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-white border border-slate-100 rounded-2xl p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Inventario</p>
-          <p className="text-sm font-black text-slate-700">
+        <div className={`${CARD} p-4`}>
+          <p className="text-xs font-medium text-text-subtle">Inventario</p>
+          <p className="text-sm font-medium text-text tabular-nums">
             Activos: {reportInventorySnapshot.totalActivos} | En falla: {reportInventorySnapshot.activosEnFalla} | Sin responsable: {reportInventorySnapshot.sinResponsable}
           </p>
         </div>
-        <div className="bg-white border border-slate-100 rounded-2xl p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Insumos</p>
-          <p className="text-sm font-black text-slate-700">
+        <div className={`${CARD} p-4`}>
+          <p className="text-xs font-medium text-text-subtle">Insumos</p>
+          <p className="text-sm font-medium text-text tabular-nums">
             Total: {reportSupplySnapshot.total} | Agotados: {reportSupplySnapshot.agotados} | Bajo mínimo: {reportSupplySnapshot.bajoMinimo}
           </p>
         </div>

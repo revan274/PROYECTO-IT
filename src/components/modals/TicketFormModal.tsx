@@ -131,7 +131,7 @@ export function TicketFormModal({
 
   return (
     <ModalLayout isOpen={isOpen} title={title} onClose={onClose} isBusy={isSaving}>
-      <form onSubmit={onSubmit} className="p-10 space-y-4 max-h-[72vh] overflow-y-auto">
+      <form onSubmit={onSubmit} className="p-6 space-y-4 max-h-[72vh] overflow-y-auto">
         <Field htmlFor={requestTypeId} label="Tipo de solicitud">
           <Select
             id={requestTypeId}
@@ -148,10 +148,10 @@ export function TicketFormModal({
           </Select>
         </Field>
         <Field htmlFor={branchSelectId} label="Sucursal del ticket">
-        <Select variant="plain"
+        <Select
           id={branchSelectId}
           required
-          className="w-full p-5 bg-slate-50 glass-input rounded-2xl text-sm font-black uppercase outline-none focus:ring-4 focus:ring-blue-100"
+          className="w-full"
           value={formData.sucursal || ''}
           onChange={(e) => onChange({ sucursal: e.target.value.toUpperCase() })}
         >
@@ -165,11 +165,11 @@ export function TicketFormModal({
         </Select>
         </Field>
         <Field htmlFor={assetSelectId} label={isAssetIncident ? 'Activo afectado' : 'Activo relacionado (opcional)'}>
-        <Select variant="plain"
+        <Select
           id={assetSelectId}
           required={isAssetIncident}
           disabled={!formData.sucursal || (isAssetIncident && ticketAssetOptions.length === 0)}
-          className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl text-sm font-black uppercase outline-none disabled:opacity-50"
+          className="w-full"
           value={formData.activoTag || ''}
           onChange={(e) => onChange({ activoTag: e.target.value.toUpperCase() })}
         >
@@ -189,19 +189,19 @@ export function TicketFormModal({
           ))}
         </Select>
         </Field>
-        <p className="text-[10px] text-slate-400 font-black uppercase">
+        <p className="text-xs text-text-subtle font-semibold">
           Activos en sucursal seleccionada: {ticketAssetOptions.length}{!isAssetIncident ? ' · opcional para servicios' : ''}
         </p>
         {selectedTicketAssetContext && (
-          <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 space-y-2">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+          <div className="rounded-(--radius-card) border border-border bg-surface-sunken p-4 space-y-2">
+            <p className="text-xs font-semibold text-text-subtle">
               Contexto detectado
             </p>
-            <p className="text-xs font-black uppercase text-slate-700">
+            <p className="text-xs font-semibold text-text">
               Sucursal: {selectedTicketAssetContext.branchCode || 'N/D'} | Lugar: {selectedTicketAssetContext.locationLabel || 'SIN UBICACION'} | Equipo: {selectedTicketAssetContext.typeCode || 'EQUIPO'}
             </p>
             {selectedTicketAssetContext.suggestedArea && !selectedIssueArea && (
-              <p className="text-[10px] font-black uppercase tracking-wider text-amber-600">
+              <p className="text-xs font-semibold text-warning">
                 Area sugerida: {selectedTicketAssetContext.suggestedArea}
               </p>
             )}
@@ -241,7 +241,7 @@ export function TicketFormModal({
         <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_13rem]">
           {canEdit && (
             <Field htmlFor={attentionSelectId} label="Tipo de atención">
-            <Select variant="plain"
+            <Select
               id={attentionSelectId}
               required
               value={formData.atencionTipo || ''}
@@ -258,7 +258,7 @@ export function TicketFormModal({
                   ...(traslado !== undefined ? { trasladoRequerido: traslado } : {}),
                 });
               }}
-              className="w-full p-5 bg-slate-50 glass-input rounded-2xl text-sm font-black uppercase outline-none focus:ring-4 focus:ring-blue-100"
+              className="w-full"
             >
               <option value="">Tipo de atención...</option>
               {TICKET_ATTENTION_TYPES.map((type) => (
@@ -268,12 +268,12 @@ export function TicketFormModal({
             </Field>
           )}
           {canEdit && (
-            <label htmlFor={travelRequiredId} className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-4">
+            <label htmlFor={travelRequiredId} className="flex items-center justify-between gap-3 rounded-(--radius-card) border border-border bg-surface-sunken px-4 py-4">
               <div className="min-w-0">
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                <p className="text-xs font-semibold text-text-subtle">
                   Traslado
                 </p>
-                <p className="text-xs font-black uppercase text-slate-700">
+                <p className="text-xs font-semibold text-text">
                   {formData.trasladoRequerido ? 'Sí' : 'No'}
                 </p>
               </div>
@@ -285,28 +285,28 @@ export function TicketFormModal({
                   onChange={(e) => onChange({ trasladoRequerido: e.target.checked })}
                   className="peer sr-only"
                 />
-                <span className="absolute inset-0 rounded-full bg-slate-200 transition-colors peer-checked:bg-emerald-500" />
-                <span className="absolute left-1 top-1 h-5 w-5 rounded-full bg-white toggle-thumb shadow-sm transition-transform peer-checked:translate-x-5" />
+                <span className="absolute inset-0 rounded-full bg-border-strong transition-colors peer-checked:bg-ok" />
+                <span className="absolute left-1 top-1 h-5 w-5 rounded-full bg-surface toggle-thumb shadow-sm transition-transform peer-checked:translate-x-5" />
               </span>
             </label>
           )}
         </div>
         <Field htmlFor={descriptionId} label="Descripción de la falla">
-        <TextArea variant="plain"
+        <TextArea
           id={descriptionId}
           required
-          placeholder="DESCRIPCION DE LA FALLA"
+          placeholder="Describe la falla"
           value={formData.descripcion || ''}
-          className="w-full p-5 bg-slate-50 glass-input rounded-2xl text-sm font-black uppercase h-24 outline-none focus:ring-4 focus:ring-blue-100"
+          className="w-full h-24"
           onChange={(e) => onChange({ descripcion: e.target.value })}
         />
         </Field>
-        <div className="rounded-2xl border border-slate-100 bg-slate-50/40 p-4 space-y-3">
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+        <div className="rounded-(--radius-card) border border-border bg-surface-sunken p-4 space-y-3">
+          <p className="text-xs font-semibold text-text-subtle">
             Falla sugerida por sucursal y lugar
           </p>
           <Field htmlFor={suggestedIssueId} label="Falla sugerida">
-          <Select variant="plain"
+          <Select
             id={suggestedIssueId}
             value={formData.fallaComun || ''}
             disabled={issueOptionsForSelectedArea.length === 0}
@@ -316,7 +316,7 @@ export function TicketFormModal({
                 descripcion: e.target.value,
               })
             }
-            className="w-full p-4 bg-white border border-slate-100 rounded-2xl text-sm font-black uppercase outline-none disabled:opacity-50"
+            className="w-full"
           >
             <option value="">
               {issueOptionsForSelectedArea.length === 0
@@ -335,9 +335,9 @@ export function TicketFormModal({
         </div>
 
         <Field htmlFor={priorityId} label="Prioridad">
-        <Select variant="plain"
+        <Select
           id={priorityId}
-          className="w-full p-5 bg-slate-50 glass-input rounded-2xl text-sm font-black uppercase outline-none focus:ring-4 focus:ring-blue-100"
+          className="w-full"
           value={formData.prioridad || 'MEDIA'}
           onChange={(e) => onChange({ prioridad: e.target.value as PrioridadTicket })}
         >
@@ -348,9 +348,9 @@ export function TicketFormModal({
         </Field>
         {canEdit ? (
           <Field htmlFor={assigneeId} label="Técnico responsable">
-          <Select variant="plain"
+          <Select
             id={assigneeId}
-            className="w-full p-5 bg-slate-50 glass-input rounded-2xl text-sm font-black uppercase outline-none focus:ring-4 focus:ring-blue-100"
+            className="w-full"
             value={formData.asignadoA || ''}
             onChange={(e) => onChange({ asignadoA: e.target.value })}
           >
@@ -361,7 +361,7 @@ export function TicketFormModal({
           </Select>
           </Field>
         ) : (
-          <div className="w-full p-5 bg-amber-50 border border-amber-100 rounded-2xl text-xs font-black uppercase text-amber-700">
+          <div className="w-full p-4 bg-warning-soft border border-warning/30 rounded-(--radius-card) text-xs font-semibold text-warning">
             El ticket se registrará sin asignación inicial.
           </div>
         )}
@@ -390,21 +390,21 @@ export function TicketFormModal({
             <Input id={branchNameId} disabled value={formatTicketBranchFromCatalog(formData.sucursal)} className="w-full" />
           </Field>
         </div>
-        <p className="text-[10px] text-slate-400 font-black uppercase">
+        <p className="text-xs text-text-subtle font-semibold">
           Cargo solicitante: {formatCargoFromCatalog(selectedRequester?.departamento)}
         </p>
-        <p className="text-[10px] text-slate-400 font-black uppercase">
+        <p className="text-xs text-text-subtle font-semibold">
           SLA estimado: {SLA_POLICY[formData.prioridad || 'MEDIA']} horas
         </p>
 
         {isAdmin && (
-          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4 space-y-3">
+          <div className="rounded-(--radius-card) border border-info/30 bg-info-soft p-4 space-y-3">
             <label htmlFor={historicalToggleId} className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[10px] font-black uppercase tracking-widest text-indigo-400">
+                <p className="text-xs font-semibold text-info">
                   Registro retroactivo
                 </p>
-                <p className="text-xs font-black uppercase text-indigo-700">
+                <p className="text-xs font-semibold text-info">
                   Ticket pasado (histórico)
                 </p>
               </div>
@@ -423,36 +423,36 @@ export function TicketFormModal({
                   }
                   className="peer sr-only"
                 />
-                <span className="absolute inset-0 rounded-full bg-slate-200 transition-colors peer-checked:bg-indigo-500" />
-                <span className="absolute left-1 top-1 h-5 w-5 rounded-full bg-white toggle-thumb shadow-sm transition-transform peer-checked:translate-x-5" />
+                <span className="absolute inset-0 rounded-full bg-border-strong transition-colors peer-checked:bg-info" />
+                <span className="absolute left-1 top-1 h-5 w-5 rounded-full bg-surface toggle-thumb shadow-sm transition-transform peer-checked:translate-x-5" />
               </span>
             </label>
 
             {isHistorical && (
               <div className="space-y-3">
                 <div className="space-y-1">
-                  <label htmlFor={historicalCreatedAtId} className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                  <label htmlFor={historicalCreatedAtId} className="block text-xs font-medium text-text-muted">
                     Fecha de creación (pasada)
                   </label>
-                  <Input variant="plain"
+                  <Input
                     id={historicalCreatedAtId}
                     type="datetime-local"
                     required
                     max={dateTimeMax}
                     value={formData.fechaHistorica || ''}
                     onChange={(e) => onChange({ fechaHistorica: e.target.value })}
-                    className="w-full p-4 bg-white border border-slate-100 rounded-2xl text-sm font-black uppercase outline-none focus:ring-4 focus:ring-indigo-100"
+                    className="w-full"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor={historicalStateId} className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                  <label htmlFor={historicalStateId} className="block text-xs font-medium text-text-muted">
                     Estado final
                   </label>
-                  <Select variant="plain"
+                  <Select
                     id={historicalStateId}
                     value={historicalEstado}
                     onChange={(e) => onChange({ estadoHistorico: e.target.value as TicketEstado })}
-                    className="w-full p-4 bg-white border border-slate-100 rounded-2xl text-sm font-black uppercase outline-none focus:ring-4 focus:ring-indigo-100"
+                    className="w-full"
                   >
                     {TICKET_STATES.map((state) => (
                       <option key={`hist-estado-${state}`} value={state}>{state}</option>
@@ -461,10 +461,10 @@ export function TicketFormModal({
                 </div>
                 {historicalIsClosed && (
                   <div className="space-y-1">
-                    <label htmlFor={historicalClosedAtId} className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                    <label htmlFor={historicalClosedAtId} className="block text-xs font-medium text-text-muted">
                       {formData.estadoHistorico === 'Resuelto' ? 'Fecha de resolución' : 'Fecha de cierre'}
                     </label>
-                    <Input variant="plain"
+                    <Input
                       id={historicalClosedAtId}
                       type="datetime-local"
                       required
@@ -472,7 +472,7 @@ export function TicketFormModal({
                       min={formData.fechaHistorica || undefined}
                       value={formData.fechaCierreHistorica || ''}
                       onChange={(e) => onChange({ fechaCierreHistorica: e.target.value })}
-                      className="w-full p-4 bg-white border border-slate-100 rounded-2xl text-sm font-black uppercase outline-none focus:ring-4 focus:ring-indigo-100"
+                      className="w-full"
                     />
                   </div>
                 )}
@@ -486,7 +486,7 @@ export function TicketFormModal({
                   className="w-full h-24"
                 />
                 </Field>
-                <p className="text-[10px] text-indigo-400 font-black uppercase">
+                <p className="text-xs text-info font-semibold">
                   El ticket se registrará con la fecha indicada y quedará marcado como histórico.
                 </p>
               </div>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { PlusCircle, Search, MinusCircle, History, Trash2, Download } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { FilterChip } from '../ui/FilterChip';
 import { Input } from '../ui/Input';
@@ -112,12 +113,9 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
     <>
       <div className="space-y-6">
         <div className="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4">
-          <h3 className="font-black text-slate-800 uppercase text-xl">Gestión de Stock</h3>
+          <h3 className="font-semibold text-text text-lg">Gestión de stock</h3>
           <div className="flex items-center gap-2">
-            <Button variant="plain" size="bare"
-              onClick={handleExportExcel}
-              className="px-4 py-4 rounded-2xl border border-slate-200 bg-white text-xs font-black uppercase text-slate-600 hover:bg-slate-50 flex items-center gap-2"
-            >
+            <Button variant="secondary" onClick={handleExportExcel}>
               <Download size={18} /> Exportar
             </Button>
             {/* Crear un registro es la acción principal en todas las vistas: mismo color en
@@ -128,38 +126,39 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
               disabled={!canEdit}
               onClick={() => openModal('insumo')}
             >
-              <PlusCircle size={18} /> Registrar Insumo
+              <PlusCircle size={18} /> Registrar insumo
             </Button>
           </div>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white border border-slate-100 rounded-2xl p-4">
-            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Total Insumos</p>
-            <p className="text-2xl font-black text-slate-800">{supplySummary.totalInsumos}</p>
+          <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4">
+            <p className="text-xs font-medium tracking-wide text-text-subtle">Total de insumos</p>
+            <p className="text-2xl font-semibold text-text tabular-nums">{supplySummary.totalInsumos}</p>
           </div>
-          <div className="bg-white border border-slate-100 rounded-2xl p-4">
-            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Bajo Mínimo</p>
-            <p className="text-2xl font-black text-amber-500">{supplySummary.bajoMinimo}</p>
+          <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4">
+            <p className="text-xs font-medium tracking-wide text-text-subtle">Bajo mínimo</p>
+            <p className={`text-2xl font-semibold tabular-nums ${supplySummary.bajoMinimo > 0 ? 'text-warning' : 'text-text'}`}>{supplySummary.bajoMinimo}</p>
           </div>
-          <div className="bg-white border border-slate-100 rounded-2xl p-4">
-            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Agotados</p>
-            <p className="text-2xl font-black text-red-500">{supplySummary.agotados}</p>
+          <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4">
+            <p className="text-xs font-medium tracking-wide text-text-subtle">Agotados</p>
+            <p className={`text-2xl font-semibold tabular-nums ${supplySummary.agotados > 0 ? 'text-critical' : 'text-text'}`}>{supplySummary.agotados}</p>
           </div>
-          <div className="bg-white border border-slate-100 rounded-2xl p-4">
-            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Unidades Totales</p>
-            <p className="text-2xl font-black text-slate-800">{supplySummary.totalUnidades}</p>
+          <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4">
+            <p className="text-xs font-medium tracking-wide text-text-subtle">Unidades totales</p>
+            <p className="text-2xl font-semibold text-text tabular-nums">{supplySummary.totalUnidades}</p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="relative md:col-span-2">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300" />
-            <Input variant="plain"
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-subtle" />
+            <Input
+              variant="filter"
               value={supplySearchTerm}
               onChange={(e) => setSupplySearchTerm(e.target.value)}
               placeholder="Buscar insumo..."
-              className="w-full pl-11 pr-4 py-3 rounded-2xl glass-input  bg-white text-xs font-black uppercase text-slate-500 outline-none focus:ring-4 focus:ring-blue-100"
+              className="w-full pl-11 pr-4"
             />
           </div>
           <Select
@@ -183,13 +182,13 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
               <option value="BAJO">Bajo</option>
               <option value="OK">OK</option>
             </Select>
-            <Button variant="plain" size="bare"
+            <Button
+              variant="secondary"
               onClick={() => {
                 setSupplySearchTerm('');
                 setSupplyCategoryFilter('TODAS');
                 setSupplyStatusFilter('TODOS');
               }}
-              className="px-4 py-3 rounded-2xl border border-slate-200 bg-white text-xs font-black uppercase text-slate-600 hover:bg-slate-50"
             >
               Limpiar
             </Button>
@@ -197,11 +196,11 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
         </div>
 
         <div className="flex items-center justify-between px-1">
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+          <p className="text-xs font-medium text-text-subtle tabular-nums">
             Mostrando: {filteredSupplies.length} / {insumos.length}
           </p>
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-300">
-            Orden: Agotado &gt; Bajo &gt; OK
+          <p className="text-xs text-text-subtle">
+            Orden: agotado &gt; bajo &gt; OK
           </p>
         </div>
 
@@ -226,16 +225,16 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
           >
             Ver todos
           </FilterChip>
-          <Button variant="plain" size="bare"
+          <Button
+            variant="quietSuccess"
             disabled={!canEdit}
             onClick={() => void reponerCriticos(5)}
-            className="px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider border bg-lime-50 text-lime-700 border-lime-200 hover:bg-lime-100 disabled:opacity-50"
           >
             Reponer críticos +5
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredSupplies.map((item) => {
             const supplyStatus = getSupplyHealthStatus(item);
             const isLow = supplyStatus === 'BAJO' || supplyStatus === 'AGOTADO';
@@ -247,35 +246,42 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
                   : 0;
             const statusTone =
               supplyStatus === 'AGOTADO'
-                ? 'text-red-500'
+                ? 'text-critical'
                 : supplyStatus === 'BAJO'
-                  ? 'text-amber-500'
-                  : 'text-slate-800';
+                  ? 'text-warning'
+                  : 'text-ok';
+            const barTone =
+              supplyStatus === 'AGOTADO' ? 'bg-critical' : supplyStatus === 'BAJO' ? 'bg-warning' : 'bg-ok';
+            const badgeVariant = supplyStatus;
             const supplyMovements = supplyAuditMovementsByInsumoId[item.id] || [];
             const latestMovement = supplyMovements[0];
 
             return (
               <div
                 key={item.id}
-                className={`bg-white p-8 rounded-[2.5rem] border ${isLow ? 'border-red-100 ring-2 ring-red-50' : 'border-slate-100'} shadow-xl relative`}
+                className={`bg-surface p-6 rounded-(--radius-card) border ${isLow ? 'border-critical' : 'border-border'} shadow-(--shadow-card) relative`}
               >
                 <div className="flex justify-between items-start mb-4">
-                  <span className="px-3 py-1 bg-slate-50 rounded-lg text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                  <span className="px-3 py-1 bg-surface-sunken rounded-(--radius-control) text-xs font-medium text-text-subtle">
                     {item.categoria}
                   </span>
                   <div className="flex items-center gap-2">
-                    <Button variant="plain" size="bare"
+                    <Button
+                      variant="secondary"
+                      size="bare"
                       disabled={!canEdit}
                       onClick={() => openInsumoEditModal(item)}
-                      className="px-3 py-1 rounded-lg border border-slate-200 text-[10px] font-black uppercase text-slate-500 hover:bg-slate-50 disabled:opacity-40"
+                      className="px-3 py-1 rounded-(--radius-control) text-xs"
                       title="Editar insumo"
                     >
                       Editar
                     </Button>
-                    <Button variant="plain" size="bare"
+                    <Button
+                      variant="close"
+                      size="bare"
                       disabled={!canEdit}
                       onClick={(e) => eliminarInsumo(item.id, e)}
-                      className="text-slate-300 hover:text-red-500 p-2 hover:bg-red-50 rounded-lg transition-all disabled:opacity-40"
+                      className="p-2 hover:bg-critical-soft rounded-(--radius-control)"
                       title="Eliminar insumo"
                     >
                       <Trash2 size={20} />
@@ -283,79 +289,71 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
                   </div>
                 </div>
 
-                <h4 className="font-black text-slate-800 uppercase text-sm mb-2 line-clamp-2 h-10">{item.nombre}</h4>
+                <h4 className="font-semibold text-text text-sm mb-2 line-clamp-2 h-10">{item.nombre}</h4>
                 <div className="flex flex-col gap-1 mb-4 h-8">
                   {item.ubicacion && (
-                    <p className="text-[9px] font-bold text-slate-400 uppercase truncate">
+                    <p className="text-xs text-text-subtle truncate">
                       Ubic: {item.ubicacion}
                     </p>
                   )}
                   {item.proveedor && (
-                    <p className="text-[9px] font-bold text-slate-400 uppercase truncate">
+                    <p className="text-xs text-text-subtle truncate">
                       Prov: {item.proveedor}
                     </p>
                   )}
                 </div>
 
-                <div className="mb-4 rounded-2xl border border-slate-100 bg-slate-50/60 px-4 py-3">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                <div className="mb-4 rounded-(--radius-control) border border-border bg-surface-sunken px-4 py-3">
+                  <p className="text-xs font-medium tracking-wide text-text-subtle">
                     Último movimiento
                   </p>
                   {latestMovement ? (
                     <>
-                      <p className="mt-1 text-[11px] font-black uppercase text-slate-700">
+                      <p className="mt-1 text-xs font-medium text-text">
                         {latestMovement.accion} {latestMovement.cantidad > 0 ? `(${latestMovement.cantidad})` : ''}
                       </p>
-                      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                      <p className="text-xs text-text-subtle">
                         {latestMovement.usuario} | {formatDateTime(latestMovement.fecha)}
                       </p>
                     </>
                   ) : (
-                    <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                    <p className="mt-1 text-xs text-text-subtle">
                       Sin movimientos registrados
                     </p>
                   )}
                   <Button variant="plain" size="bare"
                     type="button"
                     onClick={() => setSelectedSupplyHistoryItem(item)}
-                    className="mt-2 inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-brand hover:text-orange-600"
+                    className="mt-2 gap-1 text-xs text-brand hover:text-brand-strong"
                   >
                     <History size={12} /> Historial ({supplyMovements.length})
                   </Button>
                 </div>
 
                 <div className="mb-3">
-                  <span
-                    className={`inline-flex px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border ${
-                      supplyStatus === 'AGOTADO'
-                        ? 'bg-red-50 text-red-600 border-red-200'
-                        : supplyStatus === 'BAJO'
-                          ? 'bg-amber-50 text-amber-600 border-amber-200'
-                          : 'bg-green-50 text-green-600 border-green-200'
-                    }`}
-                  >
-                    {supplyStatus}
-                  </span>
+                  <Badge variant={badgeVariant}>{supplyStatus}</Badge>
                 </div>
 
                 <div className="mb-6">
-                  <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <div className="w-full h-1.5 rounded-full bg-surface-sunken overflow-hidden">
                     <div
-                      className={`h-full ${supplyStatus === 'AGOTADO' ? 'bg-red-500' : supplyStatus === 'BAJO' ? 'bg-amber-500' : 'bg-brand-green'}`}
-                      style={{ width: `${progress}%` }}
+                      className={`h-full rounded-full ${barTone}`}
+                      style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
                     />
                   </div>
-                  <p className="mt-2 text-[10px] font-black uppercase tracking-widest text-slate-400">
+                  <p className="mt-2 text-xs text-text-subtle tabular-nums">
                     Cobertura mín: {progress}% | Estado: {supplyStatus}
                   </p>
                 </div>
 
                 <div className="flex items-center justify-center gap-3 mb-2 h-16">
-                  <Button variant="plain" size="bare"
+                  <Button
+                    variant="quietDanger"
+                    size="bare"
                     disabled={!canEdit}
                     onClick={() => ajustarStock(item.id, -1)}
                     title="Reducir stock (-1)"
-                    className="w-12 h-12 flex items-center justify-center bg-red-50 hover:bg-red-100 text-red-600 rounded-xl transition-all border border-red-100 shadow-sm disabled:opacity-40"
+                    className="w-12 h-12 rounded-(--radius-control)"
                   >
                     <MinusCircle size={24} />
                   </Button>
@@ -364,7 +362,7 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
                     <Input variant="plain"
                       type="number"
                       disabled={!canEdit}
-                      className={`w-24 text-center text-4xl font-black bg-transparent outline-none ${statusTone}`}
+                      className={`w-24 text-center text-4xl font-semibold tabular-nums bg-transparent outline-none ${statusTone}`}
                       value={supplyStockDrafts[item.id] ?? String(item.stock)}
                       onChange={(e) =>
                         setSupplyStockDrafts((prev) => ({
@@ -389,34 +387,40 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
                         }
                       }}
                     />
-                    <span className="text-[10px] font-black text-slate-400 uppercase -mt-1">
+                    <span className="text-xs text-text-subtle -mt-1 tabular-nums">
                       Mín: {item.min} | Unidad: {item.unidad || 'Piezas'}
                     </span>
                   </div>
 
-                  <Button variant="plain" size="bare"
+                  <Button
+                    variant="quietSuccess"
+                    size="bare"
                     disabled={!canEdit}
                     onClick={() => ajustarStock(item.id, 1)}
                     title="Incrementar stock (+1)"
-                    className="w-12 h-12 flex items-center justify-center bg-lime-50 hover:bg-lime-100 text-lime-700 rounded-xl transition-all border border-lime-200 shadow-sm disabled:opacity-40"
+                    className="w-12 h-12 rounded-(--radius-control)"
                   >
                     <PlusCircle size={24} />
                   </Button>
                 </div>
 
                 <div className="flex justify-center gap-2">
-                  <Button variant="plain" size="bare"
+                  <Button
+                    variant="quietDanger"
+                    size="bare"
                     disabled={!canEdit}
                     onClick={() => ajustarStock(item.id, -5)}
-                    className="px-3 py-1 rounded-lg border border-red-100 bg-red-50 text-red-600 text-[10px] font-black uppercase disabled:opacity-40"
+                    className="px-3 py-1 rounded-(--radius-control) text-xs tabular-nums"
                     title="Reducir stock (-5)"
                   >
                     -5
                   </Button>
-                  <Button variant="plain" size="bare"
+                  <Button
+                    variant="quietSuccess"
+                    size="bare"
                     disabled={!canEdit}
                     onClick={() => ajustarStock(item.id, 5)}
-                    className="px-3 py-1 rounded-lg border border-lime-200 bg-lime-50 text-lime-700 text-[10px] font-black uppercase disabled:opacity-40"
+                    className="px-3 py-1 rounded-(--radius-control) text-xs tabular-nums"
                     title="Incrementar stock (+5)"
                   >
                     +5
@@ -428,7 +432,7 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
         </div>
 
         {filteredSupplies.length === 0 && (
-          <div className="bg-white border border-slate-100 rounded-[2rem] p-8 text-center text-slate-400 text-xs font-black uppercase tracking-wider">
+          <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-6 text-center text-text-subtle text-sm">
             No hay insumos con los filtros actuales.
           </div>
         )}

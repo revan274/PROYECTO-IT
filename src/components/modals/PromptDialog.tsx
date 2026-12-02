@@ -33,31 +33,31 @@ export function PromptDialog({
       open
       onClose={onCancel}
       overlayClassName="z-[100]"
-      className="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden"
+      className="bg-surface w-full max-w-sm rounded-(--radius-card) border border-border shadow-(--shadow-raised) overflow-hidden"
       aria-labelledby={titleId}
       aria-describedby={messageId}
     >
-      <div id={titleId} className="p-8 border-b border-slate-100 font-black uppercase text-sm text-slate-700">
+      <div id={titleId} className="p-6 border-b border-border font-semibold text-sm text-text">
         {title}
       </div>
       <form onSubmit={handleSubmit}>
-        <div className="p-8 flex flex-col gap-4">
-          <p id={messageId} className="text-slate-600 text-sm leading-relaxed">{message}</p>
+        <div className="p-6 flex flex-col gap-4">
+          <p id={messageId} className="text-text-muted text-sm leading-relaxed">{message}</p>
           <Input
             aria-label={title}
             data-autofocus
             type="text"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="w-full rounded-xl px-4 py-2 text-sm"
+            className="w-full"
             placeholder="Opcional"
           />
         </div>
         <div className="px-8 pb-8 flex gap-3 justify-end">
-          <Button size="bare" className="px-5 py-2 rounded-xl text-sm normal-case" onClick={onCancel}>
+          <Button variant="secondary" size="md" onClick={onCancel}>
             Cancelar
           </Button>
-          <Button variant="primary" size="bare" className="px-5 py-2 rounded-xl text-sm normal-case" type="submit">
+          <Button variant="primary" size="md" type="submit">
             Aceptar
           </Button>
         </div>

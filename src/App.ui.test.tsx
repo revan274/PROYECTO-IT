@@ -232,7 +232,7 @@ function fillLoginForm(username: string, password: string) {
   fireEvent.change(screen.getByPlaceholderText('admin'), {
     target: { value: username },
   });
-  fireEvent.change(screen.getByPlaceholderText('Ingresa tu password'), {
+  fireEvent.change(screen.getByPlaceholderText('Ingresa tu contraseña'), {
     target: { value: password },
   });
   fireEvent.click(screen.getByRole('button', { name: /Iniciar Sesi[oó]n/i }));
@@ -323,7 +323,7 @@ describe('App UI flow', () => {
 
     fillLoginForm(ADMIN_USER.username, 'Admin.Ui.123');
 
-    await screen.findByText('Backend Online');
+    await screen.findByText('Conectado');
 
     expect(readStoredSession()?.token).toBe('token-admin-ui');
     expect(useAppStore.getState().sessionUser?.username).toBe(ADMIN_USER.username);
@@ -384,7 +384,7 @@ describe('App UI flow', () => {
 
     renderApp();
     fillLoginForm(ADMIN_USER.username, 'Admin.Ui.123');
-    await screen.findByText('Backend Online');
+    await screen.findByText('Conectado');
     fireEvent.click(screen.getByRole('link', { name: /^Tickets$/i }));
 
     await screen.findByText(/Mostrando 1–20 de 21 filtrados/i);
@@ -420,7 +420,7 @@ describe('App UI flow', () => {
 
     expect(screen.queryByRole('link', { name: /^Dashboard$/i })).toBeNull();
     expect(screen.queryByRole('link', { name: /^Usuarios$/i })).toBeNull();
-    expect(screen.queryByText('Estado del Sistema')).toBeNull();
+    expect(screen.queryByText('Estado del sistema')).toBeNull();
     expect(screen.getByText(/POS-001\s+\|\s+Terminal sin conexión al servidor/i)).toBeTruthy();
     expect(screen.queryByText(/BAS-010\s+\|/i)).toBeNull();
   });
@@ -447,7 +447,7 @@ describe('App UI flow', () => {
 
     fillLoginForm(CONSULTA_USER.username, 'Consulta.Ui.123');
 
-    await screen.findByText('Backend Online');
+    await screen.findByText('Conectado');
 
     expect(screen.getByRole('link', { name: /^Dashboard$/i })).toBeTruthy();
     expect(screen.getByRole('link', { name: /^Tickets$/i })).toBeTruthy();
@@ -486,7 +486,7 @@ describe('App UI flow', () => {
 
     fillLoginForm(ADMIN_USER.username, 'Admin.Ui.123');
 
-    await screen.findByText('Backend Offline');
+    await screen.findByText('Sin conexión');
     await screen.findByText(/Backend de pruebas fuera de linea/i);
 
     fireEvent.click(screen.getByRole('link', { name: /^Tickets$/i }));
@@ -518,7 +518,7 @@ describe('App UI flow', () => {
 
     fillLoginForm(ADMIN_USER.username, 'Admin.Ui.123');
 
-    await screen.findByText('Backend Online');
+    await screen.findByText('Conectado');
 
     fireEvent.click(screen.getByRole('link', { name: /^Inventario$/i }));
 
@@ -556,11 +556,11 @@ describe('App UI flow', () => {
 
     fillLoginForm(ADMIN_USER.username, 'Admin.Ui.123');
 
-    await screen.findByText('Backend Online');
+    await screen.findByText('Conectado');
 
     fireEvent.click(screen.getByRole('link', { name: /^Usuarios$/i }));
 
-    await screen.findByText('Usuarios Registrados');
+    await screen.findByText('Usuarios registrados');
     await screen.findByText(/Mostrando 4 de 4/i);
 
     fireEvent.change(screen.getByDisplayValue('Todos los roles'), {

@@ -84,11 +84,11 @@ export function TicketClassificationCatalogManager({
   };
 
   return (
-    <section className="rounded-[2.5rem] border border-slate-100 bg-white p-6 shadow-xl md:p-8">
+    <section className="rounded-(--radius-card) border border-border bg-surface p-6 shadow-(--shadow-card)">
       <div className="mb-6">
-        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Configuración de tickets</p>
-        <h4 className="font-['Outfit'] text-xl font-black uppercase tracking-tight text-slate-800">Áreas y categorías</h4>
-        <p className="mt-1 text-xs text-slate-500">Desactiva valores históricos; elimínalos solo cuando ningún ticket los use.</p>
+        <p className="text-xs font-semibold text-text-subtle">Configuración de tickets</p>
+        <h4 className="text-xl font-semibold text-text">Áreas y categorías</h4>
+        <p className="mt-1 text-xs text-text-muted">Desactiva valores históricos; elimínalos solo cuando ningún ticket los use.</p>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
@@ -96,20 +96,20 @@ export function TicketClassificationCatalogManager({
           <Field htmlFor={newAreaId} label="Nueva área">
             <div className="flex gap-2">
               <Input id={newAreaId} value={newAreaName} onChange={(event) => setNewAreaName(event.target.value)} className="min-w-0 flex-1" />
-              <Button variant="secondary" size="icon" aria-label="Agregar área" onClick={addArea} disabled={!newAreaName.trim()}><Plus size={16} /></Button>
+              <Button variant="secondary" size="icon" className="rounded-(--radius-control)" aria-label="Agregar área" onClick={addArea} disabled={!newAreaName.trim()}><Plus size={16} /></Button>
             </div>
           </Field>
           {areaDrafts.map((area) => {
             const hasCategories = (categoriesByArea.get(area.id)?.length || 0) > 0;
             return (
-              <div key={area.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border border-slate-100 p-3 sm:flex">
+              <div key={area.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-(--radius-card) border border-border p-3 sm:flex">
                 <Input
                   aria-label={`Nombre del área ${area.nombre}`}
                   value={area.nombre}
                   onChange={(event) => setAreaDrafts((current) => current.map((item) => item.id === area.id ? { ...item, nombre: event.target.value } : item))}
                   className="col-span-2 min-w-0 flex-1 sm:col-span-1"
                 />
-                <label htmlFor={`catalog-area-active-${area.id}`} className="flex items-center gap-2 text-[10px] font-black uppercase text-slate-500">
+                <label htmlFor={`catalog-area-active-${area.id}`} className="flex items-center gap-2 text-xs font-semibold text-text-muted">
                   <Input
                     id={`catalog-area-active-${area.id}`}
                     type="checkbox"
@@ -120,8 +120,9 @@ export function TicketClassificationCatalogManager({
                   Activa
                 </label>
                 <Button
-                  variant="danger"
+                  variant="quietDanger"
                   size="icon"
+                  className="rounded-(--radius-control)"
                   aria-label={`Eliminar área ${area.nombre}`}
                   title={hasCategories ? 'Elimina primero sus categorías' : 'Eliminar área'}
                   disabled={hasCategories || areaDrafts.length <= 1}
@@ -142,10 +143,10 @@ export function TicketClassificationCatalogManager({
                 {areaDrafts.map((area) => <option key={area.id} value={area.id}>{area.nombre}</option>)}
               </Select>
             </Field>
-            <Button variant="secondary" size="icon" className="self-end" aria-label="Agregar categoría" onClick={addCategory} disabled={!newCategoryName.trim() || !newCategoryAreaId}><Plus size={16} /></Button>
+            <Button variant="secondary" size="icon" className="self-end rounded-(--radius-control)" aria-label="Agregar categoría" onClick={addCategory} disabled={!newCategoryName.trim() || !newCategoryAreaId}><Plus size={16} /></Button>
           </div>
           {categoryDrafts.map((category) => (
-            <div key={category.id} className="grid items-center gap-2 rounded-2xl border border-slate-100 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_auto_auto]">
+            <div key={category.id} className="grid items-center gap-2 rounded-(--radius-card) border border-border p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_auto_auto]">
               <Input
                 aria-label={`Nombre de la categoría ${category.nombre}`}
                 value={category.nombre}
@@ -158,7 +159,7 @@ export function TicketClassificationCatalogManager({
               >
                 {areaDrafts.map((area) => <option key={area.id} value={area.id}>{area.nombre}</option>)}
               </Select>
-              <label htmlFor={`catalog-category-active-${category.id}`} className="flex items-center gap-2 text-[10px] font-black uppercase text-slate-500">
+              <label htmlFor={`catalog-category-active-${category.id}`} className="flex items-center gap-2 text-xs font-semibold text-text-muted">
                 <Input
                   id={`catalog-category-active-${category.id}`}
                   type="checkbox"
@@ -169,8 +170,9 @@ export function TicketClassificationCatalogManager({
                 Activa
               </label>
               <Button
-                variant="danger"
+                variant="quietDanger"
                 size="icon"
+                className="rounded-(--radius-control)"
                 aria-label={`Eliminar categoría ${category.nombre}`}
                 disabled={categoryDrafts.length <= 1}
                 onClick={() => setCategoryDrafts((current) => current.filter((item) => item.id !== category.id))}

@@ -53,12 +53,12 @@ export function ImportPreviewModal({
       onClose={onClose}
       isBusy={isApplying}
       aria-labelledby={titleId}
-      className="bg-white w-full max-w-4xl rounded-[3rem] shadow-2xl overflow-hidden"
+      className="bg-surface w-full max-w-4xl rounded-(--radius-card) border border-border shadow-(--shadow-raised) overflow-hidden"
     >
-        <div className="p-8 border-b border-slate-50 bg-slate-50/30 flex justify-between items-start gap-4">
+        <div className="p-6 border-b border-border bg-surface-sunken flex justify-between items-start gap-4">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Vista Previa Dry-Run</p>
-            <h3 id={titleId} className="text-lg font-black uppercase text-slate-800">{fileName}</h3>
+            <p className="text-xs font-medium tracking-wide text-text-subtle">Vista previa (dry-run)</p>
+            <h3 id={titleId} className="text-lg font-semibold text-text">{fileName}</h3>
           </div>
           <Button
             variant="close"
@@ -71,45 +71,44 @@ export function ImportPreviewModal({
           </Button>
         </div>
 
-        <div className="p-8 space-y-6 max-h-[70vh] overflow-auto">
+        <div className="p-6 space-y-6 max-h-[70vh] overflow-auto">
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-            <div className="bg-slate-50 rounded-2xl p-4">
-              <p className="text-[10px] uppercase font-black text-slate-400">Filas</p>
-              <p className="text-xl font-black text-slate-800">{preview.totalRows}</p>
+            <div className="bg-surface-sunken rounded-(--radius-card) p-4">
+              <p className="text-xs font-semibold text-text-subtle">Filas</p>
+              <p className="text-xl font-semibold tabular-nums text-text">{preview.totalRows}</p>
             </div>
-            <div className="bg-green-50 rounded-2xl p-4">
-              <p className="text-[10px] uppercase font-black text-green-500">Nuevos</p>
-              <p className="text-xl font-black text-green-700">{preview.created}</p>
+            <div className="bg-ok-soft rounded-(--radius-card) p-4">
+              <p className="text-xs font-semibold text-ok">Nuevos</p>
+              <p className="text-xl font-semibold tabular-nums text-ok">{preview.created}</p>
             </div>
-            <div className="bg-blue-50 rounded-2xl p-4">
-              <p className="text-[10px] uppercase font-black text-blue-500">Actualizados</p>
-              <p className="text-xl font-black text-blue-700">{preview.updated}</p>
+            <div className="bg-info-soft rounded-(--radius-card) p-4">
+              <p className="text-xs font-semibold text-info">Actualizados</p>
+              <p className="text-xl font-semibold tabular-nums text-info">{preview.updated}</p>
             </div>
-            <div className="bg-amber-50 rounded-2xl p-4">
-              <p className="text-[10px] uppercase font-black text-amber-500">Omitidos</p>
-              <p className="text-xl font-black text-amber-700">{preview.skipped}</p>
+            <div className="bg-warning-soft rounded-(--radius-card) p-4">
+              <p className="text-xs font-semibold text-warning">Omitidos</p>
+              <p className="text-xl font-semibold tabular-nums text-warning">{preview.skipped}</p>
             </div>
-            <div className="bg-red-50 rounded-2xl p-4">
-              <p className="text-[10px] uppercase font-black text-red-500">Invalidos</p>
-              <p className="text-xl font-black text-red-700">{invalidTotal}</p>
+            <div className="bg-critical-soft rounded-(--radius-card) p-4">
+              <p className="text-xs font-semibold text-critical">Inválidos</p>
+              <p className="text-xl font-semibold tabular-nums text-critical">{invalidTotal}</p>
             </div>
           </div>
 
-          <div className="border border-slate-100 rounded-2xl overflow-hidden">
-            <div className="px-5 py-4 bg-slate-50 flex justify-between items-center">
-              <p className="text-xs font-black uppercase text-slate-500">Incidencias ({issues.length})</p>
+          <div className="border border-border rounded-(--radius-card) overflow-hidden">
+            <div className="px-5 py-4 bg-surface-sunken flex justify-between items-center">
+              <p className="text-xs font-semibold text-text-muted">Incidencias ({issues.length})</p>
               <Button
-                variant="plain"
-                size="bare"
+                variant="secondary"
                 onClick={onExportIssues}
-                className="text-xs text-brand hover:text-orange-600"
+                className="px-3 py-1.5 text-xs"
               >
-                Exportar Errores CSV
+                Exportar errores CSV
               </Button>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left min-w-[600px]">
-                <thead className="bg-slate-50 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                <thead className="bg-surface-sunken text-xs font-semibold text-text-subtle">
                   <tr>
                     <th className="px-4 py-3">Fila</th>
                     <th className="px-4 py-3">Estado</th>
@@ -117,18 +116,18 @@ export function ImportPreviewModal({
                     <th className="px-4 py-3">Motivo</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-50">
+                <tbody className="divide-y divide-border">
                   {issues.slice(0, 120).map((issue, index) => (
                     <tr key={`${issue.status}-${issue.rowNumber}-${index}`}>
-                      <td className="px-4 py-3 text-xs font-black text-slate-700">{issue.rowNumber}</td>
-                      <td className="px-4 py-3 text-[10px] font-black uppercase text-slate-500">{issue.status}</td>
-                      <td className="px-4 py-3 text-xs font-black text-slate-700 uppercase">{issue.tag || '-'}</td>
-                      <td className="px-4 py-3 text-xs font-bold text-slate-500">{issue.reason || '-'}</td>
+                      <td className="px-4 py-3 text-xs font-semibold text-text">{issue.rowNumber}</td>
+                      <td className="px-4 py-3 text-xs font-semibold text-text-muted">{issue.status}</td>
+                      <td className="px-4 py-3 text-xs font-semibold text-text">{issue.tag || '-'}</td>
+                      <td className="px-4 py-3 text-xs font-medium text-text-muted">{issue.reason || '-'}</td>
                     </tr>
                   ))}
                   {issues.length === 0 && (
                     <tr>
-                      <td colSpan={4} className="px-4 py-8 text-center text-xs font-black uppercase text-slate-400">
+                      <td colSpan={4} className="px-4 py-8 text-center text-xs font-semibold text-text-subtle">
                         Sin incidencias detectadas en el dry-run.
                       </td>
                     </tr>
@@ -139,12 +138,12 @@ export function ImportPreviewModal({
           </div>
         </div>
 
-        <div className="p-8 border-t border-slate-50 bg-white flex flex-col sm:flex-row justify-end gap-3">
+        <div className="p-6 border-t border-border bg-surface flex flex-col sm:flex-row justify-end gap-3">
           <Button size="lg" onClick={onClose}>
             Cancelar
           </Button>
           <Button variant="primary" size="lg" disabled={isApplying || !canConfirm} onClick={onConfirm}>
-            {isApplying ? 'Aplicando...' : 'Confirmar Importación'}
+            {isApplying ? 'Aplicando...' : 'Confirmar importación'}
           </Button>
         </div>
     </ModalDialog>

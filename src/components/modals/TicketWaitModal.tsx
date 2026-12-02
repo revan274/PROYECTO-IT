@@ -49,7 +49,7 @@ export function TicketWaitModal({ ticketId, onClose, onApply }: Props) {
           </Select>
         </Field>
         {policy && (
-          <p className="rounded-xl bg-slate-50 p-3 text-sm font-semibold text-slate-600" role="status">
+          <p className="rounded-(--radius-control) bg-surface-sunken p-3 text-sm font-semibold text-text-muted" role="status">
             {policy.pausaSla
               ? 'Este motivo pausa el SLA. Al reanudar se extenderá el vencimiento por los minutos hábiles pausados.'
               : 'Este motivo no pausa el SLA; el vencimiento actual se conserva.'}

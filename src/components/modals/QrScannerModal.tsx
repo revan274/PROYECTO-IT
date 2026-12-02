@@ -1,6 +1,7 @@
 import { ScanLine, X } from 'lucide-react';
 import { useId } from 'react';
 import type { MutableRefObject } from 'react';
+import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { ModalDialog } from '../ui/ModalDialog';
 import { TextArea } from '../ui/TextArea';
@@ -41,13 +42,13 @@ export function QrScannerModal({
       onClose={onClose}
       isBusy={isResolving}
       aria-labelledby={titleId}
-      className="bg-white w-full max-w-5xl rounded-[3rem] shadow-2xl overflow-hidden"
+      className="bg-surface w-full max-w-5xl rounded-(--radius-card) border border-border shadow-(--shadow-raised) overflow-hidden"
     >
-        <div className="p-8 border-b border-slate-50 bg-slate-50/30 flex justify-between items-start gap-4">
+        <div className="p-6 border-b border-border bg-surface-sunken flex justify-between items-start gap-4">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Resolución Segura QR</p>
-            <h3 id={titleId} className="text-lg font-black uppercase text-slate-800 flex items-center gap-2">
-              <ScanLine size={18} /> Escanear Activo
+            <p className="text-xs font-semibold text-text-subtle">Resolución segura QR</p>
+            <h3 id={titleId} className="text-lg font-semibold text-text flex items-center gap-2">
+              <ScanLine size={18} /> Escanear activo
             </h3>
           </div>
           <Button
@@ -61,10 +62,10 @@ export function QrScannerModal({
           </Button>
         </div>
 
-        <div className="p-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="rounded-2xl border border-slate-100 bg-slate-50 p-5 space-y-4">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Cámara</p>
-            <div className="aspect-[4/3] bg-slate-900 rounded-2xl overflow-hidden border border-slate-200">
+        <div className="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="rounded-(--radius-card) border border-border bg-surface-sunken p-5 space-y-4">
+            <p className="text-xs font-semibold text-text-subtle">Cámara</p>
+            <div className="aspect-[4/3] bg-slate-900 rounded-(--radius-card) overflow-hidden border border-border">
               <video
                 ref={videoRef}
                 autoPlay
@@ -74,31 +75,27 @@ export function QrScannerModal({
               />
             </div>
             <div className="flex items-center gap-2">
-              <span className={`inline-flex px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border ${
-                isScannerActive
-                  ? 'bg-green-50 text-green-700 border-green-200'
-                  : 'bg-slate-100 text-slate-500 border-slate-200'
-              }`}>
+              <Badge variant={isScannerActive ? 'operativo' : 'baja'}>
                 {isScannerActive ? 'Cámara activa' : 'Cámara inactiva'}
-              </span>
+              </Badge>
               {!isCameraSupported && (
-                <span className="inline-flex px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border bg-amber-50 text-amber-700 border-amber-200">
+                <Badge variant="en espera">
                   Sin soporte nativo de scanner
-                </span>
+                </Badge>
               )}
             </div>
-            <p className="text-xs font-semibold text-slate-500">{scannerStatus}</p>
+            <p className="text-xs font-semibold text-text-muted">{scannerStatus}</p>
           </div>
 
-          <div className="rounded-2xl border border-slate-100 bg-white p-5 space-y-4">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Resolución Manual</p>
+          <div className="rounded-(--radius-card) border border-border bg-surface p-5 space-y-4">
+            <p className="text-xs font-semibold text-text-subtle">Resolución manual</p>
             <TextArea
               aria-label="Token QR firmado"
               variant="soft"
               value={manualInput}
               onChange={(e) => onManualInputChange(e.target.value)}
               placeholder="Pega aquí el token mtiqr1 del QR firmado"
-              className="w-full h-56 p-4 bg-slate-50 border border-slate-100 rounded-2xl text-xs font-mono text-slate-700 outline-none"
+              className="w-full h-56 p-4 bg-surface-sunken border border-border rounded-(--radius-card) text-xs font-mono text-text outline-none"
             />
             <div className="flex flex-wrap gap-2">
               <Button
@@ -113,7 +110,7 @@ export function QrScannerModal({
                 Limpiar
               </Button>
             </div>
-            <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+            <p className="text-xs font-semibold text-text-subtle">
               Solo compatible con QR firmado (mtiqr1).
             </p>
           </div>

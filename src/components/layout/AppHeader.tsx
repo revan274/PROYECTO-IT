@@ -25,6 +25,47 @@ interface AppHeaderProps {
   onTogglePushNotifications: () => void;
 }
 
+const ICON_BUTTON = 'rounded-(--radius-control) text-text-muted transition-colors hover:bg-surface-sunken hover:text-text';
+
+interface SearchBoxProps {
+  value: string;
+  onChange: (value: string) => void;
+  className: string;
+}
+
+function SearchBox({ value, onChange, className }: SearchBoxProps) {
+  return (
+    <div className={`relative w-full ${className}`}>
+      <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-text-subtle" />
+      <Input
+        variant="plain"
+        type="text"
+        placeholder="Buscar..."
+        className="w-full rounded-(--radius-control) border border-border bg-surface-sunken py-3 pl-11 pr-4 text-sm font-medium text-text outline-none"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  );
+}
+
+interface ConnectionPillProps {
+  connected: boolean;
+  isSyncing: boolean;
+  lastSync: string | null;
+}
+
+function ConnectionPill({ connected, isSyncing, lastSync }: ConnectionPillProps) {
+  const tone = connected ? 'bg-ok-soft text-ok' : 'bg-warning-soft text-warning';
+  return (
+    <div className={`flex items-center gap-2 rounded-(--radius-control) border border-border px-3 py-2 text-xs font-medium ${tone}`}>
+      <span>{connected ? 'Conectado' : 'Sin conexión'}</span>
+      {isSyncing && <span className="text-text-subtle">Sincronizando...</span>}
+      {!isSyncing && lastSync && connected && <span className="hidden text-text-subtle sm:inline">({lastSync})</span>}
+    </div>
+  );
+}
+
 export function AppHeader({
   searchTerm,
   onSearchChange,
@@ -47,30 +88,20 @@ export function AppHeader({
       ? 'Las notificaciones no están disponibles en este navegador'
       : 'Activar notificaciones push';
   return (
-    <header className="bg-white border-b border-slate-100 px-4 py-4 sm:px-6 lg:px-10 lg:py-6 z-20">
+    <header className="z-20 border-b border-border bg-surface px-4 py-4 sm:px-6 lg:px-10 lg:py-6">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <Button variant="plain" size="bare" className="lg:hidden text-slate-400 shrink-0" onClick={onOpenSidebar} aria-label="Abrir menú">
+          <div className="flex min-w-0 items-center gap-3">
+            <Button variant="plain" size="bare" className={`shrink-0 lg:hidden ${ICON_BUTTON}`} onClick={onOpenSidebar} aria-label="Abrir menú">
               <Menu />
             </Button>
-            <div className="relative max-w-md w-full hidden md:block">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300" />
-              <Input
-                variant="plain"
-                type="text"
-                placeholder="Buscar..."
-                className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl text-sm outline-none"
-                value={searchTerm}
-                onChange={(e) => onSearchChange(e.target.value)}
-              />
-            </div>
+            <SearchBox value={searchTerm} onChange={onSearchChange} className="hidden max-w-md md:block" />
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-4">
             <Button
               size="icon"
-              className="hover:text-slate-700 transition-colors"
+              className={ICON_BUTTON}
               onClick={onToggleTheme}
               title={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
             >
@@ -78,7 +109,7 @@ export function AppHeader({
             </Button>
             <Button
               size="icon"
-              className={pushEnabled ? 'text-brand hover:text-brand-strong transition-colors' : 'hover:text-slate-700 transition-colors'}
+              className={`${ICON_BUTTON} ${pushEnabled ? 'text-brand hover:text-brand-strong' : ''}`}
               onClick={onTogglePushNotifications}
               disabled={pushStatus === 'loading' || pushBlocked}
               title={pushTitle}
@@ -86,42 +117,24 @@ export function AppHeader({
             >
               {pushEnabled ? <Bell size={16} /> : <BellOff size={16} />}
             </Button>
-            <div className={`hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl border text-[10px] font-black uppercase tracking-wider ${backendConnected ? 'text-lime-700 bg-lime-50 border-lime-200' : 'text-amber-600 bg-amber-50 border-amber-200'}`}>
-              <span>{backendConnected ? 'Backend Online' : 'Backend Offline'}</span>
-              {isSyncing && <span className="text-slate-400">SYNC...</span>}
-              {!isSyncing && lastSync && backendConnected && <span className="text-slate-400">({lastSync})</span>}
+            <ConnectionPill connected={backendConnected} isSyncing={isSyncing} lastSync={lastSync} />
+            <div className="hidden text-right lg:block">
+              <p className="text-xs font-medium text-text-subtle">{sessionUser?.rol || 'sin rol'}</p>
+              <p className="text-sm font-semibold text-text">{sessionUser?.nombre || 'Invitado'}</p>
+              <p className="text-xs font-medium text-text-subtle">{authorBrand}</p>
             </div>
-            <div className="hidden lg:block text-right">
-              <p className="text-[10px] font-black text-slate-400 uppercase">{sessionUser?.rol || 'sin rol'}</p>
-              <p className="text-xs font-black text-slate-700">{sessionUser?.nombre || 'Invitado'}</p>
-              <p className="text-[8px] font-semibold text-slate-300 tracking-[0.05em] normal-case">{authorBrand}</p>
-            </div>
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-lime-50 flex items-center justify-center text-brand-green font-black border-2 border-white shadow-sm ring-2 ring-slate-50">
+            <div className="flex size-11 items-center justify-center rounded-full border border-border bg-brand-soft text-sm font-semibold text-brand sm:size-12">
               {sessionUser?.nombre?.slice(0, 2).toUpperCase() || 'IT'}
             </div>
           </div>
         </div>
 
-        <div className="relative w-full md:hidden">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300" />
-          <Input
-            variant="plain"
-            type="text"
-            placeholder="Buscar..."
-            className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl text-sm outline-none"
-            value={searchTerm}
-            onChange={(e) => onSearchChange(e.target.value)}
-          />
-        </div>
+        <SearchBox value={searchTerm} onChange={onSearchChange} className="md:hidden" />
 
-        <div className="flex sm:hidden items-center justify-between gap-3 text-[10px] font-black uppercase tracking-wider">
-          <div className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl border ${backendConnected ? 'text-lime-700 bg-lime-50 border-lime-200' : 'text-amber-600 bg-amber-50 border-amber-200'}`}>
-            <span>{backendConnected ? 'Online' : 'Offline'}</span>
-            {isSyncing && <span className="text-slate-400">Sync</span>}
-          </div>
-          <div className="text-right min-w-0">
-            <p className="text-slate-400 truncate">{sessionUser?.rol || 'sin rol'}</p>
-            <p className="text-slate-700 truncate">{sessionUser?.nombre || 'Invitado'}</p>
+        <div className="flex items-center justify-end gap-3 text-xs font-medium lg:hidden">
+          <div className="min-w-0 text-right">
+            <p className="truncate text-text-subtle">{sessionUser?.rol || 'sin rol'}</p>
+            <p className="truncate text-text">{sessionUser?.nombre || 'Invitado'}</p>
           </div>
         </div>
       </div>

@@ -30,57 +30,59 @@ export function LoginView({
   setToast,
 }: LoginViewProps) {
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 font-sans">
+    <div className="min-h-screen bg-surface-sunken flex items-center justify-center p-4 font-sans">
       <Button
         size="icon"
-        className="fixed top-4 right-4 z-20 hover:text-slate-700 transition-colors"
+        className="fixed top-4 right-4 z-20 rounded-(--radius-control) text-text-muted transition-colors hover:bg-surface hover:text-text"
         onClick={toggleTheme}
         title={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
       >
         {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
       </Button>
-      <div className="bg-white w-full max-w-md rounded-[2.5rem] sm:rounded-[3rem] shadow-2xl border border-slate-100 p-8 sm:p-12 text-center">
-        <div className="flex items-center justify-center mb-4">
+      <div className="bg-surface w-full max-w-[400px] rounded-(--radius-card) shadow-(--shadow-card) border border-border p-6 sm:p-8 text-center">
+        <div className="flex items-center justify-center mb-2">
           <LogoGigantes className="block w-56 sm:w-64 max-w-full h-auto mx-auto" />
         </div>
-        <p className="text-brand-green font-bold text-sm tracking-[0.2em] uppercase mb-8">
+        <p className="text-sm text-text-muted mb-8">
           IT Management System
         </p>
 
         <form onSubmit={handleLogin} className="space-y-4 text-left">
-          <Field label="Usuario">
+          <Field label="Usuario" htmlFor="login-username">
             <Input
-              variant="formMuted" className="w-full"
+              id="login-username"
+              className="w-full"
               value={loginForm.username || ''}
               onChange={(e) => setLoginForm((prev) => ({ ...prev, username: e.target.value }))}
               placeholder="admin"
               autoComplete="username"
             />
           </Field>
-          <Field label="Password">
+          <Field label="Contraseña" htmlFor="login-password">
             <Input
+              id="login-password"
               type="password"
-              variant="formMuted" className="w-full"
+              className="w-full"
               value={loginForm.password || ''}
               onChange={(e) => setLoginForm((prev) => ({ ...prev, password: e.target.value }))}
-              placeholder="Ingresa tu password"
+              placeholder="Ingresa tu contraseña"
               autoComplete="current-password"
             />
           </Field>
           <Button
             variant="primary"
-            size="bare"
-            className="w-full py-4 rounded-3xl shadow-xl hover:scale-[1.02] transition-all tracking-widest gap-2"
+            size="md"
+            className="w-full"
             type="submit"
             disabled={loginLoading}
           >
-            <User size={18} /> {loginLoading ? 'Entrando...' : 'Iniciar Sesión'}
+            <User size={18} /> {loginLoading ? 'Entrando...' : 'Iniciar sesión'}
           </Button>
         </form>
 
-        <div className="mt-6 text-left text-[10px] text-slate-400 font-black uppercase tracking-wider">
+        <div className="mt-6 text-left text-xs text-text-subtle">
           <p>Solicita tus credenciales al administrador del sistema.</p>
-          <p className="mt-2 text-[9px] font-semibold normal-case tracking-normal text-slate-300">
+          <p className="mt-2">
             {AUTHOR_SIGNATURE}
           </p>
         </div>
