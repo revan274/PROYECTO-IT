@@ -1,67 +1,85 @@
 import type { HTMLAttributes } from 'react';
 import { normalizeForCompare } from '../../utils/format';
 
+type Tone = 'neutral' | 'ok' | 'warning' | 'critical' | 'info';
+
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: string;
 }
 
-export function Badge({ children, variant, className, ...rest }: BadgeProps) {
-  const styles: Record<string, string> = {
-    critica: 'bg-orange-100 text-orange-700 border-orange-200',
-    operativo: 'bg-lime-50 text-lime-700 border-lime-200',
-    falla: 'bg-red-50 text-red-700 border-red-100',
-    abierto: 'bg-blue-50 text-blue-700 border-blue-100',
-    'en proceso': 'bg-indigo-50 text-indigo-700 border-indigo-100',
-    'en espera': 'bg-amber-50 text-amber-700 border-amber-100',
-    resuelto: 'bg-green-50 text-green-700 border-green-100',
-    cerrado: 'bg-slate-100 text-slate-600 border-slate-200',
-    presencial: 'bg-cyan-50 text-cyan-700 border-cyan-100',
-    presencial_fuera_de_horario: 'bg-sky-100 text-sky-800 border-sky-200',
-    remoto: 'bg-violet-50 text-violet-700 border-violet-100',
-    remoto_fuera_de_horario: 'bg-fuchsia-100 text-fuchsia-800 border-fuchsia-200',
-    traslado: 'bg-emerald-50 text-emerald-700 border-emerald-100',
-    entrada: 'bg-green-50 text-green-700 border-green-100',
-    salida: 'bg-amber-50 text-amber-700 border-amber-100',
-    baja: 'bg-slate-100 text-slate-600 border-slate-300',
-    'baja logica': 'bg-slate-100 text-slate-600 border-slate-300',
-    'baja activo': 'bg-slate-100 text-slate-600 border-slate-300',
-    'baja usuario': 'bg-slate-100 text-slate-600 border-slate-300',
-    'alta activo': 'bg-green-50 text-green-700 border-green-100',
-    'alta usuario': 'bg-green-50 text-green-700 border-green-100',
-    'registro nuevo': 'bg-green-50 text-green-700 border-green-100',
-    'nuevo ticket': 'bg-blue-50 text-blue-700 border-blue-100',
-    'ticket creado': 'bg-blue-50 text-blue-700 border-blue-100',
-    'ticket en proceso': 'bg-indigo-50 text-indigo-700 border-indigo-100',
-    'ticket en espera': 'bg-amber-50 text-amber-700 border-amber-100',
-    'ticket resuelto': 'bg-green-50 text-green-700 border-green-100',
-    'ticket cerrado': 'bg-slate-100 text-slate-600 border-slate-300',
-    'ticket eliminado': 'bg-red-50 text-red-700 border-red-100',
-    'asignacion ticket': 'bg-indigo-50 text-indigo-700 border-indigo-100',
-    'comentario ticket': 'bg-blue-50 text-blue-700 border-blue-100',
-    'adjunto ticket': 'bg-blue-50 text-blue-700 border-blue-100',
-    'catalogos actualizados': 'bg-indigo-50 text-indigo-700 border-indigo-100',
-    'importacion activos': 'bg-indigo-50 text-indigo-700 border-indigo-100',
-    'importacion inventario': 'bg-indigo-50 text-indigo-700 border-indigo-100',
-  };
+const TONES: Record<Tone, string> = {
+  neutral: 'bg-surface-sunken text-text-muted border-transparent',
+  ok: 'bg-ok-soft text-ok border-transparent',
+  warning: 'bg-warning-soft text-warning border-transparent',
+  critical: 'bg-critical-soft text-critical border-transparent',
+  info: 'bg-info-soft text-info border-transparent',
+};
 
-  const key = normalizeForCompare(String(variant || 'default'));
-  let style = styles[key];
-  if (!style) {
-    if (key.includes('baja')) style = 'bg-slate-100 text-slate-600 border-slate-300';
-    else if (key.includes('error') || key.includes('elimin')) style = 'bg-red-50 text-red-700 border-red-100';
-    else if (key.includes('entrada') || key.includes('alta') || key.includes('resuelto')) style = 'bg-green-50 text-green-700 border-green-100';
-    else if (key.includes('salida') || key.includes('espera')) style = 'bg-amber-50 text-amber-700 border-amber-100';
-    else if (key.includes('proceso') || key.includes('asign')) style = 'bg-indigo-50 text-indigo-700 border-indigo-100';
-    else style = 'bg-slate-100 text-slate-700 border-slate-300';
+const STATE_TONES: Record<string, Tone> = {
+  // Niveles de stock de insumos
+  agotado: 'critical',
+  bajo: 'warning',
+  ok: 'ok',
+  critica: 'critical',
+  operativo: 'ok',
+  falla: 'critical',
+  abierto: 'info',
+  'en proceso': 'info',
+  'en espera': 'warning',
+  resuelto: 'ok',
+  cerrado: 'neutral',
+  presencial: 'info',
+  presencial_fuera_de_horario: 'info',
+  remoto: 'info',
+  remoto_fuera_de_horario: 'info',
+  traslado: 'ok',
+  entrada: 'ok',
+  salida: 'warning',
+  baja: 'neutral',
+  'baja logica': 'neutral',
+  'baja activo': 'neutral',
+  'baja usuario': 'neutral',
+  'alta activo': 'ok',
+  'alta usuario': 'ok',
+  'registro nuevo': 'ok',
+  'nuevo ticket': 'info',
+  'ticket creado': 'info',
+  'ticket en proceso': 'info',
+  'ticket en espera': 'warning',
+  'ticket resuelto': 'ok',
+  'ticket cerrado': 'neutral',
+  'ticket eliminado': 'critical',
+  'asignacion ticket': 'info',
+  'comentario ticket': 'info',
+  'adjunto ticket': 'info',
+  'catalogos actualizados': 'info',
+  'importacion activos': 'info',
+  'importacion inventario': 'info',
+};
+
+function inferTone(key: string): Tone {
+  // Etiquetas de SLA: "SLA VENCIDO", "SLA 30 MIN", "SLA 2 H", "SLA CERRADO".
+  if (key.startsWith('sla ') || key.includes('sin sla')) {
+    if (key.includes('vencido')) return 'critical';
+    if (key.includes('min')) return 'warning';
+    if (/\d+\s*h$/.test(key)) return 'ok';
+    return 'neutral';
   }
+  if (key.includes('baja')) return 'neutral';
+  if (key.includes('error') || key.includes('elimin')) return 'critical';
+  if (key.includes('entrada') || key.includes('alta') || key.includes('resuelto')) return 'ok';
+  if (key.includes('salida') || key.includes('espera')) return 'warning';
+  if (key.includes('proceso') || key.includes('asign')) return 'info';
+  return 'neutral';
+}
+
+export function Badge({ children, variant, className, ...rest }: BadgeProps) {
+  const key = normalizeForCompare(String(variant || 'default'));
+  const tone = STATE_TONES[key] ?? inferTone(key);
 
   return (
     <span
-      className={[
-        'px-2.5 py-0.5 rounded-full text-[10px] font-black border uppercase tracking-wider',
-        style,
-        className,
-      ].filter(Boolean).join(' ')}
+      className={['px-2.5 py-0.5 rounded-pill text-xs font-medium border', TONES[tone], className].filter(Boolean).join(' ')}
       {...rest}
     >
       {children}

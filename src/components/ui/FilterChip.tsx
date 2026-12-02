@@ -2,25 +2,25 @@ import type { ButtonHTMLAttributes } from 'react';
 
 export type FilterChipTone = 'neutral' | 'critical' | 'warning' | 'brand';
 
-const BASE = 'px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider border';
+const BASE = 'px-3 py-2 rounded-control text-xs font-medium border transition-colors';
 
-/** Par activo/inactivo por tono. `brand` está diseñado para superficies oscuras. */
+/** Par activo/inactivo por tono. Todos funcionan sobre superficies claras y oscuras. */
 const TONES: Record<FilterChipTone, { active: string; inactive: string }> = {
   neutral: {
-    active: 'bg-slate-800 text-white border-slate-800',
-    inactive: 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50',
+    active: 'bg-brand-soft text-brand border-brand',
+    inactive: 'bg-surface text-text-muted border-border hover:bg-surface-sunken',
   },
   critical: {
-    active: 'bg-red-500 text-white border-red-500',
-    inactive: 'bg-white text-red-500 border-red-200 hover:bg-red-50',
+    active: 'bg-critical text-white border-critical',
+    inactive: 'bg-surface text-critical border-border hover:bg-critical-soft',
   },
   warning: {
-    active: 'bg-amber-500 text-white border-amber-500',
-    inactive: 'bg-white text-amber-600 border-amber-200 hover:bg-amber-50',
+    active: 'bg-warning text-white border-warning',
+    inactive: 'bg-surface text-warning border-border hover:bg-warning-soft',
   },
   brand: {
     active: 'bg-brand text-white border-brand',
-    inactive: 'bg-white/5 text-slate-200 border-white/20 hover:bg-white/10',
+    inactive: 'bg-surface text-text-muted border-border hover:bg-brand-soft hover:text-brand',
   },
 };
 

@@ -35,14 +35,14 @@ export function AppSidebar<TView extends string>({
         type="button"
         aria-label="Cerrar menu"
         onClick={onCloseSidebar}
-        className={`fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-sm transition-opacity lg:hidden ${
+        className={`fixed inset-0 z-30 bg-text/40 backdrop-blur-sm transition-opacity lg:hidden ${
           sidebarOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       />
-      <aside className={`fixed inset-y-0 left-0 z-40 w-[86vw] max-w-72 bg-white flex flex-col border-r border-slate-100 transform transition-transform duration-300 lg:translate-x-0 lg:static lg:w-72 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside className={`fixed inset-y-0 left-0 z-40 w-[86vw] max-w-72 bg-surface flex flex-col border-r border-border transform transition-transform duration-300 lg:translate-x-0 lg:static lg:w-72 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="px-6 py-6 sm:px-8 sm:py-8 flex flex-col items-start gap-2">
           <LogoGigantes className="block w-44 sm:w-48 max-w-full h-auto" />
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-300">Mesa IT</p>
+          <p className="text-xs font-medium tracking-wide text-text-subtle">Mesa IT</p>
         </div>
         <nav className="flex-1 overflow-y-auto px-4 sm:px-6 pb-4 space-y-2">
           {navItems.map((item) => (
@@ -51,8 +51,10 @@ export function AppSidebar<TView extends string>({
               to={getItemHref(item.id)}
               onClick={onCloseSidebar}
               className={({ isActive }) =>
-                `w-full flex items-center gap-4 px-4 py-3 sm:px-5 sm:py-4 rounded-[1.5rem] text-xs font-black transition-all uppercase tracking-wider ${
-                  isActive ? 'bg-brand text-white shadow-lg' : 'text-slate-400 hover:bg-slate-50'
+                `relative w-full flex items-center gap-4 px-4 py-3 sm:px-5 rounded-(--radius-control) text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'bg-brand-soft text-brand before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-brand'
+                    : 'text-text-muted hover:bg-surface-sunken'
                 }`
               }
             >
@@ -61,12 +63,12 @@ export function AppSidebar<TView extends string>({
             </NavLink>
           ))}
         </nav>
-        <div className="px-6 py-6 sm:p-8 border-t border-slate-100">
-          <p className="mb-4 text-[9px] font-semibold tracking-[0.08em] text-slate-300 break-words">
+        <div className="px-6 py-6 sm:p-8 border-t border-border">
+          <p className="mb-4 text-xs font-medium text-text-subtle break-words">
             {authorBrand}
           </p>
-          <Button variant="plain" size="bare" onClick={onLogout} className="flex items-center gap-2 text-[10px] text-red-400 tracking-widest hover:text-red-600">
-            <LogOut size={14} /> Cerrar Sistema
+          <Button variant="plain" size="bare" onClick={onLogout} className="flex items-center gap-2 text-sm font-medium text-text-muted hover:text-critical">
+            <LogOut size={14} /> Cerrar sesión
           </Button>
         </div>
       </aside>

@@ -1,4 +1,5 @@
 import React from 'react';
+import type { ReactNode } from 'react';
 import type {
   Activo,
   DashboardRange,
@@ -73,6 +74,60 @@ interface DashboardViewProps {
   dashboardAgingMax: number;
 }
 
+const KICKER = 'text-xs font-medium tracking-wide text-text-subtle';
+const CARD = 'rounded-(--radius-card) border border-border bg-surface shadow-(--shadow-card)';
+const EMPTY_BOX = 'rounded-(--radius-control) border border-dashed border-border p-6 text-center text-xs font-medium text-text-subtle';
+
+const clampPct = (value: number, max: number): number =>
+  max > 0 ? Math.min(100, Math.max(0, Math.round((value / max) * 100))) : 0;
+
+const healthTone = (health: number): string =>
+  health >= 90 ? 'text-ok' : health >= 70 ? 'text-warning' : 'text-critical';
+
+interface PanelProps {
+  kicker: string;
+  title: string;
+  action?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}
+
+function Panel({ kicker, title, action, className = '', children }: PanelProps) {
+  return (
+    <div className={`${CARD} p-6 sm:p-8 ${className}`}>
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className={KICKER}>{kicker}</p>
+          <h3 className="text-lg font-semibold text-text">{title}</h3>
+        </div>
+        {action}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+interface BarRowProps {
+  label: string;
+  count: number;
+  max: number;
+  fillClass: string;
+}
+
+function BarRow({ label, count, max, fillClass }: BarRowProps) {
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between text-xs font-medium text-text-muted">
+        <span>{label}</span>
+        <span className="tabular-nums">{count}</span>
+      </div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-surface-sunken">
+        <div className={`h-full ${fillClass}`} style={{ width: `${clampPct(count, max)}%` }} />
+      </div>
+    </div>
+  );
+}
+
 export const DashboardView: React.FC<DashboardViewProps> = ({
   dashboardWindow,
   dashboardBacklogTickets,
@@ -112,14 +167,30 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   dashboardAgingBars,
   dashboardAgingMax,
 }) => {
+  const stockLowCount = insumos.filter((i) => getSupplyHealthStatus(i) !== 'OK').length;
+  const slaPct = dashboardSlaCompliancePct === null ? null : Math.min(100, Math.max(0, dashboardSlaCompliancePct));
+  // El color significa estado: solo se aplica cuando el valor lo merece (tone) y es > 0.
+  const tiles = [
+    { key: 'activos', label: 'Activos', value: activos.length, note: 'Snapshot actual', dot: 'bg-text-subtle', tone: '', onClick: () => setView('inventory') },
+    { key: 'abiertos', label: 'Tickets abiertos', value: dashboardBacklogTickets.length, note: 'Backlog actual', dot: 'bg-info', tone: '', onClick: () => applyTicketFocus('ABIERTOS') },
+    { key: 'stock', label: 'Stock bajo', value: stockLowCount, note: 'Snapshot actual', dot: 'bg-warning', tone: 'text-warning', onClick: () => setView('supplies') },
+    { key: 'criticos', label: 'Críticos', value: dashboardBacklogCriticalTickets.length, note: 'Backlog actual', dot: 'bg-critical', tone: 'text-critical', onClick: () => applyTicketFocus('CRITICA') },
+    { key: 'sla', label: 'SLA vencido', value: dashboardBacklogSlaExpiredCount, note: 'Backlog actual', dot: 'bg-critical', tone: 'text-critical', onClick: () => applyTicketFocus('SLA') },
+  ];
+  const risks = [
+    { label: 'Sin responsable', value: activosSinResponsable, tone: 'text-critical', focus: 'SIN_RESP' as const },
+    { label: 'Vida útil alta', value: activosVidaAlta, tone: 'text-warning', focus: 'VIDA_ALTA' as const },
+    { label: 'Duplicados de red', value: effectiveRiskSummary.duplicateIpCount + effectiveRiskSummary.duplicateMacCount, tone: 'text-text', focus: 'DUP_RED' as const },
+  ];
+
   return (
     <div className="space-y-8">
-      <div className="bg-slate-800 text-white p-6 sm:p-8 rounded-[2.5rem] sm:rounded-[3rem] flex flex-col gap-6 md:flex-row md:items-center md:justify-between shadow-2xl relative overflow-hidden">
-        <div className="z-10 min-w-0">
-          <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight mb-2">Estado del Sistema</h2>
-          <p className="text-slate-400 text-sm">Backlog actual | Período histórico: {dashboardWindow.label}</p>
-          <p className="mt-3 text-[10px] font-black uppercase tracking-widest text-slate-300">
-            Pendientes de todos los períodos: {dashboardBacklogTickets.length} | Críticos: {dashboardBacklogCriticalTickets.length} | Sin Asignar: {dashboardUnassignedCount}
+      <div className={`${CARD} flex flex-col gap-6 p-6 sm:p-8 md:flex-row md:items-center md:justify-between`}>
+        <div className="min-w-0">
+          <h2 className="mb-2 text-xl font-semibold text-text">Estado del sistema</h2>
+          <p className="text-sm font-medium text-text-muted">Backlog actual | Período histórico: {dashboardWindow.label}</p>
+          <p className={`mt-3 ${KICKER}`}>
+            Pendientes de todos los períodos: {dashboardBacklogTickets.length} | Críticos: {dashboardBacklogCriticalTickets.length} | Sin asignar: {dashboardUnassignedCount}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {DASHBOARD_RANGES.map((range) => (
@@ -134,107 +205,35 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             ))}
           </div>
         </div>
-        <div className="z-10 self-start md:self-auto">
-          <div className="text-left md:text-right">
-            <p className="text-4xl sm:text-5xl font-black">{systemHealth}%</p>
-            <p className="text-[10px] font-black text-brand-green uppercase tracking-widest">Salud IT</p>
-          </div>
+        <div className="self-start text-left md:self-auto md:text-right">
+          <p className={`text-3xl font-semibold tabular-nums ${healthTone(systemHealth)}`}>{systemHealth}%</p>
+          <p className="text-xs text-text-subtle">Salud IT</p>
         </div>
       </div>
 
-      {/*
-        Una sola definición de tarjeta alimentada por datos. Antes eran cinco bloques escritos
-        a mano con cinco tratamientos distintos: dos rellenos sólidos (Stock bajo en naranja,
-        Activos en verde) y tres fondos tenues. El peso visual quedaba invertido respecto a la
-        urgencia — lo que más gritaba era un conteo neutro, mientras Críticos y SLA vencido,
-        que son los que exigen actuar, quedaban apagados.
-
-        Ahora el tono codifica gravedad de forma creciente (neutro → marca → ámbar → naranja →
-        rojo) y la estructura es idéntica en las cinco, así que la fila se escanea de un golpe.
-        La etiqueta reserva dos líneas para que todos los números compartan línea base aunque
-        unos títulos envuelvan y otros no.
-      */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 sm:gap-6 lg:gap-8">
-        {[
-          {
-            key: 'activos',
-            label: 'Activos',
-            value: activos.length,
-            note: 'Snapshot actual',
-            noteClass: 'text-slate-400',
-            skin: 'bg-slate-50 border-slate-200 hover:border-slate-300',
-            labelClass: 'text-slate-400',
-            valueClass: 'text-slate-600',
-            ring: 'focus-visible:ring-slate-200',
-            onClick: () => setView('inventory'),
-          },
-          {
-            key: 'abiertos',
-            label: 'Tickets abiertos',
-            value: dashboardBacklogTickets.length,
-            note: 'Backlog actual',
-            noteClass: 'text-slate-400',
-            skin: 'bg-white border-slate-200 hover:border-slate-300',
-            labelClass: 'text-slate-400',
-            valueClass: 'text-brand',
-            ring: 'focus-visible:ring-orange-200',
-            onClick: () => applyTicketFocus('ABIERTOS'),
-          },
-          {
-            key: 'stock',
-            label: 'Stock bajo',
-            value: insumos.filter((i) => getSupplyHealthStatus(i) !== 'OK').length,
-            note: 'Snapshot actual',
-            noteClass: 'text-indigo-400',
-            skin: 'bg-indigo-50 border-indigo-100 hover:border-indigo-200',
-            labelClass: 'text-indigo-600',
-            valueClass: 'text-indigo-700',
-            ring: 'focus-visible:ring-indigo-200',
-            onClick: () => setView('supplies'),
-          },
-          {
-            key: 'criticos',
-            label: 'Críticos',
-            value: dashboardBacklogCriticalTickets.length,
-            note: 'Backlog actual',
-            noteClass: 'text-amber-600',
-            skin: 'bg-amber-50 border-amber-200 hover:border-amber-300',
-            labelClass: 'text-amber-600',
-            valueClass: 'text-amber-700',
-            ring: 'focus-visible:ring-amber-300',
-            onClick: () => applyTicketFocus('CRITICA'),
-          },
-          {
-            key: 'sla',
-            label: 'SLA vencido',
-            value: dashboardBacklogSlaExpiredCount,
-            note: 'Backlog actual',
-            noteClass: 'text-red-600',
-            skin: 'bg-red-50 border-red-200 hover:border-red-300',
-            labelClass: 'text-red-600',
-            valueClass: 'text-red-700',
-            ring: 'focus-visible:ring-red-300',
-            onClick: () => applyTicketFocus('SLA'),
-          },
-        ].map((tile) => (
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-5">
+        {tiles.map((tile) => (
           <Button
             key={tile.key}
             variant="plain"
             size="bare"
             onClick={tile.onClick}
-            className={`w-full flex-col items-stretch justify-start text-left border p-6 sm:p-8 rounded-[2rem] sm:rounded-[2.5rem] shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-4 ${tile.skin} ${tile.ring}`}
+            className={`${CARD} w-full flex-col items-stretch justify-start p-6 text-left transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand`}
           >
-            <p className={`text-xs font-black uppercase tracking-wider min-h-[2.5em] ${tile.labelClass}`}>{tile.label}</p>
-            <h2 className={`text-4xl sm:text-5xl lg:text-6xl font-black tabular-nums ${tile.valueClass}`}>{tile.value}</h2>
-            <p className={`mt-3 text-[10px] font-black uppercase tracking-wider ${tile.noteClass}`}>{tile.note}</p>
+            <p className={`flex min-h-[2.5em] items-start gap-2 ${KICKER}`}>
+              {tile.value !== 0 && <span aria-hidden="true" className={`mt-1 size-1.5 shrink-0 rounded-full ${tile.dot}`} />}
+              <span>{tile.label}</span>
+            </p>
+            <h2 className={`text-3xl font-semibold tabular-nums ${tile.value > 0 && tile.tone ? tile.tone : 'text-text'}`}>{tile.value}</h2>
+            <p className={`mt-3 ${KICKER}`}>{tile.note}</p>
           </Button>
         ))}
       </div>
 
       <section className="space-y-4" aria-labelledby="period-metrics-title">
         <div>
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Métricas del período</p>
-          <h3 id="period-metrics-title" className="text-lg font-black uppercase text-slate-800">Actividad histórica · {dashboardWindow.label}</h3>
+          <p className={KICKER}>Métricas del período</p>
+          <h3 id="period-metrics-title" className="text-lg font-semibold text-text">Actividad histórica · {dashboardWindow.label}</h3>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
@@ -243,31 +242,30 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             { label: 'Cerrados', value: dashboardClosedCount, trend: dashboardClosedTrend },
             { label: 'Cumplimiento SLA', value: dashboardSlaCompliancePct === null ? 'N/D' : `${dashboardSlaCompliancePct}%`, trend: dashboardSlaComplianceTrend },
           ].map((metric) => (
-            <div key={metric.label} className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{metric.label}</p>
-              <p className="mt-2 text-3xl font-black text-slate-700 tabular-nums">{metric.value}</p>
-              <p className={`mt-2 text-[10px] font-black uppercase ${metric.trend.toneClass}`}>{metric.trend.label}</p>
+            <div key={metric.label} className={`${CARD} p-5`}>
+              <p className={KICKER}>{metric.label}</p>
+              <p className="mt-2 text-3xl font-semibold tabular-nums text-text">{metric.value}</p>
+              <p className={`mt-2 text-xs font-medium ${metric.trend.toneClass}`}>{metric.trend.label}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
-        <div className="xl:col-span-2 bg-white border border-slate-100 rounded-[2.5rem] shadow-xl p-8">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Actividad Reciente | {dashboardWindow.label}</p>
-              <h3 className="text-lg font-black uppercase text-slate-800">Últimos Tickets del Período</h3>
-            </div>
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-3">
+        <Panel
+          className="xl:col-span-2"
+          kicker={`Actividad reciente | ${dashboardWindow.label}`}
+          title="Últimos tickets del período"
+          action={
             <Button
               size="bare"
               onClick={() => setView('tickets')}
-              className="px-5 py-2 rounded-2xl border border-slate-200 text-xs font-black uppercase text-slate-600 hover:bg-slate-50"
+              className="rounded-(--radius-control) border border-border px-5 py-2 text-xs font-medium text-text-muted hover:bg-surface-sunken"
             >
-              Ver Todo
+              Ver todo
             </Button>
-          </div>
-
+          }
+        >
           <div className="space-y-3">
             {dashboardRecentTickets.map((ticket) => (
               <Button
@@ -278,9 +276,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   setView('tickets');
                   setSearchTerm(ticket.activoTag);
                 }}
-                className="w-full flex-col items-stretch justify-start text-left border border-slate-100 rounded-2xl p-4 hover:border-slate-200 hover:bg-slate-50/70 transition-colors"
+                className="w-full flex-col items-stretch justify-start rounded-(--radius-control) border border-border p-4 text-left transition-colors hover:border-border-strong hover:bg-surface-sunken"
               >
-                <div className="flex flex-wrap items-center gap-2 mb-2">
+                <div className="mb-2 flex flex-wrap items-center gap-2">
                   <Badge variant={ticket.prioridad}>{ticket.prioridad}</Badge>
                   <Badge variant={ticket.estado}>{ticket.estado}</Badge>
                   <Badge variant={normalizeTicketAttentionType(ticket.atencionTipo) || 'sin definir'}>
@@ -289,46 +287,31 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   {ticketRequiresTravel(ticket) && (
                     <Badge variant="traslado">Traslado</Badge>
                   )}
-                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border uppercase tracking-wider ${getSlaStatus(ticket).className}`}>
-                    {getSlaStatus(ticket).label}
-                  </span>
-                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-300">#{ticket.id}</span>
+                  <Badge variant={getSlaStatus(ticket).label}>{getSlaStatus(ticket).label}</Badge>
+                  <span className={KICKER}>#{ticket.id}</span>
                 </div>
-                <p className="text-sm font-black uppercase text-slate-800">{ticket.activoTag} | {ticket.descripcion}</p>
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-2">
+                <p className="text-sm font-semibold text-text">{ticket.activoTag} | {ticket.descripcion}</p>
+                <p className={`mt-2 ${KICKER}`}>
                   Asignado: {ticket.asignadoA || 'Sin asignar'} | Creado: {formatDateTime(ticket.fechaCreacion || ticket.fecha)}
                 </p>
               </Button>
             ))}
             {dashboardRecentTickets.length === 0 && (
-              <div className="border border-dashed border-slate-200 rounded-2xl p-8 text-center text-xs font-black uppercase tracking-wider text-slate-400">
-                Sin tickets en el periodo seleccionado.
-              </div>
+              <div className={EMPTY_BOX}>Sin tickets en el periodo seleccionado.</div>
             )}
           </div>
-        </div>
+        </Panel>
 
         <div className="space-y-6">
-          <div className="bg-white border border-slate-100 rounded-[2.5rem] shadow-xl p-8">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Carga Operativa</p>
-            <h3 className="text-lg font-black uppercase text-slate-800 mb-5">Tickets por Técnico</h3>
+          <Panel kicker="Carga operativa" title="Tickets por técnico">
             <div className="space-y-3">
               {dashboardTopOwners.map(([owner, count]) => (
-                <div key={`owner-${owner}`} className="space-y-2 bg-slate-50 border border-slate-100 rounded-2xl px-4 py-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-black uppercase text-slate-700">{owner}</span>
-                    <span className="text-xs font-black text-brand">{count}</span>
-                  </div>
-                  <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                    <div
-                      className="h-full bg-brand"
-                      style={{ width: `${Math.round((count / dashboardOwnerMax) * 100)}%` }}
-                    />
-                  </div>
+                <div key={`owner-${owner}`} className="rounded-(--radius-control) border border-border bg-surface-sunken px-4 py-3">
+                  <BarRow label={owner} count={count} max={dashboardOwnerMax} fillClass="bg-brand" />
                 </div>
               ))}
               {dashboardTopOwners.length === 0 && (
-                <div className="bg-slate-50 border border-slate-100 rounded-2xl px-4 py-3 text-xs font-black uppercase text-slate-400">
+                <div className="rounded-(--radius-control) border border-border bg-surface-sunken px-4 py-3 text-xs font-medium text-text-subtle">
                   Sin tickets asignados.
                 </div>
               )}
@@ -336,7 +319,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 variant="plain"
                 size="bare"
                 onClick={() => applyTicketFocus('SIN_ASIGNAR')}
-                className="w-full bg-amber-50 border border-amber-100 text-amber-700 rounded-2xl px-4 py-3 text-xs font-black uppercase text-left"
+                className="w-full rounded-(--radius-control) border border-border bg-warning-soft px-4 py-3 text-left text-xs font-medium text-warning"
               >
                 Sin asignar: {dashboardUnassignedCount}
               </Button>
@@ -344,146 +327,80 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 variant="plain"
                 size="bare"
                 onClick={() => applyTicketFocus('EN_PROCESO')}
-                className="w-full bg-indigo-50 border border-indigo-100 text-indigo-700 rounded-2xl px-4 py-3 text-xs font-black uppercase text-left"
+                className="w-full rounded-(--radius-control) border border-border bg-info-soft px-4 py-3 text-left text-xs font-medium text-info"
               >
                 En proceso: {dashboardInProcessCount}
               </Button>
             </div>
-          </div>
+          </Panel>
 
-          <div className="bg-white border border-slate-100 rounded-[2.5rem] shadow-xl p-8">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Riesgos Inventario</p>
-            <h3 className="text-lg font-black uppercase text-slate-800 mb-5">Atención Prioritaria</h3>
+          <Panel kicker="Riesgos inventario" title="Atención prioritaria">
             <div className="space-y-3">
-              <Button
-                variant="plain"
-                size="bare"
-                onClick={() => {
-                  setView('inventory');
-                  applyInventoryFocus('SIN_RESP');
-                }}
-                className="w-full border border-slate-100 rounded-2xl px-4 py-3 text-left hover:bg-slate-50"
-              >
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Sin Responsable</p>
-                <p className="text-xl font-black text-red-500">{activosSinResponsable}</p>
-              </Button>
-              <Button
-                variant="plain"
-                size="bare"
-                onClick={() => {
-                  setView('inventory');
-                  applyInventoryFocus('VIDA_ALTA');
-                }}
-                className="w-full border border-slate-100 rounded-2xl px-4 py-3 text-left hover:bg-slate-50"
-              >
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Vida Util Alta</p>
-                <p className="text-xl font-black text-amber-500">{activosVidaAlta}</p>
-              </Button>
-              <Button
-                variant="plain"
-                size="bare"
-                onClick={() => {
-                  setView('inventory');
-                  applyInventoryFocus('DUP_RED');
-                }}
-                className="w-full border border-slate-100 rounded-2xl px-4 py-3 text-left hover:bg-slate-50"
-              >
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Duplicados de Red</p>
-                <p className="text-xl font-black text-slate-700">{effectiveRiskSummary.duplicateIpCount + effectiveRiskSummary.duplicateMacCount}</p>
-              </Button>
+              {risks.map((risk) => (
+                <Button
+                  key={risk.focus}
+                  variant="plain"
+                  size="bare"
+                  onClick={() => {
+                    setView('inventory');
+                    applyInventoryFocus(risk.focus);
+                  }}
+                  className="w-full rounded-(--radius-control) border border-border px-4 py-3 text-left hover:bg-surface-sunken"
+                >
+                  <p className={KICKER}>{risk.label}</p>
+                  <p className={`text-xl font-semibold tabular-nums ${risk.tone}`}>{risk.value}</p>
+                </Button>
+              ))}
             </div>
-          </div>
+          </Panel>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-        <div className="bg-white border border-slate-100 rounded-[2.5rem] shadow-xl p-8 space-y-6">
-          <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Distribucion de Tickets</p>
-            <h3 className="text-lg font-black uppercase text-slate-800">Estado y Sucursal ({dashboardWindow.label})</h3>
-          </div>
-
-          <div className="space-y-3">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Por estado</p>
-            {dashboardStateBars.map((item) => (
-              <div key={`state-${item.label}`} className="space-y-1">
-                <div className="flex items-center justify-between text-xs font-black uppercase text-slate-600">
-                  <span>{item.label}</span>
-                  <span>{item.count}</span>
-                </div>
-                <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                  <div
-                    className="h-full bg-brand-green"
-                    style={{ width: `${Math.round((item.count / dashboardStateMax) * 100)}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="space-y-3">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Por sucursal</p>
-            {dashboardBranchBars.map((item) => (
-              <div key={`branch-${item.label}`} className="space-y-1">
-                <div className="flex items-center justify-between text-xs font-black uppercase text-slate-600">
-                  <span>{item.label}</span>
-                  <span>{item.count}</span>
-                </div>
-                <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                  <div
-                    className="h-full bg-indigo-500"
-                    style={{ width: `${Math.round((item.count / dashboardBranchMax) * 100)}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-            {dashboardBranchBars.length === 0 && (
-              <div className="border border-dashed border-slate-200 rounded-2xl p-4 text-center text-[10px] font-black uppercase tracking-wider text-slate-400">
-                Sin tickets en el periodo.
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-100 rounded-[2.5rem] shadow-xl p-8 space-y-6">
-          <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">SLA y Aging</p>
-            <h3 className="text-lg font-black uppercase text-slate-800">Cumplimiento y Antiguedad ({dashboardWindow.label})</h3>
-          </div>
-
-          <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-black uppercase text-slate-600">SLA Cumplido</p>
-              <p className="text-xl font-black text-green-600">{dashboardSlaCompliancePct === null ? 'N/D' : `${dashboardSlaCompliancePct}%`}</p>
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-2">
+        <Panel kicker="Distribución de tickets" title={`Estado y sucursal (${dashboardWindow.label})`}>
+          <div className="space-y-6">
+            <div className="space-y-3">
+              <p className={KICKER}>Por estado</p>
+              {dashboardStateBars.map((item) => (
+                <BarRow key={`state-${item.label}`} label={item.label} count={item.count} max={dashboardStateMax} fillClass="bg-border-strong" />
+              ))}
             </div>
-            <div className="h-3 rounded-full bg-slate-200 overflow-hidden">
-              <div className="h-full bg-green-500" style={{ width: `${dashboardSlaCompliancePct ?? 0}%` }} />
-            </div>
-            <div className="flex items-center justify-between text-[10px] font-black uppercase text-slate-500">
-              <span>Cumplidos: {dashboardSlaCompliantCount}</span>
-              <span>Incumplidos: {dashboardSlaTotalCount - dashboardSlaCompliantCount}</span>
-              <span>Evaluables: {dashboardSlaTotalCount}</span>
+            <div className="space-y-3">
+              <p className={KICKER}>Por sucursal</p>
+              {dashboardBranchBars.map((item) => (
+                <BarRow key={`branch-${item.label}`} label={item.label} count={item.count} max={dashboardBranchMax} fillClass="bg-border-strong" />
+              ))}
+              {dashboardBranchBars.length === 0 && (
+                <div className={EMPTY_BOX}>Sin tickets en el periodo.</div>
+              )}
             </div>
           </div>
+        </Panel>
 
-          <div className="space-y-3">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Aging tickets abiertos</p>
-            {dashboardAgingBars.map((item) => (
-              <div key={`aging-${item.label}`} className="space-y-1">
-                <div className="flex items-center justify-between text-xs font-black uppercase text-slate-600">
-                  <span>{item.label}</span>
-                  <span>{item.count}</span>
-                </div>
-                <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                  <div
-                    className="h-full bg-red-500"
-                    style={{ width: `${Math.round((item.count / dashboardAgingMax) * 100)}%` }}
-                  />
-                </div>
+        <Panel kicker="SLA y aging" title={`Cumplimiento y antigüedad (${dashboardWindow.label})`}>
+          <div className="space-y-6">
+            <div className="space-y-3 rounded-(--radius-control) border border-border bg-surface-sunken p-4">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-medium text-text-muted">SLA cumplido</p>
+                <p className="text-xl font-semibold tabular-nums text-ok">{slaPct === null ? 'N/D' : `${slaPct}%`}</p>
               </div>
-            ))}
+              <div className="h-1.5 overflow-hidden rounded-full bg-border">
+                <div className="h-full bg-ok" style={{ width: `${Math.round(slaPct ?? 0)}%` }} />
+              </div>
+              <div className="flex items-center justify-between text-xs font-medium text-text-subtle">
+                <span>Cumplidos: {dashboardSlaCompliantCount}</span>
+                <span>Incumplidos: {dashboardSlaTotalCount - dashboardSlaCompliantCount}</span>
+                <span>Evaluables: {dashboardSlaTotalCount}</span>
+              </div>
+            </div>
+            <div className="space-y-3">
+              <p className={KICKER}>Aging tickets abiertos</p>
+              {dashboardAgingBars.map((item) => (
+                <BarRow key={`aging-${item.label}`} label={item.label} count={item.count} max={dashboardAgingMax} fillClass="bg-critical" />
+              ))}
+            </div>
           </div>
-        </div>
+        </Panel>
       </div>
     </div>
   );

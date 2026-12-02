@@ -25,21 +25,21 @@ export function ConfirmDialog({
       open
       onClose={onCancel}
       overlayClassName="z-[100]"
-      className="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden"
+      className="bg-surface w-full max-w-sm rounded-(--radius-card) border border-border shadow-(--shadow-raised) overflow-hidden"
       aria-labelledby={titleId}
       aria-describedby={messageId}
     >
-      <div id={titleId} className="p-8 border-b border-slate-100 font-black uppercase text-sm text-slate-700">
+      <div id={titleId} className="p-6 border-b border-border font-semibold text-sm text-text">
         {title}
       </div>
-      <div id={messageId} className="p-8 text-slate-600 text-sm leading-relaxed whitespace-pre-wrap">
+      <div id={messageId} className="p-6 text-text-muted text-sm leading-relaxed whitespace-pre-wrap">
         {message}
       </div>
       <div className="px-8 pb-8 flex gap-3 justify-end">
-        <Button data-autofocus size="bare" className="px-5 py-2 rounded-xl text-sm normal-case" onClick={onCancel}>
+        <Button data-autofocus variant="secondary" size="md" onClick={onCancel}>
           Cancelar
         </Button>
-        <Button variant="danger" size="bare" className="px-5 py-2 rounded-xl text-sm normal-case" onClick={onConfirm}>
+        <Button variant="danger" size="md" onClick={onConfirm}>
           {confirmLabel}
         </Button>
       </div>

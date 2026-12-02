@@ -28,9 +28,9 @@ export function ModalLayout({
       onClose={onClose}
       isBusy={isBusy}
       aria-labelledby={titleId}
-      className={`bg-white w-full ${widthClassName} rounded-[3rem] shadow-2xl overflow-hidden`}
+      className={`bg-surface w-full ${widthClassName} rounded-(--radius-card) border border-border shadow-(--shadow-raised) overflow-hidden`}
     >
-        <div className="p-10 border-b border-slate-50 flex justify-between items-center bg-slate-50/30 font-black uppercase text-sm">
+        <div className="p-6 border-b border-border flex justify-between items-center bg-surface-sunken font-semibold text-base text-text">
           <span id={titleId}>{title}</span>
           <Button
             variant="close"

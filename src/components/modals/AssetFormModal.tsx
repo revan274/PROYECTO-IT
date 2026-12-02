@@ -38,12 +38,12 @@ export function AssetFormModal({
       isBusy={isSaving}
       widthClassName="max-w-5xl"
     >
-      <form onSubmit={onSubmit} className="p-10 space-y-4 max-h-[72vh] overflow-y-auto">
+      <form onSubmit={onSubmit} className="p-6 space-y-4 max-h-[72vh] overflow-y-auto">
         <div className="space-y-6">
-          <section className="rounded-2xl border border-slate-100 p-5 bg-slate-50/40 space-y-4">
+          <section className="rounded-(--radius-card) border border-border p-5 bg-surface-sunken space-y-4">
             <div className="flex justify-between items-center">
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Datos Base</p>
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-300">Requeridos: Tag, Tipo, Marca, Serial, Ubicación</p>
+              <p className="text-xs font-semibold text-text-subtle">Datos base</p>
+              <p className="text-xs font-semibold text-text-subtle">Requeridos: Tag, Tipo, Marca, Serial, Ubicación</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <Input
@@ -97,8 +97,8 @@ export function AssetFormModal({
             </div>
           </section>
 
-          <section className="rounded-2xl border border-slate-100 p-5 bg-slate-50/40 space-y-4">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Ubicación y Estado</p>
+          <section className="rounded-(--radius-card) border border-border p-5 bg-surface-sunken space-y-4">
+            <p className="text-xs font-semibold text-text-subtle">Ubicación y estado</p>
             <div className="space-y-1">
               <Input
                 aria-label="Nombre visible para solicitantes"
@@ -107,7 +107,7 @@ export function AssetFormModal({
                 variant="form" className="w-full"
                 onChange={(e) => onChange({ nombreVisible: e.target.value })}
               />
-              <p className="text-[10px] text-slate-400 font-black uppercase tracking-wider">
+              <p className="text-xs text-text-subtle font-semibold">
                 Es el nombre que verá el solicitante al levantar el ticket. Si lo dejas vacío se genera automático (ej. COMPUTADORA 1).
               </p>
             </div>
@@ -155,8 +155,8 @@ export function AssetFormModal({
             </div>
           </section>
 
-          <section className="rounded-2xl border border-slate-100 p-5 bg-slate-50/40 space-y-4">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Red y Acceso</p>
+          <section className="rounded-(--radius-card) border border-border p-5 bg-surface-sunken space-y-4">
+            <p className="text-xs font-semibold text-text-subtle">Red y acceso</p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <Input
                 aria-label="Dirección IP"
@@ -182,8 +182,8 @@ export function AssetFormModal({
             </div>
           </section>
 
-          <section className="rounded-2xl border border-slate-100 p-5 bg-slate-50/40 space-y-4">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Hardware y Ciclo de Vida</p>
+          <section className="rounded-(--radius-card) border border-border p-5 bg-surface-sunken space-y-4">
+            <p className="text-xs font-semibold text-text-subtle">Hardware y ciclo de vida</p>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <Input
                 aria-label="Procesador"
@@ -232,8 +232,8 @@ export function AssetFormModal({
             </div>
           </section>
 
-          <section className="rounded-2xl border border-slate-100 p-5 bg-slate-50/40 space-y-4">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Comentarios</p>
+          <section className="rounded-(--radius-card) border border-border p-5 bg-surface-sunken space-y-4">
+            <p className="text-xs font-semibold text-text-subtle">Comentarios</p>
             <TextArea
               aria-label="Comentarios del activo"
               variant="form"

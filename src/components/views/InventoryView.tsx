@@ -1,5 +1,5 @@
 import React from 'react';
-import { Upload, Download, ScanLine, Trash2, Plus, ChevronRight, Inbox } from 'lucide-react';
+import { Upload, Download, ScanLine, Trash2, Plus, ChevronRight, Inbox, SlidersHorizontal } from 'lucide-react';
 import { AssetFormModal } from '../modals/AssetFormModal';
 import { AssetDetailModal } from '../modals/AssetDetailModal';
 import { ImportPreviewModal } from '../modals/ImportPreviewModal';
@@ -213,11 +213,17 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   applyImportDraft,
   assetFormModal,
 }) => {
+  const [showMoreFilters, setShowMoreFilters] = React.useState(false);
+  const activeMoreFilters =
+    (inventoryRiskFilter !== 'TODOS' ? 1 : 0) +
+    (inventorySortField !== 'tag' ? 1 : 0) +
+    (inventorySortDirection !== 'asc' ? 1 : 0);
+
   return (
     <>
-      <div className="glass-panel bg-white/90 rounded-[2.5rem] shadow-2xl border border-white/40 overflow-hidden">
-        <div className="p-4 sm:p-6 lg:p-8 border-b border-slate-50 flex flex-col xl:flex-row xl:justify-between xl:items-center gap-4">
-          <h3 className="font-black font-['Outfit'] text-slate-800 uppercase tracking-tight text-xl whitespace-nowrap">Activos IT</h3>
+      <div className="bg-surface rounded-(--radius-card) shadow-(--shadow-card) border border-border overflow-hidden">
+        <div className="p-4 sm:p-6 border-b border-border flex flex-col xl:flex-row xl:justify-between xl:items-center gap-4">
+          <h3 className="font-semibold text-text text-lg whitespace-nowrap">Activos IT</h3>
           <div className="grid grid-cols-1 min-[460px]:grid-cols-2 xl:flex items-stretch xl:items-center gap-3 w-full xl:w-auto">
             <Input
               variant="plain"
@@ -228,18 +234,20 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               className="hidden"
               onChange={(event) => void handleImportInventory(event)}
             />
-            {/* Secundario, como exportar y escanear: la única acción principal es "Nuevo activo". */}
+            {/* Jerarquía: "Nuevo activo" es la única acción primaria. */}
             <Button
+              variant="secondary"
               size="toolbar"
               disabled={!canEdit || isImportingInventory}
               onClick={() => inventoryImportInputRef.current?.click()}
             >
               <Upload size={16} /> {isImportingInventory ? 'Importando...' : 'Importar Excel'}
             </Button>
-            <Button size="toolbar" onClick={exportarInventarioFiltrado}>
+            <Button variant="secondary" size="toolbar" onClick={exportarInventarioFiltrado}>
               <Download size={16} /> Exportar CSV
             </Button>
             <Button
+              variant="secondary"
               size="toolbar"
               onClick={() => {
                 setQrManualInput('');
@@ -250,12 +258,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               <ScanLine size={16} /> Escanear QR
             </Button>
             {canManageUsers && (
-              <Button variant="plain" size="bare"
+              <Button
+                variant="quietDanger"
+                size="toolbar"
                 disabled={activos.length === 0}
                 onClick={() => void eliminarTodosActivos()}
-                className="w-full xl:w-auto min-w-0 bg-white border border-red-200 text-red-600 px-5 py-3 sm:px-6 sm:py-4 rounded-2xl font-black text-[11px] uppercase leading-tight flex items-center justify-center gap-2 hover:bg-red-50 disabled:opacity-50"
               >
-                <Trash2 size={16} /> Vaciar Activos
+                <Trash2 size={16} /> Vaciar activos
               </Button>
             )}
             <Button
@@ -264,28 +273,28 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               disabled={!canEdit}
               onClick={() => openModal('activo')}
             >
-              <Plus size={18} /> Nuevo Activo
+              <Plus size={18} /> Nuevo activo
             </Button>
           </div>
         </div>
 
-        <div className="p-4 sm:p-6 lg:p-8 border-b border-slate-50 bg-slate-50/40 space-y-6">
+        <div className="p-4 sm:p-6 border-b border-border bg-surface-sunken space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div className="bg-white border border-slate-100 rounded-2xl p-4">
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Con IP</p>
-              <p className="text-2xl font-black text-slate-800">{activosConIp} <span className="text-sm text-slate-400">/ {activosEvaluablesIp}</span></p>
+            <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4">
+              <p className="text-xs font-medium tracking-wide text-text-subtle">Con IP</p>
+              <p className="text-2xl font-semibold text-text tabular-nums">{activosConIp} <span className="text-sm text-text-subtle">/ {activosEvaluablesIp}</span></p>
             </div>
-            <div className="bg-white border border-slate-100 rounded-2xl p-4">
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Con MAC</p>
-              <p className="text-2xl font-black text-slate-800">{activosConMac} <span className="text-sm text-slate-400">/ {activosEvaluablesMac}</span></p>
+            <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4">
+              <p className="text-xs font-medium tracking-wide text-text-subtle">Con MAC</p>
+              <p className="text-2xl font-semibold text-text tabular-nums">{activosConMac} <span className="text-sm text-text-subtle">/ {activosEvaluablesMac}</span></p>
             </div>
-            <div className="bg-white border border-slate-100 rounded-2xl p-4">
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Sin Responsable</p>
-              <p className="text-2xl font-black text-red-500">{activosSinResponsable} <span className="text-sm text-slate-400">/ {activosEvaluablesResponsable}</span></p>
+            <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4">
+              <p className="text-xs font-medium tracking-wide text-text-subtle">Sin responsable</p>
+              <p className={`text-2xl font-semibold tabular-nums ${activosSinResponsable > 0 ? 'text-warning' : 'text-text'}`}>{activosSinResponsable} <span className="text-sm text-text-subtle">/ {activosEvaluablesResponsable}</span></p>
             </div>
-            <div className="bg-white border border-slate-100 rounded-2xl p-4">
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Vida Util Alta (&gt;=4)</p>
-              <p className="text-2xl font-black text-amber-500">{activosVidaAlta}</p>
+            <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4">
+              <p className="text-xs font-medium tracking-wide text-text-subtle">Vida útil alta (&gt;=4)</p>
+              <p className={`text-2xl font-semibold tabular-nums ${activosVidaAlta > 0 ? 'text-warning' : 'text-text'}`}>{activosVidaAlta}</p>
             </div>
           </div>
 
@@ -319,39 +328,15 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               <option value="Operativo">Operativo</option>
               <option value="Falla">Falla</option>
             </Select>
-            <Select
-              value={inventoryRiskFilter}
-              onChange={(e) => setInventoryRiskFilter(e.target.value as InventoryRiskFilter)}
-              variant="filter"
+            <Button
+              variant="secondary"
+              aria-expanded={showMoreFilters}
+              onClick={() => setShowMoreFilters((open) => !open)}
             >
-              <option value="TODOS">Riesgo: todos</option>
-              <option value="SIN_IP">Sin IP</option>
-              <option value="SIN_MAC">Sin MAC</option>
-              <option value="SIN_RESP">Sin responsable</option>
-              <option value="DUP_RED">Duplicado de red</option>
-              <option value="VIDA_ALTA">Vida útil &gt;= 4</option>
-            </Select>
-            <Select
-              value={inventorySortField}
-              onChange={(e) => setInventorySortField(e.target.value as InventorySortField)}
-              variant="filter"
-            >
-              <option value="tag">Orden: Tag</option>
-              <option value="tipo">Orden: Equipo</option>
-              <option value="estado">Orden: Estado</option>
-              <option value="responsable">Orden: Responsable</option>
-              <option value="ubicacion">Orden: Ubicación</option>
-              <option value="aniosVida">Orden: Vida útil</option>
-            </Select>
-            <Select
-              value={inventorySortDirection}
-              onChange={(e) => setInventorySortDirection(e.target.value as InventorySortDirection)}
-              variant="filter"
-            >
-              <option value="asc">Ascendente</option>
-              <option value="desc">Descendente</option>
-            </Select>
-            <Button variant="plain" size="bare"
+              <SlidersHorizontal size={16} /> Más filtros{activeMoreFilters > 0 ? ` (${activeMoreFilters})` : ''}
+            </Button>
+            <Button
+              variant="secondary"
               onClick={() => {
                 setInventoryDepartmentFilter('TODOS');
                 setInventoryEquipmentFilter('TODOS');
@@ -361,30 +346,66 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 setInventorySortDirection('asc');
                 setSearchTerm('');
               }}
-              className="px-4 py-3 rounded-2xl border border-slate-200 bg-white text-xs font-black uppercase text-slate-600 hover:bg-slate-50"
             >
-              Limpiar Filtros
+              Limpiar filtros
             </Button>
           </div>
+
+          {showMoreFilters && (
+            <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(12rem,1fr))]">
+              <Select
+                value={inventoryRiskFilter}
+                onChange={(e) => setInventoryRiskFilter(e.target.value as InventoryRiskFilter)}
+                variant="filter"
+              >
+                <option value="TODOS">Riesgo: todos</option>
+                <option value="SIN_IP">Sin IP</option>
+                <option value="SIN_MAC">Sin MAC</option>
+                <option value="SIN_RESP">Sin responsable</option>
+                <option value="DUP_RED">Duplicado de red</option>
+                <option value="VIDA_ALTA">Vida útil &gt;= 4</option>
+              </Select>
+              <Select
+                value={inventorySortField}
+                onChange={(e) => setInventorySortField(e.target.value as InventorySortField)}
+                variant="filter"
+              >
+                <option value="tag">Orden: Tag</option>
+                <option value="tipo">Orden: Equipo</option>
+                <option value="estado">Orden: Estado</option>
+                <option value="responsable">Orden: Responsable</option>
+                <option value="ubicacion">Orden: Ubicación</option>
+                <option value="aniosVida">Orden: Vida útil</option>
+              </Select>
+              <Select
+                value={inventorySortDirection}
+                onChange={(e) => setInventorySortDirection(e.target.value as InventorySortDirection)}
+                variant="filter"
+              >
+                <option value="asc">Ascendente</option>
+                <option value="desc">Descendente</option>
+              </Select>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-2">
             <FilterChip
               active={inventoryStatusFilter === 'Falla' && inventoryRiskFilter === 'TODOS'}
               onClick={() => applyInventoryFocus('FALLA')}
             >
-              Solo Fallas ({activosEnFalla})
+              Solo fallas ({activosEnFalla})
             </FilterChip>
             <FilterChip
               active={inventoryRiskFilter === 'SIN_RESP'}
               onClick={() => applyInventoryFocus('SIN_RESP')}
             >
-              Sin Responsable ({activosSinResponsable})
+              Sin responsable ({activosSinResponsable})
             </FilterChip>
             <FilterChip
               active={inventoryRiskFilter === 'DUP_RED'}
               onClick={() => applyInventoryFocus('DUP_RED')}
             >
-              Duplicados Red ({duplicateIpEntries.length + duplicateMacEntries.length})
+              Duplicados de red ({duplicateIpEntries.length + duplicateMacEntries.length})
             </FilterChip>
             <FilterChip
               active={inventoryRiskFilter === 'VIDA_ALTA'}
@@ -397,97 +418,99 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
         <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <table className="w-full text-left min-w-[1200px]">
-            <thead className="bg-slate-50 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+            <thead className="bg-surface-sunken text-xs font-medium text-text-subtle">
               <tr>
-                <th className="px-6 py-6">
+                <th className="px-6 py-4">
                   <Button variant="plain" size="bare"
                     onClick={() => updateInventorySort('tag')}
-                    className="flex items-center gap-1 hover:text-slate-600 transition-colors"
+                    className="flex items-center gap-1 hover:text-text transition-colors"
                   >
-                    TAG / Serial <span>{getInventorySortIndicator('tag')}</span>
+                    TAG / SERIAL <span>{getInventorySortIndicator('tag')}</span>
                   </Button>
                 </th>
-                <th className="px-6 py-6">
+                <th className="px-6 py-4">
                   <Button variant="plain" size="bare"
                     onClick={() => updateInventorySort('tipo')}
-                    className="flex items-center gap-1 hover:text-slate-600 transition-colors"
+                    className="flex items-center gap-1 hover:text-text transition-colors"
                   >
                     Equipo <span>{getInventorySortIndicator('tipo')}</span>
                   </Button>
                 </th>
-                <th className="px-6 py-6">Hardware</th>
-                <th className="px-6 py-6">
+                <th className="px-6 py-4">Hardware</th>
+                <th className="px-6 py-4">
                   <Button variant="plain" size="bare"
                     onClick={() => updateInventorySort('responsable')}
-                    className="flex items-center gap-1 hover:text-slate-600 transition-colors"
+                    className="flex items-center gap-1 hover:text-text transition-colors"
                   >
                     Red / Responsable <span>{getInventorySortIndicator('responsable')}</span>
                   </Button>
                 </th>
-                <th className="px-6 py-6">
+                <th className="px-6 py-4">
                   <Button variant="plain" size="bare"
                     onClick={() => updateInventorySort('ubicacion')}
-                    className="flex items-center gap-1 hover:text-slate-600 transition-colors"
+                    className="flex items-center gap-1 hover:text-text transition-colors"
                   >
                     Ubicación <span>{getInventorySortIndicator('ubicacion')}</span>
                   </Button>
                 </th>
-                <th className="px-6 py-6">
+                <th className="px-6 py-4">
                   <Button variant="plain" size="bare"
                     onClick={() => updateInventorySort('estado')}
-                    className="flex items-center gap-1 hover:text-slate-600 transition-colors"
+                    className="flex items-center gap-1 hover:text-text transition-colors"
                   >
                     Estado <span>{getInventorySortIndicator('estado')}</span>
                   </Button>
                 </th>
-                <th className="px-6 py-6 text-right">Acción</th>
+                <th className="px-6 py-4 text-right">Acción</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-50">
+            <tbody className="divide-y divide-border">
               {sortedFilteredActivos.map((asset) => (
-                <tr key={asset.id} onClick={() => setSelectedAsset(asset)} className="hover:bg-slate-50 transition-colors cursor-pointer group">
-                  <td className="px-6 py-6">
-                    <p className="font-black text-slate-800 uppercase text-sm">{asset.tag}</p>
-                    <p className="text-[10px] text-slate-400 font-bold">{asset.serial}</p>
-                    <p className="text-[10px] text-slate-400 font-bold">{asset.idInterno || 'SIN ID INTERNO'}</p>
+                <tr key={asset.id} onClick={() => setSelectedAsset(asset)} className="hover:bg-surface-sunken transition-colors cursor-pointer group">
+                  <td className="px-6 py-4">
+                    <p className="font-semibold text-text text-sm">{asset.tag}</p>
+                    <p className="text-xs text-text-subtle">{asset.serial}</p>
+                    <p className="text-xs text-text-subtle">{asset.idInterno || 'Sin ID interno'}</p>
                   </td>
-                  <td className="px-6 py-6 text-xs">
-                    <p className="font-black text-slate-700 uppercase">{asset.tipo}</p>
-                    <p className="font-bold text-slate-500 uppercase">
+                  <td className="px-6 py-4 text-xs">
+                    <p className="font-medium text-text">{asset.tipo}</p>
+                    <p className="text-text-muted">
                       {asset.marca}
                       {asset.modelo ? ` | ${asset.modelo}` : ''}
                     </p>
                   </td>
-                  <td className="px-6 py-6 text-xs">
-                    <p className="font-black text-slate-600 uppercase">
-                      {asset.cpu || 'CPU N/D'} | {asset.ram ? `${asset.ram}${asset.ramTipo ? ` ${asset.ramTipo}` : ''}` : 'RAM N/D'}
+                  <td className="px-6 py-4 text-xs">
+                    <p className="font-medium text-text">
+                      {asset.cpu || <span className="text-text-subtle">CPU N/D</span>} | {asset.ram ? `${asset.ram}${asset.ramTipo ? ` ${asset.ramTipo}` : ''}` : <span className="text-text-subtle">RAM N/D</span>}
                     </p>
-                    <p className="font-bold text-slate-500 uppercase">
-                      {asset.disco ? `${asset.disco}${asset.tipoDisco ? ` ${asset.tipoDisco}` : ''}` : 'DISCO N/D'}
+                    <p className="text-text-muted">
+                      {asset.disco ? `${asset.disco}${asset.tipoDisco ? ` ${asset.tipoDisco}` : ''}` : <span className="text-text-subtle">Disco N/D</span>}
                     </p>
                   </td>
-                  <td className="px-6 py-6 text-xs">
-                    <p className="font-black text-slate-600">{asset.ipAddress || 'IP N/D'} | {asset.macAddress || 'MAC N/D'}</p>
-                    <p className="font-bold text-slate-500 uppercase">
-                      {asset.responsable || 'SIN RESPONSABLE'}
+                  <td className="px-6 py-4 text-xs">
+                    <p className="font-medium text-text">
+                      {asset.ipAddress || <span className="text-text-subtle">IP N/D</span>} | {asset.macAddress || <span className="text-text-subtle">MAC N/D</span>}
+                    </p>
+                    <p className="text-text-muted">
+                      {asset.responsable || <span className="text-text-subtle">Sin responsable</span>}
                       {asset.departamento ? ` | ${asset.departamento}` : ''}
                     </p>
                   </td>
-                  <td className="px-6 py-6 text-xs font-bold text-slate-500 uppercase">{asset.ubicacion}</td>
-                  <td className="px-6 py-6">
+                  <td className="px-6 py-4 text-xs text-text-muted">{asset.ubicacion}</td>
+                  <td className="px-6 py-4">
                     <Badge variant={asset.estado}>{asset.estado}</Badge>
-                    <p className="text-[10px] mt-2 text-slate-400 font-black uppercase">{asset.aniosVida || 'N/D'}</p>
+                    <p className="text-xs mt-2 text-text-subtle tabular-nums">{asset.aniosVida || 'N/D'}</p>
                   </td>
-                  <td className="px-6 py-6 text-right">
+                  <td className="px-6 py-4 text-right">
                     <div className="flex justify-end gap-3 items-center">
                       <Button variant="plain" size="bare"
                         disabled={!canEdit}
                         onClick={(event) => eliminarActivo(asset.id, event)}
-                        className="p-3 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all z-30 disabled:opacity-40"
+                        className="p-3 text-text-subtle hover:text-critical hover:bg-critical-soft rounded-(--radius-control) transition-all z-30 disabled:opacity-40"
                       >
                         <Trash2 size={18} />
                       </Button>
-                      <ChevronRight className="text-slate-300" />
+                      <ChevronRight className="text-text-subtle" />
                     </div>
                   </td>
                 </tr>
@@ -496,11 +519,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 <tr>
                   <td colSpan={7} className="px-6 py-20 text-center">
                     <div className="flex flex-col items-center justify-center opacity-70 hover:opacity-100 transition-opacity">
-                      <div className="w-20 h-20 mb-4 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center shadow-inner">
-                        <Inbox className="h-8 w-8 text-slate-300" />
+                      <div className="w-20 h-20 mb-4 rounded-full bg-surface-sunken border border-border flex items-center justify-center">
+                        <Inbox className="h-8 w-8 text-text-subtle" />
                       </div>
-                      <p className="font-black font-['Outfit'] uppercase tracking-tight text-slate-800 text-lg">El inventario se encuentra vacío</p>
-                      <p className="text-[11px] font-black uppercase tracking-widest text-slate-400 mt-2">Intenta modificar o limpiar los filtros de búsqueda superior.</p>
+                      <p className="font-semibold text-text text-lg">El inventario se encuentra vacío</p>
+                      <p className="text-xs text-text-subtle mt-2">Intenta modificar o limpiar los filtros de búsqueda superior.</p>
                     </div>
                   </td>
                 </tr>

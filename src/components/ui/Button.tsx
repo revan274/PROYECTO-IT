@@ -1,19 +1,31 @@
 import type { ButtonHTMLAttributes } from 'react';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'dark' | 'danger' | 'success' | 'close' | 'plain';
+export type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'dark'
+  | 'danger'
+  | 'success'
+  | 'quietDanger'
+  | 'quietSuccess'
+  | 'close'
+  | 'plain';
 export type ButtonSize = 'bare' | 'icon' | 'sm' | 'md' | 'lg' | 'toolbar' | 'cta';
 
-const BASE = 'inline-flex items-center justify-center font-black uppercase';
+const BASE = 'inline-flex items-center justify-center font-medium transition-colors';
 
 /** Piel: color, borde, hover y opacidad de deshabilitado. */
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-brand text-white disabled:opacity-50',
-  secondary: 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50',
-  dark: 'bg-slate-800 text-white disabled:opacity-50',
-  danger: 'bg-red-500 text-white hover:bg-red-600 disabled:opacity-50',
-  success: 'bg-brand-green text-white hover:opacity-90 disabled:opacity-50',
+  primary: 'bg-brand text-white hover:bg-brand-strong disabled:opacity-50',
+  secondary: 'border border-border bg-surface text-text-muted hover:bg-surface-sunken disabled:opacity-50',
+  dark: 'bg-text text-surface hover:opacity-90 disabled:opacity-50',
+  danger: 'bg-critical text-white hover:brightness-90 disabled:opacity-50',
+  success: 'bg-ok text-white hover:brightness-90 disabled:opacity-50',
+  // Acción destructiva o positiva secundaria: peso de `secondary`, color de estado.
+  quietDanger: 'border border-border bg-surface text-critical hover:bg-critical-soft disabled:opacity-50',
+  quietSuccess: 'border border-border bg-surface text-ok hover:bg-ok-soft disabled:opacity-50',
   // Cerrar modal (X)
-  close: 'text-slate-300 hover:text-red-500 disabled:opacity-40',
+  close: 'text-text-subtle hover:text-critical disabled:opacity-40',
   // Base semántica para controles cuya piel completa pertenece a un patrón consumidor.
   plain: 'disabled:opacity-50',
 };
@@ -21,14 +33,14 @@ const VARIANTS: Record<ButtonVariant, string> = {
 /** Forma: padding, tipografía, radio y ancho. */
 const SIZES: Record<ButtonSize, string> = {
   bare: '',
-  icon: 'w-10 h-10 rounded-xl',
-  sm: 'gap-2 px-4 py-3 text-xs rounded-2xl',
-  md: 'gap-2 px-5 py-3 text-xs rounded-2xl',
-  lg: 'gap-2 px-6 py-3 text-xs rounded-2xl',
+  icon: 'w-10 h-10 rounded-full',
+  sm: 'gap-2 px-4 py-2.5 text-sm rounded-control',
+  md: 'gap-2 px-5 py-2.5 text-sm rounded-control',
+  lg: 'gap-2 px-6 py-3 text-sm rounded-control',
   // Barra de acciones de vista (responsive, texto 11px)
-  toolbar: 'gap-2 w-full xl:w-auto min-w-0 px-6 py-3 sm:px-8 sm:py-4 text-[11px] leading-tight rounded-2xl',
+  toolbar: 'gap-2 w-full xl:w-auto min-w-0 px-5 py-2.5 sm:px-6 sm:py-3 text-sm leading-tight rounded-control',
   // CTA de formulario/login a ancho completo
-  cta: 'gap-2 w-full py-5 shadow-xl hover:opacity-90 rounded-2xl',
+  cta: 'gap-2 w-full py-3 text-sm font-semibold shadow-raised rounded-control',
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

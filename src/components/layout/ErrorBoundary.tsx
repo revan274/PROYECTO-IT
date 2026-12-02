@@ -44,22 +44,22 @@ export class ErrorBoundary extends Component<Props, State> {
       }
 
       return (
-        <div className="min-h-[400px] w-full flex flex-col items-center justify-center p-8 text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-red-100 dark:border-red-900/30">
-          <div className="w-16 h-16 bg-red-100 dark:bg-red-900/50 rounded-full flex items-center justify-center mb-6">
-            <AlertTriangle className="w-8 h-8 text-red-600 dark:text-red-400" />
+        <div className="min-h-[400px] w-full flex flex-col items-center justify-center p-8 text-text bg-surface-sunken rounded-(--radius-card) border border-critical-soft dark:border-critical/30">
+          <div className="w-16 h-16 bg-critical-soft rounded-full flex items-center justify-center mb-6">
+            <AlertTriangle className="w-8 h-8 text-critical" />
           </div>
-          <h2 className="text-2xl font-black mb-3">Ocurrió un error inesperado</h2>
-          <p className="text-slate-500 dark:text-slate-400 text-center max-w-md mb-8">
+          <h2 className="text-xl font-semibold mb-3">Ocurrió un error inesperado</h2>
+          <p className="text-text-muted text-center max-w-md mb-8">
             {this.state.error?.message || 'La aplicación encontró un problema de renderizado. Por favor recarga la página.'}
           </p>
           <Button
             variant="danger"
             size="bare"
             onClick={this.handleReset}
-            className="flex items-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold transition-colors"
+            className="flex items-center gap-2 px-6 py-3"
           >
             <RefreshCcw size={18} />
-            Recargar Vista
+            Recargar vista
           </Button>
         </div>
       );

@@ -227,6 +227,19 @@ export function TicketsView({
   const [ticketPage, setTicketPage] = React.useState(1);
   const [ticketPageSize, setTicketPageSize] = React.useState(20);
   const pageSizeSelectId = React.useId();
+  const [showMoreFilters, setShowMoreFilters] = React.useState(false);
+  const moreFiltersId = React.useId();
+  const activeMoreFiltersCount = [
+    ticketSlaFilter !== 'TODOS',
+    ticketTechnicianFilter !== 'TODOS',
+    ticketBranchFilter !== 'TODAS',
+    ticketAreaFilter !== 'TODAS',
+    ticketCategoryFilter !== 'TODAS',
+    ticketRequesterFilter !== 'TODOS',
+    ticketAssetFilter !== 'TODOS',
+    ticketDateFrom !== '',
+    ticketDateTo !== '',
+  ].filter(Boolean).length;
 
   const totalTicketPages = Math.max(1, Math.ceil(filteredTickets.length / ticketPageSize));
   const safeTicketPage = Math.min(ticketPage, totalTicketPages);
@@ -302,52 +315,44 @@ export function TicketsView({
     <div className="space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Operación y seguimiento</p>
-          <h3 className="text-xl font-black uppercase text-slate-800">Tickets IT</h3>
+          <p className="text-xs font-medium tracking-wide text-text-subtle">Operación y seguimiento</p>
+          <h3 className="text-xl font-semibold text-text">Tickets IT</h3>
         </div>
         <Button
           variant="primary"
-          size="bare"
+          size="lg"
           disabled={!canCreateTickets}
           onClick={onOpenTicketModal}
-          className="w-full rounded-3xl px-8 py-4 text-xs sm:w-auto"
+          className="w-full sm:w-auto"
         >
           Nuevo ticket
         </Button>
       </div>
 
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Button variant="plain" size="bare"
-          onClick={() => onApplyTicketFocus('ABIERTOS')}
-          className="flex-col items-stretch rounded-2xl border border-slate-100 bg-white px-5 py-4 text-left shadow-sm hover:border-slate-200"
-        >
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Abiertos</p>
-          <p className="text-2xl font-black text-brand sm:text-3xl">{openTicketsCount}</p>
-        </Button>
-        <Button variant="plain" size="bare"
-          onClick={() => onApplyTicketFocus('CRITICA')}
-          className="flex-col items-stretch rounded-2xl border border-amber-100 bg-amber-50 px-5 py-4 text-left shadow-sm hover:border-amber-200"
-        >
-          <p className="text-[10px] font-black uppercase tracking-widest text-amber-600">Críticos</p>
-          <p className="text-2xl font-black text-amber-700 sm:text-3xl">{criticalTicketsCount}</p>
-        </Button>
-        <Button variant="plain" size="bare"
-          onClick={() => onApplyTicketFocus('SIN_ASIGNAR')}
-          className="flex-col items-stretch rounded-2xl border border-indigo-100 bg-indigo-50 px-5 py-4 text-left shadow-sm hover:border-indigo-200"
-        >
-          <p className="text-[10px] font-black uppercase tracking-widest text-indigo-600">Sin asignar</p>
-          <p className="text-2xl font-black text-indigo-700 sm:text-3xl">{unassignedTicketsCount}</p>
-        </Button>
-        <Button variant="plain" size="bare"
-          onClick={() => onApplyTicketFocus('SLA')}
-          className="flex-col items-stretch rounded-2xl border border-red-100 bg-red-50 px-5 py-4 text-left shadow-sm hover:border-red-200"
-        >
-          <p className="text-[10px] font-black uppercase tracking-widest text-red-500">SLA vencido</p>
-          <p className="text-2xl font-black text-red-600 sm:text-3xl">{slaExpiredCount}</p>
-        </Button>
+        {([
+          { focus: 'ABIERTOS', label: 'Abiertos', value: openTicketsCount, dot: 'bg-info', text: 'text-text' },
+          { focus: 'CRITICA', label: 'Críticos', value: criticalTicketsCount, dot: 'bg-critical', text: 'text-critical' },
+          { focus: 'SIN_ASIGNAR', label: 'Sin asignar', value: unassignedTicketsCount, dot: 'bg-warning', text: 'text-warning' },
+          { focus: 'SLA', label: 'SLA vencido', value: slaExpiredCount, dot: 'bg-critical', text: 'text-critical' },
+        ] as const).map((card) => (
+          <Button
+            key={card.focus}
+            variant="plain"
+            size="bare"
+            onClick={() => onApplyTicketFocus(card.focus)}
+            className="flex-col items-stretch rounded-(--radius-card) border border-border bg-surface px-5 py-4 text-left shadow-(--shadow-card) hover:border-border-strong"
+          >
+            <p className="flex items-center gap-2 text-xs font-medium text-text-subtle">
+              {card.value !== 0 && <span className={`h-1.5 w-1.5 rounded-full ${card.dot}`} aria-hidden="true" />}
+              {card.label}
+            </p>
+            <p className={`text-3xl font-semibold tabular-nums ${card.value > 0 ? card.text : 'text-text'}`}>{card.value}</p>
+          </Button>
+        ))}
       </div>
 
-      <div className="rounded-[2rem] border border-slate-100 bg-white p-4 shadow-sm sm:p-6">
+      <div className="rounded-(--radius-card) border border-border bg-surface p-4 shadow-(--shadow-card) sm:p-6">
         <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(12rem,1fr))]">
           <Select
             aria-label="Filtrar por ciclo de vida"
@@ -391,95 +396,14 @@ export function TicketsView({
             <option value="ASIGNADOS">Solo asignados</option>
             <option value="SIN_ASIGNAR">Sin asignar</option>
           </Select>
-          <Select
-            aria-label="Filtrar por SLA"
-            value={ticketSlaFilter}
-            onChange={(event) => onTicketSlaFilterChange(event.target.value as TicketSlaFilter)}
-            variant="filter"
+          <Button
+            aria-expanded={showMoreFilters}
+            aria-controls={moreFiltersId}
+            onClick={() => setShowMoreFilters((open) => !open)}
           >
-            <option value="TODOS">SLA: todos</option>
-            <option value="VENCIDO">Solo vencido</option>
-            <option value="EN_TIEMPO">Pendiente en tiempo</option>
-            <option value="CUMPLIDO">Resuelto dentro de SLA</option>
-            <option value="INCUMPLIDO">Resuelto fuera de SLA</option>
-            <option value="NO_EVALUABLE">SLA no evaluable</option>
-          </Select>
-          <Select
-            aria-label="Filtrar por técnico"
-            value={ticketTechnicianFilter}
-            onChange={(event) => onTicketTechnicianFilterChange(event.target.value)}
-            variant="filter"
-          >
-            <option value="TODOS">Técnico: todos</option>
-            <option value="SIN_ASIGNAR">Técnico: sin asignar</option>
-            {technicians
-              .filter((user) => user.rol === 'tecnico' || user.rol === 'admin')
-              .map((user) => <option key={user.id} value={user.id}>{user.nombre}</option>)}
-          </Select>
-          <Select
-            aria-label="Filtrar por sucursal"
-            value={ticketBranchFilter}
-            onChange={(event) => onTicketBranchFilterChange(event.target.value)}
-            variant="filter"
-          >
-            <option value="TODAS">Sucursal: todas</option>
-            {ticketBranches.map((branch) => <option key={branch.code} value={branch.code}>{branch.name}</option>)}
-          </Select>
-          <Select
-            aria-label="Filtrar por área"
-            value={ticketAreaFilter}
-            onChange={(event) => onTicketAreaFilterChange(event.target.value)}
-            variant="filter"
-          >
-            <option value="TODAS">Área: todas</option>
-            {ticketAreas.map((area) => <option key={area.id} value={area.id}>{area.nombre}</option>)}
-          </Select>
-          <Select
-            aria-label="Filtrar por categoría"
-            value={ticketCategoryFilter}
-            onChange={(event) => onTicketCategoryFilterChange(event.target.value)}
-            variant="filter"
-          >
-            <option value="TODAS">Categoría: todas</option>
-            {ticketCategories
-              .filter((category) => ticketAreaFilter === 'TODAS' || category.areaId === ticketAreaFilter)
-              .map((category) => <option key={category.id} value={category.id}>{category.nombre}</option>)}
-          </Select>
-          <Select
-            aria-label="Filtrar por solicitante"
-            value={ticketRequesterFilter}
-            onChange={(event) => onTicketRequesterFilterChange(event.target.value)}
-            variant="filter"
-          >
-            <option value="TODOS">Solicitante: todos</option>
-            {technicians.map((user) => <option key={user.id} value={user.id}>{user.nombre} ({user.username})</option>)}
-          </Select>
-          <Select
-            aria-label="Filtrar por activo"
-            value={ticketAssetFilter}
-            onChange={(event) => onTicketAssetFilterChange(event.target.value)}
-            variant="filter"
-          >
-            <option value="TODOS">Activo: todos</option>
-            <option value="SIN_ACTIVO">Sin activo</option>
-            {ticketAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.tag} · {asset.tipo}</option>)}
-          </Select>
-          <Input
-            aria-label="Fecha inicial de creación"
-            type="date"
-            variant="filter"
-            value={ticketDateFrom}
-            max={ticketDateTo || undefined}
-            onChange={(event) => onTicketDateFromChange(event.target.value)}
-          />
-          <Input
-            aria-label="Fecha final de creación"
-            type="date"
-            variant="filter"
-            value={ticketDateTo}
-            min={ticketDateFrom || undefined}
-            onChange={(event) => onTicketDateToChange(event.target.value)}
-          />
+            Más filtros{activeMoreFiltersCount > 0 ? ` (${activeMoreFiltersCount})` : ''}
+            {showMoreFilters ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </Button>
           <Button onClick={() => onApplyTicketFocus('EN_PROCESO')}>
             Ver en proceso
           </Button>
@@ -487,7 +411,100 @@ export function TicketsView({
             Limpiar filtros
           </Button>
         </div>
-        <p className="mt-4 text-xs font-bold text-slate-500" aria-live="polite">
+        {showMoreFilters && (
+          <div id={moreFiltersId} className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(12rem,1fr))]">
+            <Select
+              aria-label="Filtrar por SLA"
+              value={ticketSlaFilter}
+              onChange={(event) => onTicketSlaFilterChange(event.target.value as TicketSlaFilter)}
+              variant="filter"
+            >
+              <option value="TODOS">SLA: todos</option>
+              <option value="VENCIDO">Solo vencido</option>
+              <option value="EN_TIEMPO">Pendiente en tiempo</option>
+              <option value="CUMPLIDO">Resuelto dentro de SLA</option>
+              <option value="INCUMPLIDO">Resuelto fuera de SLA</option>
+              <option value="NO_EVALUABLE">SLA no evaluable</option>
+            </Select>
+            <Select
+              aria-label="Filtrar por técnico"
+              value={ticketTechnicianFilter}
+              onChange={(event) => onTicketTechnicianFilterChange(event.target.value)}
+              variant="filter"
+            >
+              <option value="TODOS">Técnico: todos</option>
+              <option value="SIN_ASIGNAR">Técnico: sin asignar</option>
+              {technicians
+                .filter((user) => user.rol === 'tecnico' || user.rol === 'admin')
+                .map((user) => <option key={user.id} value={user.id}>{user.nombre}</option>)}
+            </Select>
+            <Select
+              aria-label="Filtrar por sucursal"
+              value={ticketBranchFilter}
+              onChange={(event) => onTicketBranchFilterChange(event.target.value)}
+              variant="filter"
+            >
+              <option value="TODAS">Sucursal: todas</option>
+              {ticketBranches.map((branch) => <option key={branch.code} value={branch.code}>{branch.name}</option>)}
+            </Select>
+            <Select
+              aria-label="Filtrar por área"
+              value={ticketAreaFilter}
+              onChange={(event) => onTicketAreaFilterChange(event.target.value)}
+              variant="filter"
+            >
+              <option value="TODAS">Área: todas</option>
+              {ticketAreas.map((area) => <option key={area.id} value={area.id}>{area.nombre}</option>)}
+            </Select>
+            <Select
+              aria-label="Filtrar por categoría"
+              value={ticketCategoryFilter}
+              onChange={(event) => onTicketCategoryFilterChange(event.target.value)}
+              variant="filter"
+            >
+              <option value="TODAS">Categoría: todas</option>
+              {ticketCategories
+                .filter((category) => ticketAreaFilter === 'TODAS' || category.areaId === ticketAreaFilter)
+                .map((category) => <option key={category.id} value={category.id}>{category.nombre}</option>)}
+            </Select>
+            <Select
+              aria-label="Filtrar por solicitante"
+              value={ticketRequesterFilter}
+              onChange={(event) => onTicketRequesterFilterChange(event.target.value)}
+              variant="filter"
+            >
+              <option value="TODOS">Solicitante: todos</option>
+              {technicians.map((user) => <option key={user.id} value={user.id}>{user.nombre} ({user.username})</option>)}
+            </Select>
+            <Select
+              aria-label="Filtrar por activo"
+              value={ticketAssetFilter}
+              onChange={(event) => onTicketAssetFilterChange(event.target.value)}
+              variant="filter"
+            >
+              <option value="TODOS">Activo: todos</option>
+              <option value="SIN_ACTIVO">Sin activo</option>
+              {ticketAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.tag} · {asset.tipo}</option>)}
+            </Select>
+            <Input
+              aria-label="Fecha inicial de creación"
+              type="date"
+              variant="filter"
+              value={ticketDateFrom}
+              max={ticketDateTo || undefined}
+              onChange={(event) => onTicketDateFromChange(event.target.value)}
+            />
+            <Input
+              aria-label="Fecha final de creación"
+              type="date"
+              variant="filter"
+              value={ticketDateTo}
+              min={ticketDateFrom || undefined}
+              onChange={(event) => onTicketDateToChange(event.target.value)}
+            />
+          </div>
+        )}
+        <p className="mt-4 text-xs font-medium text-text-muted tabular-nums" aria-live="polite">
           Mostrando {filteredTickets.length === 0 ? 0 : firstVisibleTicketIndex + 1}–{Math.min(firstVisibleTicketIndex + ticketPageSize, filteredTickets.length)} de {filteredTickets.length} filtrados · {scopedTicketsCount} accesibles
         </p>
       </div>
@@ -508,11 +525,11 @@ export function TicketsView({
         return (
           <div
             key={ticket.id}
-            className="space-y-6 rounded-[2rem] border border-slate-100 bg-white p-4 shadow-xl sm:rounded-[2.5rem] sm:p-6 lg:p-8"
+            className="space-y-6 rounded-(--radius-card) border border-border bg-surface p-4 shadow-(--shadow-card) sm:p-6"
           >
             <div className="flex flex-col gap-6 xl:flex-row xl:items-start xl:justify-between">
               <div className="flex min-w-0 items-start gap-4 sm:gap-6">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-3xl bg-orange-50 text-brand sm:h-16 sm:w-16">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-(--radius-control) bg-brand-soft text-brand sm:h-16 sm:w-16">
                   <Ticket size={28} />
                 </div>
                 <div className="min-w-0">
@@ -521,16 +538,14 @@ export function TicketsView({
                       entera sin anadir nada. Quedan las tres que si son unicas: que ticket es,
                       cuanto corre prisa y cuanto SLA queda. */}
                   <div className="mb-1 flex flex-wrap items-center gap-3">
-                    <span className="text-xs font-black tracking-wider text-slate-500 tabular-nums">#{ticket.id}</span>
+                    <span className="text-xs font-semibold text-text-muted tabular-nums">#{ticket.id}</span>
                     <Badge variant={ticket.prioridad}>{ticket.prioridad}</Badge>
-                    <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider ${getSlaStatus(ticket).className}`}>
-                      {getSlaStatus(ticket).label}
-                    </span>
+                    <Badge variant={getSlaStatus(ticket).label}>{getSlaStatus(ticket).label}</Badge>
                   </div>
-                  <h4 className="break-words text-sm font-black uppercase text-slate-800 sm:text-md">
+                  <h4 className="break-words text-sm font-semibold text-text">
                     {ticket.activoTag || 'Solicitud de servicio'} | {ticket.descripcion}
                   </h4>
-                  <p className="mt-1 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                  <p className="mt-1 text-xs text-text-muted">
                     {ticket.areaNombre || 'Clasificación pendiente'}
                     {ticket.categoriaNombre ? ` · ${ticket.categoriaNombre}` : ''}
                   </p>
@@ -539,35 +554,35 @@ export function TicketsView({
                   {/* Cada par etiqueta+valor no se parte por dentro: una fecha cortada a la
                       mitad, o un "p.m." solo en la linea siguiente, cuesta mas de leer que
                       la linea extra que se ahorra. */}
-                  <p className="mt-2 flex flex-wrap gap-x-3 text-xs font-medium text-slate-500">
+                  <p className="mt-2 flex flex-wrap gap-x-3 text-xs font-medium text-text-muted">
                     <span className="whitespace-nowrap">
-                      <span className="text-slate-400">Sucursal</span>{' '}
-                      <span className="font-bold text-slate-600">{formatTicketBranchFromCatalog(ticket.sucursal)}</span>
+                      <span className="text-text-subtle">Sucursal</span>{' '}
+                      <span className="font-medium text-text-muted">{formatTicketBranchFromCatalog(ticket.sucursal)}</span>
                     </span>
                     <span className="whitespace-nowrap">
-                      <span className="text-slate-400">Solicitó</span>{' '}
-                      <span className="font-bold text-slate-600">{ticket.solicitadoPor || 'N/D'}</span>
+                      <span className="text-text-subtle">Solicitó</span>{' '}
+                      <span className="font-medium text-text-muted">{ticket.solicitadoPor || 'N/D'}</span>
                       {' '}({formatCargoFromCatalog(ticket.departamento)})
                     </span>
                     {ticket.createdBy && ticket.createdByUserId !== (ticket.requesterUserId ?? ticket.solicitadoPorId) && (
                       <span className="whitespace-nowrap">
-                        <span className="text-slate-400">Registró</span>{' '}
-                        <span className="font-bold text-slate-600">{ticket.createdBy}</span>
+                        <span className="text-text-subtle">Registró</span>{' '}
+                        <span className="font-medium text-text-muted">{ticket.createdBy}</span>
                       </span>
                     )}
                   </p>
-                  <p className="mt-1 flex flex-wrap gap-x-3 text-xs font-medium text-slate-500 tabular-nums">
+                  <p className="mt-1 flex flex-wrap gap-x-3 text-xs font-medium text-text-muted tabular-nums">
                     <span className="whitespace-nowrap">
-                      <span className="text-slate-400">Creado</span>{' '}
-                      <span className="font-bold text-slate-600">{formatDateTimeCompact(ticket.fechaCreacion || ticket.fecha)}</span>
+                      <span className="text-text-subtle">Creado</span>{' '}
+                      <span className="font-medium text-text-muted">{formatDateTimeCompact(ticket.fechaCreacion || ticket.fecha)}</span>
                     </span>
                     <span className="whitespace-nowrap">
-                      <span className="text-slate-400">Límite</span>{' '}
-                      <span className="font-bold text-slate-600">{formatDateTimeCompact(ticket.fechaLimite)}</span>
+                      <span className="text-text-subtle">Límite</span>{' '}
+                      <span className="font-medium text-text-muted">{formatDateTimeCompact(ticket.fechaLimite)}</span>
                     </span>
                   </p>
                   {ticket.ultimoComentario && (
-                    <p className="mt-2 line-clamp-2 text-xs font-bold text-slate-500">
+                    <p className="mt-2 line-clamp-2 text-xs font-medium text-text-muted">
                       Último comentario: {ticket.ultimoComentario}
                     </p>
                   )}
@@ -614,8 +629,8 @@ export function TicketsView({
                     <option key={type} value={type}>{formatTicketAttentionType(type)}</option>
                   ))}
                 </Select>
-                <label htmlFor={`ticket-travel-${ticket.id}`} className="flex min-w-[12rem] items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3">
-                  <span className="text-[10px] font-black uppercase text-slate-500">
+                <label htmlFor={`ticket-travel-${ticket.id}`} className="flex min-w-[12rem] items-center justify-between gap-3 rounded-(--radius-control) border border-border bg-surface px-4 py-3">
+                  <span className="text-xs font-semibold text-text-muted">
                     Se ocupo traslado
                   </span>
                   <span className="relative inline-flex h-6 w-11 shrink-0">
@@ -627,7 +642,7 @@ export function TicketsView({
                       onChange={(event) => onTravelChange(ticket.id, event.target.checked)}
                       className="peer sr-only"
                     />
-                    <span className="absolute inset-0 rounded-full bg-slate-200 transition-colors peer-checked:bg-emerald-500 peer-disabled:opacity-50" />
+                    <span className="absolute inset-0 rounded-full bg-border-strong transition-colors peer-checked:bg-ok peer-disabled:opacity-50" />
                     <span className="absolute left-1 top-1 h-4 w-4 rounded-full bg-white toggle-thumb shadow-sm transition-transform peer-checked:translate-x-5" />
                   </span>
                 </label>
@@ -645,26 +660,23 @@ export function TicketsView({
                     ))}
                 </Select>
                 {ticket.activoTag && (
-                  <Button variant="plain" size="bare"
+                  <Button variant="secondary" size="sm"
                     onClick={() => onViewAsset(ticket.activoTag)}
-                    className="rounded-2xl border border-slate-200 px-4 py-3 text-xs font-black uppercase text-slate-600 hover:bg-slate-50"
                   >
                     Ver activo
                   </Button>
                 )}
-                <Button variant="success" size="bare"
+                <Button variant="success" size="sm"
                   disabled={!canEdit || isTicketClosed(ticket) || !!ticket.archivo}
                   onClick={() => setResolutionTicketId(ticket.id)}
-                  className="rounded-2xl bg-brand-green px-6 py-4 text-[10px] font-black uppercase text-white disabled:opacity-50"
                 >
                   Resolver
                 </Button>
                 {(canEdit || canRequesterDelete) && (
-                  <Button variant="plain" size="bare"
+                  <Button variant="danger" size="sm"
                     type="button"
                     disabled={!canDeleteTicket(ticket)}
                     onClick={() => onDeleteTicket(ticket.id)}
-                    className="flex items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-[10px] font-black uppercase text-red-600 hover:bg-red-100 disabled:opacity-40"
                   >
                     <Trash2 size={14} />
                     {ticket.archivo ? 'Archivado' : isTicketClosed(ticket) ? 'Archivar' : 'Cancelar'}
@@ -680,7 +692,7 @@ export function TicketsView({
               aria-expanded={isExpanded}
               aria-controls={detailsId}
               onClick={() => toggleTicketDetails(ticket.id)}
-              className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50/40 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-slate-500 hover:bg-slate-100"
+              className="flex w-full items-center justify-between gap-3 rounded-(--radius-control) border border-border bg-surface-sunken px-4 py-3 text-xs font-semibold tracking-wide text-text-muted hover:bg-surface-sunken"
             >
               <span>
                 Adjuntos ({attachmentCount}) | Eventos ({historyCount})
@@ -692,12 +704,12 @@ export function TicketsView({
             </Button>
 
             {isExpanded && (isDetailLoading && !detailTicket ? (
-              <div id={detailsId} className="rounded-2xl border border-slate-100 bg-slate-50/40 p-6 text-center text-xs font-bold text-slate-500" aria-live="polite">
+              <div id={detailsId} className="rounded-(--radius-control) border border-border bg-surface-sunken p-6 text-center text-xs font-medium text-text-muted" aria-live="polite">
                 Cargando detalle completo...
               </div>
             ) : detailError && !detailTicket ? (
-              <div id={detailsId} className="space-y-3 rounded-2xl border border-red-100 bg-red-50 p-6 text-center">
-                <p className="text-xs font-bold text-red-700">{detailError}</p>
+              <div id={detailsId} className="space-y-3 rounded-(--radius-control) border border-critical bg-critical-soft p-6 text-center">
+                <p className="text-xs font-medium text-critical">{detailError}</p>
                 <Button type="button" onClick={() => void loadTicketDetail(ticket.id)}>Reintentar</Button>
               </div>
             ) : detailTicket ? (
@@ -710,24 +722,24 @@ export function TicketsView({
                   ['Cierre', detailTicket.fechaCierre],
                 ].map(([label, value]) => (
                   <div key={label}>
-                    <dt className="font-bold">{label}</dt>
+                    <dt className="font-medium">{label}</dt>
                     <dd>{formatDateTime(value)}</dd>
                   </div>
                 ))}
                 {detailTicket.fechaTerminalLegacy && (
                   <div className="sm:col-span-2">
-                    <dt className="font-bold">Fecha terminal anterior sin hito confirmado</dt>
+                    <dt className="font-medium">Fecha terminal anterior sin hito confirmado</dt>
                     <dd>{detailTicket.fechaTerminalLegacy}</dd>
                   </div>
                 )}
               </dl>
               {!!detailTicket.ciclos?.length && (
                 <details className="text-sm xl:col-span-2">
-                  <summary className="cursor-pointer font-bold">Ciclos de atención ({detailTicket.ciclos.length})</summary>
+                  <summary className="cursor-pointer font-medium">Ciclos de atención ({detailTicket.ciclos.length})</summary>
                   <ol className="mt-3 space-y-4">
                     {detailTicket.ciclos.map((cycle) => (
                       <li key={cycle.id} className="space-y-1">
-                        <p className="font-bold">Ciclo {cycle.numero} · {cycle.estado} · {cycle.asignadoA || 'Sin asignar'}</p>
+                        <p className="font-medium">Ciclo {cycle.numero} · {cycle.estado} · {cycle.asignadoA || 'Sin asignar'}</p>
                         <p>Inicio: {formatDateTime(cycle.fechaInicio)} · Primera atención: {formatDateTime(cycle.fechaPrimeraAtencion)}</p>
                         <p>Resolución: {formatDateTime(cycle.fechaResolucion)} · Cierre: {formatDateTime(cycle.fechaCierre)}</p>
                         <p>Vencimiento comprometido: {formatDateTime(cycle.fechaLimite)} · Prioridad: {cycle.prioridad}</p>
@@ -754,16 +766,16 @@ export function TicketsView({
               )}
               {(detailTicket.solucionAplicada || detailTicket.diagnostico) && (
                 <dl className="space-y-3 text-sm xl:col-span-2">
-                  {detailTicket.diagnostico && <div><dt className="font-bold">Diagnóstico</dt><dd className="whitespace-pre-wrap">{detailTicket.diagnostico}</dd></div>}
-                  {detailTicket.solucionAplicada && <div><dt className="font-bold">Solución aplicada</dt><dd className="whitespace-pre-wrap">{detailTicket.solucionAplicada}</dd></div>}
+                  {detailTicket.diagnostico && <div><dt className="font-medium">Diagnóstico</dt><dd className="whitespace-pre-wrap">{detailTicket.diagnostico}</dd></div>}
+                  {detailTicket.solucionAplicada && <div><dt className="font-medium">Solución aplicada</dt><dd className="whitespace-pre-wrap">{detailTicket.solucionAplicada}</dd></div>}
                 </dl>
               )}
-              <div className="space-y-3 rounded-2xl border border-slate-100 bg-slate-50/40 p-4">
+              <div className="space-y-3 rounded-(--radius-control) border border-border bg-surface-sunken p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                  <p className="text-xs font-semibold tracking-wide text-text-subtle">
                     Adjuntos ({attachments.length})
                   </p>
-                  <label className={`rounded-xl border px-3 py-2 text-[10px] font-black uppercase tracking-wider focus-within:ring-2 focus-within:ring-brand focus-within:ring-offset-2 ${canCreateTickets ? 'cursor-pointer border-slate-200 bg-white text-slate-600 hover:bg-slate-50' : 'cursor-not-allowed border-slate-100 bg-slate-100 text-slate-400'}`}>
+                  <label className={`rounded-(--radius-control) border px-3 py-2 text-xs font-semibold focus-within:ring-2 focus-within:ring-brand focus-within:ring-offset-2 ${canCreateTickets ? 'cursor-pointer border-border bg-surface text-text-muted hover:bg-surface-sunken' : 'cursor-not-allowed border-border bg-surface-sunken text-text-subtle'}`}>
                     {ticketAttachmentLoadingId === ticket.id ? 'Subiendo...' : 'Adjuntar archivo'}
                     <Input variant="plain"
                       type="file"
@@ -780,27 +792,27 @@ export function TicketsView({
                   {attachments.map((attachment) => (
                     <div
                       key={`attachment-${ticket.id}-${attachment.id}`}
-                      className="flex flex-col gap-2 rounded-xl border border-slate-100 bg-white px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
+                      className="flex flex-col gap-2 rounded-(--radius-control) border border-border bg-surface px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-black text-slate-700">{attachment.fileName}</p>
-                        <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                        <p className="truncate text-xs font-semibold text-text">{attachment.fileName}</p>
+                        <p className="text-xs font-semibold text-text-subtle">
                           {formatBytes(attachment.size)} | {formatDateTime(attachment.uploadedAt)}
                         </p>
                       </div>
                       <div className="flex items-center gap-2 self-end sm:self-auto">
-                        <Button variant="plain" size="bare"
+                        <Button variant="secondary" size="bare"
                           type="button"
                           onClick={() => onDownloadAttachment(ticket.id, attachment)}
-                          className="rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-black uppercase text-slate-600 hover:bg-slate-50"
+                          className="rounded-(--radius-control) px-2 py-1 text-xs"
                         >
                           Descargar
                         </Button>
-                        <Button variant="plain" size="bare"
+                        <Button variant="danger" size="bare"
                           type="button"
                           disabled={!canEdit || ticket.estado === 'Cerrado' || ticket.estado === 'Cancelado' || !!ticket.archivo}
                           onClick={() => onDeleteAttachment(ticket.id, attachment)}
-                          className="rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[10px] font-black uppercase text-red-600 hover:bg-red-100 disabled:opacity-40"
+                          className="rounded-(--radius-control) px-2 py-1 text-xs"
                         >
                           {ticket.archivo ? 'Archivado' : isTicketClosed(ticket) ? 'Archivar' : 'Cancelar'}
                         </Button>
@@ -808,15 +820,15 @@ export function TicketsView({
                     </div>
                   ))}
                   {attachments.length === 0 && (
-                    <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                    <p className="text-xs font-semibold text-text-subtle">
                       Sin adjuntos registrados.
                     </p>
                   )}
                 </div>
               </div>
 
-              <div className="space-y-3 rounded-2xl border border-slate-100 bg-slate-50/40 p-4">
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Agregar comentario</p>
+              <div className="space-y-3 rounded-(--radius-control) border border-border bg-surface-sunken p-4">
+                <p className="text-xs font-semibold tracking-wide text-text-subtle">Agregar comentario</p>
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <Input variant="plain"
                     type="text"
@@ -830,18 +842,18 @@ export function TicketsView({
                       }
                     }}
                     placeholder="Agregar comentario..."
-                    className="flex-1 rounded-xl border border-slate-100 bg-white px-3 py-2 text-xs font-bold text-slate-600 outline-none disabled:opacity-50"
+                    className="flex-1 rounded-(--radius-control) border border-border bg-surface px-3 py-2 text-xs font-medium text-text-muted outline-none disabled:opacity-50"
                   />
-                  <Button variant="plain" size="bare"
+                  <Button variant="secondary" size="sm"
                     type="button"
                     disabled={!canCreateComments}
                     onClick={() => onSaveComment(ticket.id)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[10px] font-black uppercase text-slate-600 hover:bg-slate-50 disabled:opacity-50 sm:w-auto"
+                    className="w-full sm:w-auto"
                   >
                     Guardar
                   </Button>
                 </div>
-                <label htmlFor={`ticket-comment-response-${ticket.id}`} className="flex w-fit items-center gap-2 text-xs font-bold text-slate-600">
+                <label htmlFor={`ticket-comment-response-${ticket.id}`} className="flex w-fit items-center gap-2 text-xs font-medium text-text-muted">
                   <Input
                     id={`ticket-comment-response-${ticket.id}`}
                     variant="plain"
@@ -849,48 +861,48 @@ export function TicketsView({
                     checked={ticketCommentResponseRequests[ticket.id] === true}
                     disabled={!canCreateComments}
                     onChange={(event) => onCommentResponseRequestChange(ticket.id, event.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-brand focus:ring-brand"
+                    className="h-4 w-4 rounded border-border-strong text-brand focus:ring-brand"
                   />
                   Este comentario requiere respuesta y debe notificar al otro participante
                 </label>
               </div>
 
-              <section className="space-y-3 rounded-2xl border border-slate-100 bg-slate-50/40 p-4 xl:col-span-2" aria-label={`Cronología del ticket ${ticket.id}`}>
+              <section className="space-y-3 rounded-(--radius-control) border border-border bg-surface-sunken p-4 xl:col-span-2" aria-label={`Cronología del ticket ${ticket.id}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Cronología completa ({timelineEntries.length})</p>
-                  <p className="text-[10px] font-bold text-slate-500">Más reciente primero</p>
+                  <p className="text-xs font-semibold tracking-wide text-text-subtle">Cronología completa ({timelineEntries.length})</p>
+                  <p className="text-xs font-medium text-text-muted">Más reciente primero</p>
                 </div>
                 <ol className="space-y-3">
                   {visibleEvents.map((entry: TicketHistoryEntry, index) => {
                     const changes = historyChangeValues(entry);
                     return (
-                      <li key={`timeline-${ticket.id}-${entry.fecha || entry.fechaLegacy || 'sin-fecha'}-${index}`} className="rounded-xl border border-slate-100 bg-white px-4 py-3">
+                      <li key={`timeline-${ticket.id}-${entry.fecha || entry.fechaLegacy || 'sin-fecha'}-${index}`} className="rounded-(--radius-control) border border-border bg-surface px-4 py-3">
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
-                            <p className="text-xs font-black text-slate-700">{entry.accion}</p>
-                            <p className="text-[10px] font-black uppercase tracking-wider text-brand">{entry.tipo || 'evento'}</p>
+                            <p className="text-xs font-semibold text-text">{entry.accion}</p>
+                            <p className="text-xs font-semibold text-brand">{entry.tipo || 'evento'}</p>
                           </div>
-                          <p className="text-right text-[10px] font-bold text-slate-500">
+                          <p className="text-right text-xs font-medium text-text-muted">
                             {entry.nombreMostrado || entry.usuario} · Actor {entry.actorId ?? 'legacy/sistema'}
                           </p>
                         </div>
-                        <p className="mt-2 break-all font-mono text-[10px] text-slate-500">
+                        <p className="mt-2 break-all font-mono text-xs text-text-muted">
                           {entry.fecha || `Fecha legacy sin confirmar: ${entry.fechaLegacy || 'N/D'}`}
                         </p>
-                        {entry.comentario && <p className="mt-2 whitespace-pre-wrap text-xs font-semibold text-slate-700">{entry.comentario}</p>}
-                        {entry.diagnostico && <p className="mt-2 whitespace-pre-wrap text-xs text-slate-600"><strong>Diagnóstico:</strong> {entry.diagnostico}</p>}
-                        {entry.solucionAplicada && <p className="mt-2 whitespace-pre-wrap text-xs text-slate-600"><strong>Solución:</strong> {entry.solucionAplicada}</p>}
+                        {entry.comentario && <p className="mt-2 whitespace-pre-wrap text-xs font-semibold text-text">{entry.comentario}</p>}
+                        {entry.diagnostico && <p className="mt-2 whitespace-pre-wrap text-xs text-text-muted"><strong>Diagnóstico:</strong> {entry.diagnostico}</p>}
+                        {entry.solucionAplicada && <p className="mt-2 whitespace-pre-wrap text-xs text-text-muted"><strong>Solución:</strong> {entry.solucionAplicada}</p>}
                         {(changes.before !== null && changes.before !== undefined) && (
-                          <p className="mt-2 text-xs text-slate-600"><strong>Antes:</strong> {formatHistoryValue(changes.before)}</p>
+                          <p className="mt-2 text-xs text-text-muted"><strong>Antes:</strong> {formatHistoryValue(changes.before)}</p>
                         )}
                         {(changes.after !== null && changes.after !== undefined) && (
-                          <p className="mt-1 text-xs text-slate-600"><strong>Después:</strong> {formatHistoryValue(changes.after)}</p>
+                          <p className="mt-1 text-xs text-text-muted"><strong>Después:</strong> {formatHistoryValue(changes.after)}</p>
                         )}
                       </li>
                     );
                   })}
                 </ol>
-                {timelineEntries.length === 0 && <p className="text-xs font-bold text-slate-400">Sin eventos registrados.</p>}
+                {timelineEntries.length === 0 && <p className="text-xs font-medium text-text-subtle">Sin eventos registrados.</p>}
                 {visibleEvents.length < timelineEntries.length && (
                   <Button
                     variant="plain"
@@ -909,8 +921,8 @@ export function TicketsView({
       })}
 
       {filteredTickets.length > 0 && (
-        <nav className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-4 sm:flex-row" aria-label="Paginación de tickets">
-          <label htmlFor={pageSizeSelectId} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-slate-500">
+        <nav className="flex flex-col items-center justify-between gap-3 rounded-(--radius-control) border border-border bg-surface p-4 sm:flex-row" aria-label="Paginación de tickets">
+          <label htmlFor={pageSizeSelectId} className="flex items-center gap-2 text-xs font-semibold text-text-muted">
             Por página
             <Select
               id={pageSizeSelectId}
@@ -927,7 +939,7 @@ export function TicketsView({
               <option value="50">50</option>
             </Select>
           </label>
-          <p className="text-xs font-bold text-slate-500">Página {safeTicketPage} de {totalTicketPages}</p>
+          <p className="text-xs font-medium text-text-muted">Página {safeTicketPage} de {totalTicketPages}</p>
           <div className="flex w-full gap-2 sm:w-auto">
             <Button className="flex-1 sm:flex-none" disabled={safeTicketPage <= 1} onClick={() => setTicketPage((page) => Math.max(1, page - 1))}>Anterior</Button>
             <Button className="flex-1 sm:flex-none" disabled={safeTicketPage >= totalTicketPages} onClick={() => setTicketPage((page) => Math.min(totalTicketPages, page + 1))}>Siguiente</Button>
@@ -936,12 +948,12 @@ export function TicketsView({
       )}
 
       {filteredTickets.length === 0 && (
-        <div className="glass-panel flex flex-col items-center justify-center rounded-[2rem] border border-white/40 bg-white/90 p-12 text-center opacity-70 transition-opacity hover:opacity-100 sm:rounded-[2.5rem] sm:p-20">
-          <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-[2rem] border border-slate-100 bg-slate-50 shadow-inner">
+        <div className="flex flex-col items-center justify-center rounded-(--radius-card) border border-border bg-surface p-12 text-center opacity-70 shadow-(--shadow-card) transition-opacity hover:opacity-100 sm:p-20">
+          <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-(--radius-card) border border-border bg-surface-sunken">
             <span className="inline-block text-4xl hover-lift">🚀</span>
           </div>
-          <p className="font-['Outfit'] text-xl font-black uppercase tracking-tight text-slate-800 sm:text-2xl">Buzón limpio</p>
-          <p className="mt-2 max-w-sm text-[11px] font-black uppercase tracking-widest text-slate-400 sm:text-xs">
+          <p className="font-['Outfit'] text-xl font-semibold text-text sm:text-2xl">Buzón limpio</p>
+          <p className="mt-2 max-w-sm text-xs font-medium text-text-subtle">
             No hay tickets que requieran tu atención con los filtros actuales.
           </p>
         </div>

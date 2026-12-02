@@ -39,13 +39,13 @@ export function SupplyHistoryModal({
       open={Boolean(item)}
       onClose={onClose}
       aria-labelledby={titleId}
-      className="bg-white w-full max-w-3xl rounded-[2.5rem] shadow-2xl overflow-hidden"
+      className="bg-surface w-full max-w-3xl rounded-(--radius-card) border border-border shadow-(--shadow-raised) overflow-hidden"
     >
-        <div className="p-8 border-b border-slate-50 bg-slate-50/30 flex justify-between items-start gap-4">
+        <div className="p-6 border-b border-border bg-surface-sunken flex justify-between items-start gap-4">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Historial de movimientos</p>
-            <h3 id={titleId} className="text-lg font-black uppercase text-slate-800">{item.nombre}</h3>
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-1">
+            <p className="text-xs font-semibold text-text-subtle">Historial de movimientos</p>
+            <h3 id={titleId} className="text-lg font-semibold text-text">{item.nombre}</h3>
+            <p className="text-xs font-semibold text-text-subtle mt-1">
               Registros: {movements.length} | Unidad: {item.unidad || 'Piezas'}
             </p>
           </div>
@@ -54,10 +54,10 @@ export function SupplyHistoryModal({
           </Button>
         </div>
 
-        <div className="p-8 space-y-3 max-h-[68vh] overflow-y-auto">
+        <div className="p-6 space-y-3 max-h-[68vh] overflow-y-auto">
           {movements.length === 0 ? (
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/60 px-5 py-8 text-center">
-              <p className="text-xs font-black uppercase tracking-wider text-slate-400">
+            <div className="rounded-(--radius-card) border border-border bg-surface-sunken px-5 py-8 text-center">
+              <p className="text-xs font-semibold text-text-subtle">
                 Sin movimientos registrados para este insumo.
               </p>
             </div>
@@ -65,17 +65,17 @@ export function SupplyHistoryModal({
             movements.slice(0, 80).map((movement, index) => (
               <div
                 key={`${movement.logId}-${movement.timestampMs}-${movement.insumoId}-${index}`}
-                className="rounded-2xl border border-slate-100 bg-white px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+                className="rounded-(--radius-card) border border-border bg-surface px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
               >
                 <div>
-                  <p className="text-xs font-black uppercase text-slate-700">
+                  <p className="text-xs font-semibold text-text">
                     {movement.accion} {movement.cantidad > 0 ? `(${movement.cantidad})` : ''}
                   </p>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                  <p className="text-xs font-semibold text-text-subtle">
                     {movement.usuario}
                   </p>
                 </div>
-                <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                <div className="text-xs font-semibold text-text-subtle">
                   {formatDateTime(movement.fecha)}
                 </div>
               </div>

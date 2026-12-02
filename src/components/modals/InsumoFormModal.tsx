@@ -42,7 +42,7 @@ export function InsumoFormModal({
 }: InsumoFormModalProps) {
   return (
     <ModalLayout isOpen={isOpen} title={title} onClose={onClose} isBusy={isSaving}>
-      <form onSubmit={onSubmit} className="p-10 space-y-4 max-h-[72vh] overflow-y-auto">
+      <form onSubmit={onSubmit} className="p-6 space-y-4 max-h-[72vh] overflow-y-auto">
         <Field error={insumoTouched.nombre ? validationErrors.nombre : null}>
           <Input
             variant="soft"
@@ -159,7 +159,7 @@ export function InsumoFormModal({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
-          <Button size="bare" className="w-full py-5 rounded-2xl" onClick={onClose} disabled={isSaving}>
+          <Button variant="secondary" size="lg" className="w-full" onClick={onClose} disabled={isSaving}>
             Cancelar
           </Button>
           <Button variant="primary" size="cta" disabled={!canSubmit} type="submit">

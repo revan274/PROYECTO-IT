@@ -19,7 +19,7 @@ describe('Badge', () => {
     const badge = screen.getByTestId('status-badge');
     expect(badge.tagName).toBe('SPAN');
     expect(badge.className).toContain('custom-layout');
-    expect(badge.className).toContain('bg-lime-50');
+    expect(badge.className).toContain('bg-ok-soft');
     expect(badge.getAttribute('aria-label')).toBe('Estado operativo');
     expect(badge.getAttribute('title')).toBe('Estado actual');
   });
