@@ -108,7 +108,7 @@ export function ModalDialog({
   return (
     <div
       className={[
-        'fixed inset-0 bg-slate-900/60 backdrop-blur-md z-50 flex items-center justify-center p-6',
+        'fixed inset-0 bg-text/40 backdrop-blur-sm z-50 flex items-center justify-center p-6',
         overlayClassName,
       ].filter(Boolean).join(' ')}
     >

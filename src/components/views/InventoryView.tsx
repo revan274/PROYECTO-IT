@@ -6,6 +6,7 @@ import { ImportPreviewModal } from '../modals/ImportPreviewModal';
 import { QrScannerModal } from '../modals/QrScannerModal';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { EmptyState } from '../ui/EmptyState';
 import { FilterChip } from '../ui/FilterChip';
 import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
@@ -223,8 +224,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     <>
       <div className="bg-surface rounded-(--radius-card) shadow-(--shadow-card) border border-border overflow-hidden">
         <div className="p-4 sm:p-6 border-b border-border flex flex-col xl:flex-row xl:justify-between xl:items-center gap-4">
-          <h3 className="font-semibold text-text text-lg whitespace-nowrap">Activos IT</h3>
-          <div className="grid grid-cols-1 min-[460px]:grid-cols-2 xl:flex items-stretch xl:items-center gap-3 w-full xl:w-auto">
+          <div className="min-w-0">
+            <p className="text-xs font-medium tracking-wide text-text-subtle">Inventario de equipos</p>
+            <h3 className="truncate text-lg font-semibold text-text">Activos IT</h3>
+          </div>
+          <div className="grid grid-cols-1 min-[460px]:grid-cols-2 xl:flex xl:flex-wrap items-stretch xl:items-center gap-3 w-full xl:w-auto">
             <Input
               variant="plain"
               ref={inventoryImportInputRef}
@@ -269,7 +273,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             )}
             <Button
               variant="primary"
-              size="toolbar"
+              size="md"
               disabled={!canEdit}
               onClick={() => openModal('activo')}
             >
@@ -279,22 +283,22 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         </div>
 
         <div className="p-4 sm:p-6 border-b border-border bg-surface-sunken space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4 sm:p-6">
               <p className="text-xs font-medium tracking-wide text-text-subtle">Con IP</p>
-              <p className="text-2xl font-semibold text-text tabular-nums">{activosConIp} <span className="text-sm text-text-subtle">/ {activosEvaluablesIp}</span></p>
+              <p className="text-3xl font-semibold text-text tabular-nums">{activosConIp} <span className="text-sm text-text-subtle">/ {activosEvaluablesIp}</span></p>
             </div>
-            <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4">
+            <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4 sm:p-6">
               <p className="text-xs font-medium tracking-wide text-text-subtle">Con MAC</p>
-              <p className="text-2xl font-semibold text-text tabular-nums">{activosConMac} <span className="text-sm text-text-subtle">/ {activosEvaluablesMac}</span></p>
+              <p className="text-3xl font-semibold text-text tabular-nums">{activosConMac} <span className="text-sm text-text-subtle">/ {activosEvaluablesMac}</span></p>
             </div>
-            <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4">
+            <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4 sm:p-6">
               <p className="text-xs font-medium tracking-wide text-text-subtle">Sin responsable</p>
-              <p className={`text-2xl font-semibold tabular-nums ${activosSinResponsable > 0 ? 'text-warning' : 'text-text'}`}>{activosSinResponsable} <span className="text-sm text-text-subtle">/ {activosEvaluablesResponsable}</span></p>
+              <p className={`text-3xl font-semibold tabular-nums ${activosSinResponsable > 0 ? 'text-warning' : 'text-text'}`}>{activosSinResponsable} <span className="text-sm text-text-subtle">/ {activosEvaluablesResponsable}</span></p>
             </div>
-            <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4">
+            <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4 sm:p-6">
               <p className="text-xs font-medium tracking-wide text-text-subtle">Vida útil alta (&gt;=4)</p>
-              <p className={`text-2xl font-semibold tabular-nums ${activosVidaAlta > 0 ? 'text-warning' : 'text-text'}`}>{activosVidaAlta}</p>
+              <p className={`text-3xl font-semibold tabular-nums ${activosVidaAlta > 0 ? 'text-warning' : 'text-text'}`}>{activosVidaAlta}</p>
             </div>
           </div>
 
@@ -503,10 +507,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                   </td>
                   <td className="px-6 py-4 text-right">
                     <div className="flex justify-end gap-3 items-center">
-                      <Button variant="plain" size="bare"
+                      <Button variant="quietDanger" size="icon"
+                        aria-label={`Eliminar activo ${asset.tag}`}
                         disabled={!canEdit}
                         onClick={(event) => eliminarActivo(asset.id, event)}
-                        className="p-3 text-text-subtle hover:text-critical hover:bg-critical-soft rounded-(--radius-control) transition-all z-30 disabled:opacity-40"
                       >
                         <Trash2 size={18} />
                       </Button>
@@ -517,14 +521,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               ))}
               {sortedFilteredActivos.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-6 py-20 text-center">
-                    <div className="flex flex-col items-center justify-center opacity-70 hover:opacity-100 transition-opacity">
-                      <div className="w-20 h-20 mb-4 rounded-full bg-surface-sunken border border-border flex items-center justify-center">
-                        <Inbox className="h-8 w-8 text-text-subtle" />
-                      </div>
-                      <p className="font-semibold text-text text-lg">El inventario se encuentra vacío</p>
-                      <p className="text-xs text-text-subtle mt-2">Intenta modificar o limpiar los filtros de búsqueda superior.</p>
-                    </div>
+                  <td colSpan={7}>
+                    <EmptyState
+                      title="El inventario se encuentra vacío"
+                      description="Intenta modificar o limpiar los filtros de búsqueda superior."
+                      icon={<Inbox size={20} />}
+                    />
                   </td>
                 </tr>
               )}

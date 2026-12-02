@@ -51,15 +51,15 @@ export function AppSidebar<TView extends string>({
               to={getItemHref(item.id)}
               onClick={onCloseSidebar}
               className={({ isActive }) =>
-                `relative w-full flex items-center gap-4 px-4 py-3 sm:px-5 rounded-(--radius-control) text-sm font-medium transition-colors ${
+                `relative w-full min-w-0 flex items-center gap-4 px-4 py-3 sm:px-5 rounded-(--radius-control) text-sm font-medium transition-colors ${
                   isActive
-                    ? 'bg-brand-soft text-brand before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-brand'
+                    ? 'bg-brand-soft text-brand-text before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-brand'
                     : 'text-text-muted hover:bg-surface-sunken'
                 }`
               }
             >
               <item.icon className="w-5 h-5 shrink-0" />
-              <span className="truncate">{item.label}</span>
+              <span className="min-w-0 truncate">{item.label}</span>
             </NavLink>
           ))}
         </nav>

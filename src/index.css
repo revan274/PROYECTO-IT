@@ -8,6 +8,12 @@
   --color-brand-strong: #E06C0C;
   --color-brand-soft: #FEF3E8;
   --color-brand-green: #8CC63F;
+  /* Texto sobre relleno brand (no cambia entre temas) */
+  --color-on-brand: #1f2937;
+  /* Naranja usado como texto: oscurecido en claro para AA */
+  --color-brand-text: #c2410c;
+  /* Texto sobre rellenos de estado (critical/warning/ok/info), que son oscuros en claro */
+  --color-on-state: #ffffff;
 
   /* Superficies y texto (cambian en .dark) */
   --color-surface: #ffffff;
@@ -17,16 +23,17 @@
   --color-border-strong: #cbd5e1;
   --color-text: #0f172a;
   --color-text-muted: #475569;
-  --color-text-subtle: #94a3b8;
+  --color-text-subtle: #64748b;
+  --color-toggle-thumb: #e2e8f0;
 
   /* Estado */
-  --color-critical: #dc2626;
+  --color-critical: #b91c1c;
   --color-critical-soft: #fef2f2;
-  --color-warning: #d97706;
+  --color-warning: #b45309;
   --color-warning-soft: #fffbeb;
-  --color-ok: #16a34a;
+  --color-ok: #15803d;
   --color-ok-soft: #f0fdf4;
-  --color-info: #2563eb;
+  --color-info: #1d4ed8;
   --color-info-soft: #eff6ff;
 
   /* Tipografia */
@@ -55,8 +62,12 @@ html.dark {
   --color-border: #1e293b;
   --color-border-strong: #334155;
   --color-text: #e2e8f0;
-  --color-text-muted: #94a3b8;
-  --color-text-subtle: #64748b;
+  --color-text-muted: #cbd5e1;
+  --color-text-subtle: #94a3b8;
+  --color-toggle-thumb: #cbd5e1;
+  /* Los colores de estado son claros en oscuro: el texto encima va oscuro */
+  --color-on-state: #0f172a;
+  --color-brand-text: #F58220;
   --color-brand-soft: #2a1a0c;
   --color-critical: #f87171;
   --color-critical-soft: #2a1416;
@@ -134,5 +145,5 @@ textarea::placeholder {
 
 /* Toggle switch thumb */
 .toggle-thumb {
-  background-color: #e2e8f0;
+  background-color: var(--color-toggle-thumb);
 }
