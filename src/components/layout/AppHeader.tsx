@@ -88,7 +88,7 @@ export function AppHeader({
       ? 'Las notificaciones no están disponibles en este navegador'
       : 'Activar notificaciones push';
   return (
-    <header className="z-20 border-b border-border bg-surface px-4 py-4 sm:px-6 lg:px-10 lg:py-6">
+    <header className="relative z-20 border-b border-border bg-surface px-4 py-4 sm:px-6 lg:px-10 lg:py-6">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
@@ -109,7 +109,7 @@ export function AppHeader({
             </Button>
             <Button
               size="icon"
-              className={`${ICON_BUTTON} ${pushEnabled ? 'text-brand hover:text-brand-strong' : ''}`}
+              className={`${ICON_BUTTON} ${pushEnabled ? 'text-brand-text hover:text-brand-strong' : ''}`}
               onClick={onTogglePushNotifications}
               disabled={pushStatus === 'loading' || pushBlocked}
               title={pushTitle}
@@ -123,7 +123,7 @@ export function AppHeader({
               <p className="text-sm font-semibold text-text">{sessionUser?.nombre || 'Invitado'}</p>
               <p className="text-xs font-medium text-text-subtle">{authorBrand}</p>
             </div>
-            <div className="flex size-11 items-center justify-center rounded-full border border-border bg-brand-soft text-sm font-semibold text-brand sm:size-12">
+            <div className="flex size-11 items-center justify-center rounded-full border border-border bg-brand-soft text-sm font-semibold text-brand-text sm:size-12">
               {sessionUser?.nombre?.slice(0, 2).toUpperCase() || 'IT'}
             </div>
           </div>

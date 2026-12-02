@@ -7,20 +7,20 @@ const BASE = 'px-3 py-2 rounded-control text-xs font-medium border transition-co
 /** Par activo/inactivo por tono. Todos funcionan sobre superficies claras y oscuras. */
 const TONES: Record<FilterChipTone, { active: string; inactive: string }> = {
   neutral: {
-    active: 'bg-brand-soft text-brand border-brand',
+    active: 'bg-brand-soft text-brand-text border-brand',
     inactive: 'bg-surface text-text-muted border-border hover:bg-surface-sunken',
   },
   critical: {
-    active: 'bg-critical text-white border-critical',
+    active: 'bg-critical text-on-state border-critical',
     inactive: 'bg-surface text-critical border-border hover:bg-critical-soft',
   },
   warning: {
-    active: 'bg-warning text-white border-warning',
+    active: 'bg-warning text-on-state border-warning',
     inactive: 'bg-surface text-warning border-border hover:bg-warning-soft',
   },
   brand: {
-    active: 'bg-brand text-white border-brand',
-    inactive: 'bg-surface text-text-muted border-border hover:bg-brand-soft hover:text-brand',
+    active: 'bg-brand text-on-brand border-brand',
+    inactive: 'bg-surface text-text-muted border-border hover:bg-brand-soft hover:text-brand-text',
   },
 };
 

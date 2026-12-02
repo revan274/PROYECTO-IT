@@ -1,6 +1,8 @@
 import React from 'react';
+import { Users } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { EmptyState } from '../ui/EmptyState';
 import { Field } from '../ui/Field';
 import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
@@ -96,7 +98,7 @@ export const UsersView: React.FC<UsersViewProps> = ({
   return (
     <div className="space-y-6">
       {!canManageUsers ? (
-        <div className={`${cardClass} p-6 text-center text-sm text-text-subtle`}>
+        <div className={`${cardClass} p-4 sm:p-6 text-center text-sm text-text-subtle`}>
           Solo administradores pueden gestionar usuarios.
         </div>
       ) : (
@@ -107,7 +109,7 @@ export const UsersView: React.FC<UsersViewProps> = ({
             onSave={saveTicketClassificationCatalogs}
           />
           <div className={`${cardClass} overflow-hidden`}>
-            <div className="p-6 border-b border-border flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="p-4 sm:p-6 border-b border-border flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
                 <p className={kicker}>Control de accesos</p>
                 <h3 className="text-lg font-semibold text-text">Alta de usuarios por cargo</h3>
@@ -116,9 +118,9 @@ export const UsersView: React.FC<UsersViewProps> = ({
                 Usuarios que pueden generar tickets
               </span>
             </div>
-            <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-4">
               {summaryCards.map((card) => (
-                <div key={card.label} className="rounded-(--radius-card) border border-border bg-surface-sunken p-4 hover-lift">
+                <div key={card.label} className="rounded-(--radius-card) border border-border bg-surface p-4 sm:p-6">
                   <p className={kicker}>{card.label}</p>
                   <p className="mt-1 text-3xl font-semibold tabular-nums text-text">{card.value}</p>
                 </div>
@@ -126,8 +128,8 @@ export const UsersView: React.FC<UsersViewProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
-            <form onSubmit={handleCreateUser} className={`xl:col-span-2 ${cardClass} p-6 space-y-4`}>
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+            <form onSubmit={handleCreateUser} className={`lg:col-span-2 ${cardClass} p-4 sm:p-6 space-y-4`}>
               <div>
                 <p className={kicker}>{editingUserId !== null ? 'Editar usuario' : 'Nuevo usuario'}</p>
                 <h4 className="text-lg font-semibold text-text">{editingUserId !== null ? 'Actualización de cuenta' : 'Registro de cuenta'}</h4>
@@ -222,8 +224,8 @@ export const UsersView: React.FC<UsersViewProps> = ({
               )}
             </form>
 
-            <div className={`xl:col-span-3 ${cardClass} overflow-hidden`}>
-              <div className="px-6 py-6 border-b border-border">
+            <div className={`lg:col-span-3 ${cardClass} overflow-hidden`}>
+              <div className="p-4 sm:p-6 border-b border-border">
                 <div className="flex flex-col gap-4">
                   <div>
                     <h4 className="text-lg font-semibold text-text">Usuarios registrados</h4>
@@ -343,7 +345,7 @@ export const UsersView: React.FC<UsersViewProps> = ({
                               {user.activo !== false ? 'Desactivar' : 'Activar'}
                             </Button>
                             <Button
-                              variant="danger"
+                              variant="quietDanger"
                               type="button"
                               disabled={userActionLoadingId === user.id || (sessionUser?.id === user.id)}
                               onClick={() => void handleDeleteUser(user)}
@@ -357,14 +359,12 @@ export const UsersView: React.FC<UsersViewProps> = ({
                     ))}
                     {sortedUsers.length === 0 && (
                       <tr>
-                        <td colSpan={8} className="px-6 py-16 text-center">
-                          <div className="flex flex-col items-center justify-center">
-                            <div className="w-16 h-16 mb-4 rounded-(--radius-card) bg-surface-sunken border border-border flex items-center justify-center">
-                              <span className="text-3xl">👥</span>
-                            </div>
-                            <p className="text-lg font-semibold text-text">Sin resultados</p>
-                            <p className="text-xs text-text-subtle mt-2">No se encontraron usuarios para los filtros actuales.</p>
-                          </div>
+                        <td colSpan={8}>
+                          <EmptyState
+                            title="Sin resultados"
+                            description="No se encontraron usuarios para los filtros actuales."
+                            icon={<Users size={20} />}
+                          />
                         </td>
                       </tr>
                     )}

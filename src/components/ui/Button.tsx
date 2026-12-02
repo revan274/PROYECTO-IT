@@ -16,11 +16,11 @@ const BASE = 'inline-flex items-center justify-center font-medium transition-col
 
 /** Piel: color, borde, hover y opacidad de deshabilitado. */
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-brand text-white hover:bg-brand-strong disabled:opacity-50',
+  primary: 'bg-brand text-on-brand hover:bg-brand-strong disabled:opacity-50',
   secondary: 'border border-border bg-surface text-text-muted hover:bg-surface-sunken disabled:opacity-50',
   dark: 'bg-text text-surface hover:opacity-90 disabled:opacity-50',
-  danger: 'bg-critical text-white hover:brightness-90 disabled:opacity-50',
-  success: 'bg-ok text-white hover:brightness-90 disabled:opacity-50',
+  danger: 'bg-critical text-on-state hover:brightness-90 disabled:opacity-50',
+  success: 'bg-ok text-on-state hover:brightness-90 disabled:opacity-50',
   // Acción destructiva o positiva secundaria: peso de `secondary`, color de estado.
   quietDanger: 'border border-border bg-surface text-critical hover:bg-critical-soft disabled:opacity-50',
   quietSuccess: 'border border-border bg-surface text-ok hover:bg-ok-soft disabled:opacity-50',
@@ -33,7 +33,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
 /** Forma: padding, tipografía, radio y ancho. */
 const SIZES: Record<ButtonSize, string> = {
   bare: '',
-  icon: 'w-10 h-10 rounded-full',
+  icon: 'w-10 h-10 rounded-control',
   sm: 'gap-2 px-4 py-2.5 text-sm rounded-control',
   md: 'gap-2 px-5 py-2.5 text-sm rounded-control',
   lg: 'gap-2 px-6 py-3 text-sm rounded-control',

@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
+import { BarChart3, Bookmark, Inbox } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { EmptyState } from '../ui/EmptyState';
+import { ProgressBar } from '../ui/ProgressBar';
 import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
 import type {
@@ -175,17 +178,8 @@ interface ReportsViewProps {
 
 const CARD = 'bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card)';
 
-function barPct(count: number, max: number): number {
-  const pct = max > 0 ? Math.round((count / max) * 100) : 0;
-  return Math.min(100, Math.max(0, pct));
-}
-
 function DistBar({ count, max, className }: { count: number; max: number; className?: string }) {
-  return (
-    <div className={['h-1.5 rounded-full bg-surface-sunken overflow-hidden', className].filter(Boolean).join(' ')}>
-      <div className="h-full rounded-full bg-border-strong" style={{ width: `${barPct(count, max)}%` }} />
-    </div>
-  );
+  return <ProgressBar value={count} max={max} tone="neutral" className={className} />;
 }
 
 export function ReportsView({
@@ -306,10 +300,10 @@ export function ReportsView({
   return (
     <div className="space-y-6">
       <div className={`${CARD} overflow-hidden`}>
-        <div className="p-6 border-b border-border flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div>
+        <div className="p-4 sm:p-6 border-b border-border flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="min-w-0">
             <p className="text-xs font-medium tracking-wide text-text-subtle">Analítica operativa</p>
-            <h3 className="text-lg font-semibold text-text">Reportería ejecutiva</h3>
+            <h3 className="truncate text-lg font-semibold text-text">Reportería ejecutiva</h3>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" onClick={openReportExecutivePresentation}>
@@ -330,7 +324,7 @@ export function ReportsView({
           </p>
         </div>
 
-        <div className="p-6 space-y-4">
+        <div className="p-4 sm:p-6 space-y-4">
           {/* Con auto-fit cada filtro reclama el ancho que necesita y la fila se parte cuando toca. */}
           <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(12rem,1fr))]">
             <Input
@@ -473,9 +467,7 @@ export function ReportsView({
                   </div>
                 ))}
                 {reportFilterPresets.length === 0 && (
-                  <div className="text-xs text-text-subtle">
-                    No hay presets guardados para este usuario.
-                  </div>
+                  <EmptyState icon={<Bookmark size={20} />} title="Sin presets" description="No hay presets guardados para este usuario." />
                 )}
               </div>
             </div>
@@ -485,9 +477,9 @@ export function ReportsView({
 
       <div>
         <div className="mb-3 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-medium tracking-wide text-text-subtle">Movilidad y combustible</p>
-            <h3 className="text-lg font-semibold text-text">Formato mensual de viajes IT</h3>
+            <h3 className="truncate text-lg font-semibold text-text">Formato mensual de viajes IT</h3>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button onClick={openTravelMovementSheet}>
@@ -498,7 +490,7 @@ export function ReportsView({
             </Button>
           </div>
         </div>
-        <div className={`${CARD} p-6 space-y-6`}>
+        <div className={`${CARD} p-4 sm:p-6 space-y-6`}>
           <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(12rem,1fr))]">
             <Input
               type="month"
@@ -556,9 +548,9 @@ export function ReportsView({
             />
           </div>
 
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="rounded-(--radius-control) border border-border bg-surface-sunken p-4 space-y-3">
-              <p className="text-xs font-medium text-text-subtle">
+              <p className="text-xs font-medium tracking-wide text-text-subtle">
                 Tabla de rutas / kms base
               </p>
               <div className="space-y-2">
@@ -576,31 +568,31 @@ export function ReportsView({
             </div>
 
             <div className="rounded-(--radius-control) border border-border bg-surface-sunken p-4 space-y-3">
-              <p className="text-xs font-medium text-text-subtle">Resumen del formato</p>
+              <p className="text-xs font-medium tracking-wide text-text-subtle">Resumen del formato</p>
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-(--radius-control) bg-surface border border-border px-4 py-3">
-                  <p className="text-xs text-text-subtle">Mes</p>
+                  <p className="text-xs font-medium tracking-wide text-text-subtle">Mes</p>
                   <p className="text-sm font-semibold text-text">{travelMonthLabel}</p>
                 </div>
                 <div className="rounded-(--radius-control) bg-surface border border-border px-4 py-3">
-                  <p className="text-xs text-text-subtle">Reporta</p>
+                  <p className="text-xs font-medium tracking-wide text-text-subtle">Reporta</p>
                   <p className="text-sm font-semibold text-text">{effectiveTravelReporterName}</p>
                 </div>
                 <div className="rounded-(--radius-control) bg-surface border border-border px-4 py-3">
-                  <p className="text-xs text-text-subtle">Total viajes</p>
-                  <p className="text-2xl font-semibold tabular-nums text-text">{travelTotalTrips}</p>
+                  <p className="text-xs font-medium tracking-wide text-text-subtle">Total viajes</p>
+                  <p className="text-xl font-semibold tabular-nums text-text">{travelTotalTrips}</p>
                 </div>
                 <div className="rounded-(--radius-control) bg-surface border border-border px-4 py-3">
-                  <p className="text-xs text-text-subtle">Total kms</p>
-                  <p className="text-2xl font-semibold tabular-nums text-text">{formatTravelNumber(travelTotalKms)}</p>
+                  <p className="text-xs font-medium tracking-wide text-text-subtle">Total kms</p>
+                  <p className="text-xl font-semibold tabular-nums text-text">{formatTravelNumber(travelTotalKms)}</p>
                 </div>
                 <div className="rounded-(--radius-control) bg-surface border border-border px-4 py-3">
-                  <p className="text-xs text-text-subtle">Rendimiento</p>
+                  <p className="text-xs font-medium tracking-wide text-text-subtle">Rendimiento</p>
                   <p className="text-sm font-semibold tabular-nums text-text">{travelFuelEfficiencyValue} km/l</p>
                 </div>
                 <div className="rounded-(--radius-control) bg-surface border border-border px-4 py-3">
-                  <p className="text-xs text-text-subtle">Litros</p>
-                  <p className="text-2xl font-semibold tabular-nums text-text">{travelFuelEfficiencyValue > 0 ? travelFuelLiters.toFixed(1) : 'N/D'}</p>
+                  <p className="text-xs font-medium tracking-wide text-text-subtle">Litros</p>
+                  <p className="text-xl font-semibold tabular-nums text-text">{travelFuelEfficiencyValue > 0 ? travelFuelLiters.toFixed(1) : 'N/D'}</p>
                 </div>
               </div>
               <p className="text-xs text-text-subtle">
@@ -611,28 +603,28 @@ export function ReportsView({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
-        <div className={`${CARD} p-4`}>
-          <p className="text-xs text-text-subtle">Tickets</p>
-          <p className="text-2xl font-semibold tabular-nums text-text">{reportTicketsCount}</p>
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+        <div className={`${CARD} p-4 sm:p-6`}>
+          <p className="text-xs font-medium tracking-wide text-text-subtle">Tickets</p>
+          <p className="text-3xl font-semibold tabular-nums text-text">{reportTicketsCount}</p>
           {hasReportComparison && (
             <p className={`text-xs mt-2 ${reportTicketsTrend.toneClass}`}>{reportTicketsTrend.label}</p>
           )}
         </div>
-        <div className={`${CARD} p-4`}>
-          <p className="text-xs text-text-subtle">Abiertos</p>
-          <p className="text-2xl font-semibold tabular-nums text-text">{reportOpenCount}</p>
+        <div className={`${CARD} p-4 sm:p-6`}>
+          <p className="text-xs font-medium tracking-wide text-text-subtle">Abiertos</p>
+          <p className="text-3xl font-semibold tabular-nums text-text">{reportOpenCount}</p>
           {hasReportComparison && (
             <p className={`text-xs mt-2 ${reportOpenTrend.toneClass}`}>{reportOpenTrend.label}</p>
           )}
         </div>
-        <div className={`${CARD} p-4`}>
-          <p className="text-xs text-text-subtle">Cerrados</p>
-          <p className="text-2xl font-semibold tabular-nums text-text">{reportClosedCount}</p>
+        <div className={`${CARD} p-4 sm:p-6`}>
+          <p className="text-xs font-medium tracking-wide text-text-subtle">Cerrados</p>
+          <p className="text-3xl font-semibold tabular-nums text-text">{reportClosedCount}</p>
         </div>
-        <div className={`${CARD} p-4`}>
-          <p className="text-xs text-text-subtle">Cumplimiento SLA</p>
-          <p className="text-2xl font-semibold tabular-nums text-text">{reportSlaCompliancePct === null ? 'N/D' : `${reportSlaCompliancePct}%`}</p>
+        <div className={`${CARD} p-4 sm:p-6`}>
+          <p className="text-xs font-medium tracking-wide text-text-subtle">Cumplimiento SLA</p>
+          <p className="text-3xl font-semibold tabular-nums text-text">{reportSlaCompliancePct === null ? 'N/D' : `${reportSlaCompliancePct}%`}</p>
           <p className="text-xs text-text-subtle">
             {reportSlaTotalCount > 0 ? `${reportSlaCompliantCount}/${reportSlaTotalCount} resueltos en tiempo` : 'Sin resoluciones evaluables'}
           </p>
@@ -642,17 +634,17 @@ export function ReportsView({
             </p>
           )}
         </div>
-        <div className={`${CARD} p-4`}>
-          <p className="text-xs text-text-subtle">SLA vencido</p>
-          <p className={`text-2xl font-semibold tabular-nums ${reportSlaExpiredCount > 0 ? 'text-critical' : 'text-text'}`}>{reportSlaExpiredCount}</p>
+        <div className={`${CARD} p-4 sm:p-6`}>
+          <p className="text-xs font-medium tracking-wide text-text-subtle">SLA vencido</p>
+          <p className={`text-3xl font-semibold tabular-nums ${reportSlaExpiredCount > 0 ? 'text-critical' : 'text-text'}`}>{reportSlaExpiredCount}</p>
         </div>
-        <div className={`${CARD} p-4`}>
-          <p className="text-xs text-text-subtle">Traslados req.</p>
-          <p className="text-2xl font-semibold tabular-nums text-text">{reportTravelCount}</p>
+        <div className={`${CARD} p-4 sm:p-6`}>
+          <p className="text-xs font-medium tracking-wide text-text-subtle">Traslados req.</p>
+          <p className="text-3xl font-semibold tabular-nums text-text">{reportTravelCount}</p>
         </div>
       </div>
 
-      <section className={`${CARD} p-6`} aria-labelledby="first-response-title">
+      <section className={`${CARD} p-4 sm:p-6`} aria-labelledby="first-response-title">
         <div className="mb-5">
           <p className="text-xs font-medium tracking-wide text-text-subtle">Atención inicial</p>
           <h4 id="first-response-title" className="text-lg font-semibold text-text">Tiempo de primera respuesta</h4>
@@ -665,8 +657,8 @@ export function ReportsView({
             { label: 'P90', value: reportP90FirstResponseHours },
           ].map((metric) => (
             <div key={metric.label} className="rounded-(--radius-control) border border-border bg-surface-sunken p-4">
-              <p className="text-xs text-text-subtle">{metric.label}</p>
-              <p className="mt-2 text-2xl font-semibold tabular-nums text-text">{metric.value === null ? 'N/D' : `${metric.value} h`}</p>
+              <p className="text-xs font-medium tracking-wide text-text-subtle">{metric.label}</p>
+              <p className="mt-2 text-xl font-semibold tabular-nums text-text">{metric.value === null ? 'N/D' : `${metric.value} h`}</p>
               {metric.label === 'Mediana' && hasReportComparison && (
                 <p className={`mt-2 text-xs ${reportFirstResponseMedianTrend.toneClass}`}>
                   {reportFirstResponseMedianTrend.label}
@@ -677,7 +669,7 @@ export function ReportsView({
         </div>
       </section>
 
-      <section className={`${CARD} p-6`} aria-labelledby="resolution-time-title">
+      <section className={`${CARD} p-4 sm:p-6`} aria-labelledby="resolution-time-title">
         <div className="mb-5">
           <p className="text-xs font-medium tracking-wide text-text-subtle">Resolución técnica</p>
           <h4 id="resolution-time-title" className="text-lg font-semibold text-text">MTTR por ciclo resuelto</h4>
@@ -690,8 +682,8 @@ export function ReportsView({
             { label: 'P90', value: reportP90ResolutionHours },
           ].map((metric) => (
             <div key={metric.label} className="rounded-(--radius-control) border border-border bg-surface-sunken p-4">
-              <p className="text-xs text-text-subtle">{metric.label}</p>
-              <p className="mt-2 text-2xl font-semibold tabular-nums text-text">{metric.value === null ? 'N/D' : `${metric.value} h`}</p>
+              <p className="text-xs font-medium tracking-wide text-text-subtle">{metric.label}</p>
+              <p className="mt-2 text-xl font-semibold tabular-nums text-text">{metric.value === null ? 'N/D' : `${metric.value} h`}</p>
               {metric.label === 'Mediana' && hasReportComparison && (
                 <p className={`mt-2 text-xs ${reportMttrMedianTrend.toneClass}`}>
                   {reportMttrMedianTrend.label}
@@ -702,7 +694,7 @@ export function ReportsView({
         </div>
       </section>
 
-      <div className={`${CARD} p-6 space-y-5`}>
+      <div className={`${CARD} p-4 sm:p-6 space-y-5`}>
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
           <div>
             <h4 className="text-lg font-semibold text-text">
@@ -742,15 +734,13 @@ export function ReportsView({
             </div>
           ))}
           {reportLifecycleTrend.length === 0 && (
-            <div className="border border-dashed border-border rounded-(--radius-control) p-4 text-center text-xs text-text-subtle">
-              Sin datos para tendencia en este periodo.
-            </div>
+            <EmptyState icon={<BarChart3 size={20} />} title="Sin datos de tendencia" description="No hay datos para la tendencia en este período." />
           )}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <div className={`${CARD} p-6 space-y-5`}>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className={`${CARD} p-4 sm:p-6 space-y-5`}>
           <div className="flex items-center justify-between">
             <h4 className="text-lg font-semibold text-text">Tickets por estado</h4>
             <span className="text-xs text-text-subtle">Drill-down</span>
@@ -770,7 +760,7 @@ export function ReportsView({
           ))}
         </div>
 
-        <div className={`${CARD} p-6 space-y-5`}>
+        <div className={`${CARD} p-4 sm:p-6 space-y-5`}>
           <div className="flex items-center justify-between">
             <h4 className="text-lg font-semibold text-text">Tickets por sucursal</h4>
             <span className="text-xs text-text-subtle">Drill-down</span>
@@ -789,15 +779,13 @@ export function ReportsView({
             </Button>
           ))}
           {reportBranchBars.length === 0 && (
-            <div className="border border-dashed border-border rounded-(--radius-control) p-4 text-center text-xs text-text-subtle">
-              Sin datos de sucursal para este periodo.
-            </div>
+            <EmptyState icon={<Inbox size={20} />} title="Sin datos de sucursal" description="No hay datos de sucursal para este período." />
           )}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className={`${CARD} p-6 space-y-4`}>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className={`${CARD} p-4 sm:p-6 space-y-4`}>
           <h4 className="text-lg font-semibold text-text">Top áreas</h4>
           {reportAreaBars.slice(0, 8).map((item) => (
             <Button variant="plain" size="bare"
@@ -814,7 +802,7 @@ export function ReportsView({
           ))}
         </div>
 
-        <div className={`${CARD} p-6 space-y-4`}>
+        <div className={`${CARD} p-4 sm:p-6 space-y-4`}>
           <h4 className="text-lg font-semibold text-text">Carga por técnico</h4>
           {reportTechBars.slice(0, 8).map((item) => (
             <Button variant="plain" size="bare"
@@ -832,7 +820,7 @@ export function ReportsView({
           ))}
         </div>
 
-        <div className={`${CARD} p-6 space-y-4`}>
+        <div className={`${CARD} p-4 sm:p-6 space-y-4`}>
           <h4 className="text-lg font-semibold text-text">Auditoría por módulo</h4>
           {reportAuditModuleBars.map((item) => (
             <div key={`report-audit-${item.module}`} className="space-y-1">
@@ -849,8 +837,8 @@ export function ReportsView({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <div className={`${CARD} p-6 space-y-4`}>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className={`${CARD} p-4 sm:p-6 space-y-4`}>
           <div className="flex items-center justify-between">
             <h4 className="text-lg font-semibold text-text">Top causas recurrentes</h4>
             <span className="text-xs text-text-subtle">Area + falla</span>
@@ -870,13 +858,11 @@ export function ReportsView({
             </Button>
           ))}
           {reportIncidentCauseBars.length === 0 && (
-            <div className="border border-dashed border-border rounded-(--radius-control) p-4 text-center text-xs text-text-subtle">
-              Sin incidencias recurrentes para este periodo.
-            </div>
+            <EmptyState icon={<Inbox size={20} />} title="Sin incidencias recurrentes" description="No hay incidencias recurrentes en este período." />
           )}
         </div>
 
-        <div className={`${CARD} p-6 space-y-4`}>
+        <div className={`${CARD} p-4 sm:p-6 space-y-4`}>
           <h4 className="text-lg font-semibold text-text">Tipos de atención</h4>
           {reportAttentionBars.map((item) => (
             <div key={`report-attention-${item.label}`} className="w-full text-left space-y-1">
@@ -888,22 +874,20 @@ export function ReportsView({
             </div>
           ))}
           {reportAttentionBars.length === 0 && (
-            <div className="border border-dashed border-border rounded-(--radius-control) p-4 text-center text-xs text-text-subtle">
-              Sin datos de atención para este período.
-            </div>
+            <EmptyState icon={<Inbox size={20} />} title="Sin datos de atención" description="No hay datos de atención para este período." />
           )}
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className={`${CARD} p-4`}>
-          <p className="text-xs font-medium text-text-subtle">Inventario</p>
+        <div className={`${CARD} p-4 sm:p-6`}>
+          <p className="text-xs font-medium tracking-wide text-text-subtle">Inventario</p>
           <p className="text-sm font-medium text-text tabular-nums">
             Activos: {reportInventorySnapshot.totalActivos} | En falla: {reportInventorySnapshot.activosEnFalla} | Sin responsable: {reportInventorySnapshot.sinResponsable}
           </p>
         </div>
-        <div className={`${CARD} p-4`}>
-          <p className="text-xs font-medium text-text-subtle">Insumos</p>
+        <div className={`${CARD} p-4 sm:p-6`}>
+          <p className="text-xs font-medium tracking-wide text-text-subtle">Insumos</p>
           <p className="text-sm font-medium text-text tabular-nums">
             Total: {reportSupplySnapshot.total} | Agotados: {reportSupplySnapshot.agotados} | Bajo mínimo: {reportSupplySnapshot.bajoMinimo}
           </p>

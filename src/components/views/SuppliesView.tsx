@@ -1,8 +1,10 @@
 import React from 'react';
-import { PlusCircle, Search, MinusCircle, History, Trash2, Download } from 'lucide-react';
+import { PackageSearch, PlusCircle, Search, MinusCircle, History, Trash2, Download } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { EmptyState } from '../ui/EmptyState';
+import { ProgressBar } from '../ui/ProgressBar';
 import { FilterChip } from '../ui/FilterChip';
 import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
@@ -113,7 +115,10 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
     <>
       <div className="space-y-6">
         <div className="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4">
-          <h3 className="font-semibold text-text text-lg">Gestión de stock</h3>
+          <div className="min-w-0">
+            <p className="text-xs font-medium tracking-wide text-text-subtle">Control de consumibles</p>
+            <h3 className="truncate text-lg font-semibold text-text">Gestión de stock</h3>
+          </div>
           <div className="flex items-center gap-2">
             <Button variant="secondary" onClick={handleExportExcel}>
               <Download size={18} /> Exportar
@@ -122,7 +127,7 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
                 todas, para que el usuario aprenda un solo lenguaje. */}
             <Button
               variant="primary"
-              size="lg"
+              size="md"
               disabled={!canEdit}
               onClick={() => openModal('insumo')}
             >
@@ -131,22 +136,22 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4 sm:p-6">
             <p className="text-xs font-medium tracking-wide text-text-subtle">Total de insumos</p>
-            <p className="text-2xl font-semibold text-text tabular-nums">{supplySummary.totalInsumos}</p>
+            <p className="text-3xl font-semibold text-text tabular-nums">{supplySummary.totalInsumos}</p>
           </div>
-          <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4">
+          <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4 sm:p-6">
             <p className="text-xs font-medium tracking-wide text-text-subtle">Bajo mínimo</p>
-            <p className={`text-2xl font-semibold tabular-nums ${supplySummary.bajoMinimo > 0 ? 'text-warning' : 'text-text'}`}>{supplySummary.bajoMinimo}</p>
+            <p className={`text-3xl font-semibold tabular-nums ${supplySummary.bajoMinimo > 0 ? 'text-warning' : 'text-text'}`}>{supplySummary.bajoMinimo}</p>
           </div>
-          <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4">
+          <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4 sm:p-6">
             <p className="text-xs font-medium tracking-wide text-text-subtle">Agotados</p>
-            <p className={`text-2xl font-semibold tabular-nums ${supplySummary.agotados > 0 ? 'text-critical' : 'text-text'}`}>{supplySummary.agotados}</p>
+            <p className={`text-3xl font-semibold tabular-nums ${supplySummary.agotados > 0 ? 'text-critical' : 'text-text'}`}>{supplySummary.agotados}</p>
           </div>
-          <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4">
+          <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4 sm:p-6">
             <p className="text-xs font-medium tracking-wide text-text-subtle">Unidades totales</p>
-            <p className="text-2xl font-semibold text-text tabular-nums">{supplySummary.totalUnidades}</p>
+            <p className="text-3xl font-semibold text-text tabular-nums">{supplySummary.totalUnidades}</p>
           </div>
         </div>
 
@@ -251,7 +256,7 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
                   ? 'text-warning'
                   : 'text-ok';
             const barTone =
-              supplyStatus === 'AGOTADO' ? 'bg-critical' : supplyStatus === 'BAJO' ? 'bg-warning' : 'bg-ok';
+              supplyStatus === 'AGOTADO' ? 'critical' : supplyStatus === 'BAJO' ? 'warning' : 'ok';
             const badgeVariant = supplyStatus;
             const supplyMovements = supplyAuditMovementsByInsumoId[item.id] || [];
             const latestMovement = supplyMovements[0];
@@ -259,7 +264,7 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
             return (
               <div
                 key={item.id}
-                className={`bg-surface p-6 rounded-(--radius-card) border ${isLow ? 'border-critical' : 'border-border'} shadow-(--shadow-card) relative`}
+                className={`bg-surface p-4 sm:p-6 rounded-(--radius-card) border ${isLow ? 'border-critical' : 'border-border'} shadow-(--shadow-card) relative`}
               >
                 <div className="flex justify-between items-start mb-4">
                   <span className="px-3 py-1 bg-surface-sunken rounded-(--radius-control) text-xs font-medium text-text-subtle">
@@ -277,14 +282,14 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
                       Editar
                     </Button>
                     <Button
-                      variant="close"
-                      size="bare"
+                      variant="quietDanger"
+                      size="icon"
                       disabled={!canEdit}
                       onClick={(e) => eliminarInsumo(item.id, e)}
-                      className="p-2 hover:bg-critical-soft rounded-(--radius-control)"
+                      aria-label={`Eliminar insumo ${item.nombre}`}
                       title="Eliminar insumo"
                     >
-                      <Trash2 size={20} />
+                      <Trash2 size={18} />
                     </Button>
                   </div>
                 </div>
@@ -317,14 +322,12 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
                       </p>
                     </>
                   ) : (
-                    <p className="mt-1 text-xs text-text-subtle">
-                      Sin movimientos registrados
-                    </p>
+                    <EmptyState title="Sin movimientos registrados" compact />
                   )}
                   <Button variant="plain" size="bare"
                     type="button"
                     onClick={() => setSelectedSupplyHistoryItem(item)}
-                    className="mt-2 gap-1 text-xs text-brand hover:text-brand-strong"
+                    className="mt-2 gap-1 text-xs text-brand-text hover:text-brand-strong"
                   >
                     <History size={12} /> Historial ({supplyMovements.length})
                   </Button>
@@ -335,12 +338,7 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
                 </div>
 
                 <div className="mb-6">
-                  <div className="w-full h-1.5 rounded-full bg-surface-sunken overflow-hidden">
-                    <div
-                      className={`h-full rounded-full ${barTone}`}
-                      style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
-                    />
-                  </div>
+                  <ProgressBar value={progress} max={100} tone={barTone} />
                   <p className="mt-2 text-xs text-text-subtle tabular-nums">
                     Cobertura mín: {progress}% | Estado: {supplyStatus}
                   </p>
@@ -348,7 +346,7 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
 
                 <div className="flex items-center justify-center gap-3 mb-2 h-16">
                   <Button
-                    variant="quietDanger"
+                    variant="secondary"
                     size="bare"
                     disabled={!canEdit}
                     onClick={() => ajustarStock(item.id, -1)}
@@ -393,7 +391,7 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
                   </div>
 
                   <Button
-                    variant="quietSuccess"
+                    variant="secondary"
                     size="bare"
                     disabled={!canEdit}
                     onClick={() => ajustarStock(item.id, 1)}
@@ -406,7 +404,7 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
 
                 <div className="flex justify-center gap-2">
                   <Button
-                    variant="quietDanger"
+                    variant="secondary"
                     size="bare"
                     disabled={!canEdit}
                     onClick={() => ajustarStock(item.id, -5)}
@@ -416,7 +414,7 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
                     -5
                   </Button>
                   <Button
-                    variant="quietSuccess"
+                    variant="secondary"
                     size="bare"
                     disabled={!canEdit}
                     onClick={() => ajustarStock(item.id, 5)}
@@ -432,8 +430,12 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
         </div>
 
         {filteredSupplies.length === 0 && (
-          <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-6 text-center text-text-subtle text-sm">
-            No hay insumos con los filtros actuales.
+          <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4 sm:p-6">
+            <EmptyState
+              title="No hay insumos con los filtros actuales"
+              description="Ajusta o limpia los filtros para ver más resultados."
+              icon={<PackageSearch size={20} />}
+            />
           </div>
         )}
       </div>

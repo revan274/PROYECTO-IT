@@ -1,4 +1,5 @@
 import React from 'react';
+import { Inbox } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type {
   Activo,
@@ -11,7 +12,10 @@ import type {
 import { DASHBOARD_RANGES } from '../../constants/app';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { EmptyState } from '../ui/EmptyState';
 import { FilterChip } from '../ui/FilterChip';
+import { ProgressBar } from '../ui/ProgressBar';
+import type { ProgressBarTone } from '../ui/ProgressBar';
 import { getSupplyHealthStatus } from '../../utils/appHelpers';
 import {
   normalizeTicketAttentionType,
@@ -76,10 +80,6 @@ interface DashboardViewProps {
 
 const KICKER = 'text-xs font-medium tracking-wide text-text-subtle';
 const CARD = 'rounded-(--radius-card) border border-border bg-surface shadow-(--shadow-card)';
-const EMPTY_BOX = 'rounded-(--radius-control) border border-dashed border-border p-6 text-center text-xs font-medium text-text-subtle';
-
-const clampPct = (value: number, max: number): number =>
-  max > 0 ? Math.min(100, Math.max(0, Math.round((value / max) * 100))) : 0;
 
 const healthTone = (health: number): string =>
   health >= 90 ? 'text-ok' : health >= 70 ? 'text-warning' : 'text-critical';
@@ -94,11 +94,11 @@ interface PanelProps {
 
 function Panel({ kicker, title, action, className = '', children }: PanelProps) {
   return (
-    <div className={`${CARD} p-6 sm:p-8 ${className}`}>
+    <div className={`${CARD} p-4 sm:p-6 ${className}`}>
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <div className="min-w-0">
           <p className={KICKER}>{kicker}</p>
-          <h3 className="text-lg font-semibold text-text">{title}</h3>
+          <h3 className="truncate text-lg font-semibold text-text">{title}</h3>
         </div>
         {action}
       </div>
@@ -111,19 +111,17 @@ interface BarRowProps {
   label: string;
   count: number;
   max: number;
-  fillClass: string;
+  tone: ProgressBarTone;
 }
 
-function BarRow({ label, count, max, fillClass }: BarRowProps) {
+function BarRow({ label, count, max, tone }: BarRowProps) {
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between text-xs font-medium text-text-muted">
         <span>{label}</span>
         <span className="tabular-nums">{count}</span>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-surface-sunken">
-        <div className={`h-full ${fillClass}`} style={{ width: `${clampPct(count, max)}%` }} />
-      </div>
+      <ProgressBar value={count} max={max} tone={tone} />
     </div>
   );
 }
@@ -185,9 +183,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   return (
     <div className="space-y-8">
-      <div className={`${CARD} flex flex-col gap-6 p-6 sm:p-8 md:flex-row md:items-center md:justify-between`}>
+      <div className={`${CARD} flex flex-col gap-6 p-4 sm:p-6 md:flex-row md:items-center md:justify-between`}>
         <div className="min-w-0">
-          <h2 className="mb-2 text-xl font-semibold text-text">Estado del sistema</h2>
+          <h2 className="mb-2 truncate text-xl font-semibold text-text">Estado del sistema</h2>
           <p className="text-sm font-medium text-text-muted">Backlog actual | Período histórico: {dashboardWindow.label}</p>
           <p className={`mt-3 ${KICKER}`}>
             Pendientes de todos los períodos: {dashboardBacklogTickets.length} | Críticos: {dashboardBacklogCriticalTickets.length} | Sin asignar: {dashboardUnassignedCount}
@@ -211,14 +209,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 xl:grid-cols-5">
         {tiles.map((tile) => (
           <Button
             key={tile.key}
             variant="plain"
             size="bare"
             onClick={tile.onClick}
-            className={`${CARD} w-full flex-col items-stretch justify-start p-6 text-left transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand`}
+            className={`${CARD} w-full flex-col items-stretch justify-start p-4 text-left sm:p-6 transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand`}
           >
             <p className={`flex min-h-[2.5em] items-start gap-2 ${KICKER}`}>
               {tile.value !== 0 && <span aria-hidden="true" className={`mt-1 size-1.5 shrink-0 rounded-full ${tile.dot}`} />}
@@ -235,14 +233,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <p className={KICKER}>Métricas del período</p>
           <h3 id="period-metrics-title" className="text-lg font-semibold text-text">Actividad histórica · {dashboardWindow.label}</h3>
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           {[
             { label: 'Creados', value: dashboardCreatedCount, trend: dashboardCreatedTrend },
             { label: 'Resueltos', value: dashboardResolvedCount, trend: dashboardResolvedTrend },
             { label: 'Cerrados', value: dashboardClosedCount, trend: dashboardClosedTrend },
             { label: 'Cumplimiento SLA', value: dashboardSlaCompliancePct === null ? 'N/D' : `${dashboardSlaCompliancePct}%`, trend: dashboardSlaComplianceTrend },
           ].map((metric) => (
-            <div key={metric.label} className={`${CARD} p-5`}>
+            <div key={metric.label} className={`${CARD} p-4 sm:p-6`}>
               <p className={KICKER}>{metric.label}</p>
               <p className="mt-2 text-3xl font-semibold tabular-nums text-text">{metric.value}</p>
               <p className={`mt-2 text-xs font-medium ${metric.trend.toneClass}`}>{metric.trend.label}</p>
@@ -251,9 +249,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-8 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <Panel
-          className="xl:col-span-2"
+          className="lg:col-span-2"
           kicker={`Actividad reciente | ${dashboardWindow.label}`}
           title="Últimos tickets del período"
           action={
@@ -297,7 +295,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </Button>
             ))}
             {dashboardRecentTickets.length === 0 && (
-              <div className={EMPTY_BOX}>Sin tickets en el periodo seleccionado.</div>
+              <EmptyState icon={<Inbox size={20} />} title="Sin tickets" description="No hay tickets en el período seleccionado." />
             )}
           </div>
         </Panel>
@@ -307,7 +305,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="space-y-3">
               {dashboardTopOwners.map(([owner, count]) => (
                 <div key={`owner-${owner}`} className="rounded-(--radius-control) border border-border bg-surface-sunken px-4 py-3">
-                  <BarRow label={owner} count={count} max={dashboardOwnerMax} fillClass="bg-brand" />
+                  <BarRow label={owner} count={count} max={dashboardOwnerMax} tone="brand" />
                 </div>
               ))}
               {dashboardTopOwners.length === 0 && (
@@ -356,22 +354,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-8 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <Panel kicker="Distribución de tickets" title={`Estado y sucursal (${dashboardWindow.label})`}>
           <div className="space-y-6">
             <div className="space-y-3">
               <p className={KICKER}>Por estado</p>
               {dashboardStateBars.map((item) => (
-                <BarRow key={`state-${item.label}`} label={item.label} count={item.count} max={dashboardStateMax} fillClass="bg-border-strong" />
+                <BarRow key={`state-${item.label}`} label={item.label} count={item.count} max={dashboardStateMax} tone="neutral" />
               ))}
             </div>
             <div className="space-y-3">
               <p className={KICKER}>Por sucursal</p>
               {dashboardBranchBars.map((item) => (
-                <BarRow key={`branch-${item.label}`} label={item.label} count={item.count} max={dashboardBranchMax} fillClass="bg-border-strong" />
+                <BarRow key={`branch-${item.label}`} label={item.label} count={item.count} max={dashboardBranchMax} tone="neutral" />
               ))}
               {dashboardBranchBars.length === 0 && (
-                <div className={EMPTY_BOX}>Sin tickets en el periodo.</div>
+                <EmptyState icon={<Inbox size={20} />} title="Sin tickets" description="No hay tickets en el período." />
               )}
             </div>
           </div>
@@ -384,9 +382,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <p className="text-xs font-medium text-text-muted">SLA cumplido</p>
                 <p className="text-xl font-semibold tabular-nums text-ok">{slaPct === null ? 'N/D' : `${slaPct}%`}</p>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-border">
-                <div className="h-full bg-ok" style={{ width: `${Math.round(slaPct ?? 0)}%` }} />
-              </div>
+              <ProgressBar value={slaPct ?? 0} tone="ok" />
               <div className="flex items-center justify-between text-xs font-medium text-text-subtle">
                 <span>Cumplidos: {dashboardSlaCompliantCount}</span>
                 <span>Incumplidos: {dashboardSlaTotalCount - dashboardSlaCompliantCount}</span>
@@ -396,7 +392,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="space-y-3">
               <p className={KICKER}>Aging tickets abiertos</p>
               {dashboardAgingBars.map((item) => (
-                <BarRow key={`aging-${item.label}`} label={item.label} count={item.count} max={dashboardAgingMax} fillClass="bg-critical" />
+                <BarRow key={`aging-${item.label}`} label={item.label} count={item.count} max={dashboardAgingMax} tone="critical" />
               ))}
             </div>
           </div>
