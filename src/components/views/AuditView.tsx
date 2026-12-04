@@ -229,7 +229,7 @@ export const AuditView: React.FC<AuditViewProps> = ({
               </thead>
               <tbody className="divide-y divide-border">
                 {section.rows.map((log) => (
-                  <tr key={`${section.module}-${log.id}`} className="hover:bg-surface-sunken">
+                  <tr key={`${section.module}-${log.id}`} className="hover:bg-surface-hover">
                     <td className="px-6 py-3 text-xs text-text-muted tabular-nums">{log.fecha}</td>
                     <td className="px-6 py-3 text-xs font-medium text-text-muted">{log.usuario}</td>
                     <td className="px-6 py-3"><Badge variant={log.accion}>{log.accion}</Badge></td>

@@ -258,7 +258,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <Button
               size="bare"
               onClick={() => setView('tickets')}
-              className="rounded-(--radius-control) border border-border px-5 py-2 text-xs font-medium text-text-muted hover:bg-surface-sunken"
+              className="rounded-(--radius-control) border border-border px-5 py-2 text-xs font-medium text-text-muted hover:bg-surface-hover"
             >
               Ver todo
             </Button>
@@ -274,7 +274,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   setView('tickets');
                   setSearchTerm(ticket.activoTag);
                 }}
-                className="w-full flex-col items-stretch justify-start rounded-(--radius-control) border border-border p-4 text-left transition-colors hover:border-border-strong hover:bg-surface-sunken"
+                className="w-full flex-col items-stretch justify-start rounded-(--radius-control) border border-border p-4 text-left transition-colors hover:border-border-strong hover:bg-surface-hover"
               >
                 <div className="mb-2 flex flex-wrap items-center gap-2">
                   <Badge variant={ticket.prioridad}>{ticket.prioridad}</Badge>
@@ -343,7 +343,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     setView('inventory');
                     applyInventoryFocus(risk.focus);
                   }}
-                  className="w-full rounded-(--radius-control) border border-border px-4 py-3 text-left hover:bg-surface-sunken"
+                  className="w-full rounded-(--radius-control) border border-border px-4 py-3 text-left hover:bg-surface-hover"
                 >
                   <p className={KICKER}>{risk.label}</p>
                   <p className={`text-xl font-semibold tabular-nums ${risk.tone}`}>{risk.value}</p>

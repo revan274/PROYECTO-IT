@@ -304,7 +304,7 @@ export const UsersView: React.FC<UsersViewProps> = ({
                   </thead>
                   <tbody className="divide-y divide-border">
                     {sortedUsers.map((user) => (
-                      <tr key={`user-${user.id}`} className="hover:bg-surface-sunken">
+                      <tr key={`user-${user.id}`} className="hover:bg-surface-hover">
                         <td className="px-4 py-3 text-sm font-medium text-text">{user.nombre}</td>
                         <td className="px-4 py-3 text-sm text-text-muted">{user.username}</td>
                         {/* Quien no tiene correo no recibe ningun aviso: conviene que se

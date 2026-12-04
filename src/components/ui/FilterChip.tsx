@@ -8,7 +8,7 @@ const BASE = 'px-3 py-2 rounded-control text-xs font-medium border transition-co
 const TONES: Record<FilterChipTone, { active: string; inactive: string }> = {
   neutral: {
     active: 'bg-brand-soft text-brand-text border-brand',
-    inactive: 'bg-surface text-text-muted border-border hover:bg-surface-sunken',
+    inactive: 'bg-surface text-text-muted border-border hover:bg-surface-hover',
   },
   critical: {
     active: 'bg-critical text-on-state border-critical',

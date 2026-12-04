@@ -17,7 +17,7 @@ const BASE = 'inline-flex items-center justify-center font-medium transition-col
 /** Piel: color, borde, hover y opacidad de deshabilitado. */
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-brand text-on-brand hover:bg-brand-strong disabled:opacity-50',
-  secondary: 'border border-border bg-surface text-text-muted hover:bg-surface-sunken disabled:opacity-50',
+  secondary: 'border border-border bg-surface text-text-muted hover:bg-surface-hover disabled:opacity-50',
   dark: 'bg-text text-surface hover:opacity-90 disabled:opacity-50',
   danger: 'bg-critical text-on-state hover:brightness-90 disabled:opacity-50',
   success: 'bg-ok text-on-state hover:brightness-90 disabled:opacity-50',

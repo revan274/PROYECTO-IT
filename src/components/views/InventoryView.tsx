@@ -470,7 +470,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             </thead>
             <tbody className="divide-y divide-border">
               {sortedFilteredActivos.map((asset) => (
-                <tr key={asset.id} onClick={() => setSelectedAsset(asset)} className="hover:bg-surface-sunken transition-colors cursor-pointer group">
+                <tr key={asset.id} onClick={() => setSelectedAsset(asset)} className="hover:bg-surface-hover transition-colors cursor-pointer group">
                   <td className="px-6 py-4">
                     <p className="font-semibold text-text text-sm">{asset.tag}</p>
                     <p className="text-xs text-text-subtle">{asset.serial}</p>

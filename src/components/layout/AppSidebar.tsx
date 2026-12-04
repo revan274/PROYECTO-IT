@@ -35,7 +35,7 @@ export function AppSidebar<TView extends string>({
         type="button"
         aria-label="Cerrar menu"
         onClick={onCloseSidebar}
-        className={`fixed inset-0 z-30 bg-text/40 backdrop-blur-sm transition-opacity lg:hidden ${
+        className={`fixed inset-0 z-30 bg-scrim/70 backdrop-blur-sm transition-opacity lg:hidden ${
           sidebarOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       />
@@ -54,7 +54,7 @@ export function AppSidebar<TView extends string>({
                 `relative w-full min-w-0 flex items-center gap-4 px-4 py-3 sm:px-5 rounded-(--radius-control) text-sm font-medium transition-colors ${
                   isActive
                     ? 'bg-brand-soft text-brand-text before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-brand'
-                    : 'text-text-muted hover:bg-surface-sunken'
+                    : 'text-text-muted hover:bg-surface-hover'
                 }`
               }
             >
