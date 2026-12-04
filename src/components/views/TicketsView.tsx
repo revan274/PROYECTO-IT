@@ -644,7 +644,7 @@ export function TicketsView({
                       className="peer sr-only"
                     />
                     <span className="absolute inset-0 rounded-full bg-border-strong transition-colors peer-checked:bg-ok peer-disabled:opacity-50" />
-                    <span className="absolute left-1 top-1 h-4 w-4 rounded-full bg-white toggle-thumb shadow-sm transition-transform peer-checked:translate-x-5" />
+                    <span className="absolute left-1 top-1 h-4 w-4 rounded-full toggle-thumb shadow-sm transition-transform peer-checked:translate-x-5" />
                   </span>
                 </label>
                 <Select
@@ -693,7 +693,7 @@ export function TicketsView({
               aria-expanded={isExpanded}
               aria-controls={detailsId}
               onClick={() => toggleTicketDetails(ticket.id)}
-              className="flex w-full items-center justify-between gap-3 rounded-(--radius-control) border border-border bg-surface-sunken px-4 py-3 text-xs font-medium tracking-wide text-text-muted hover:bg-surface-sunken"
+              className="flex w-full items-center justify-between gap-3 rounded-(--radius-control) border border-border bg-surface-sunken px-4 py-3 text-xs font-medium tracking-wide text-text-muted hover:bg-surface-hover"
             >
               <span>
                 Adjuntos ({attachmentCount}) | Eventos ({historyCount})
@@ -776,7 +776,7 @@ export function TicketsView({
                   <p className="text-xs font-medium tracking-wide text-text-subtle">
                     Adjuntos ({attachments.length})
                   </p>
-                  <label className={`rounded-(--radius-control) border px-3 py-2 text-xs font-semibold focus-within:ring-2 focus-within:ring-brand focus-within:ring-offset-2 ${canCreateTickets ? 'cursor-pointer border-border bg-surface text-text-muted hover:bg-surface-sunken' : 'cursor-not-allowed border-border bg-surface-sunken text-text-subtle'}`}>
+                  <label className={`rounded-(--radius-control) border px-3 py-2 text-xs font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus ${canCreateTickets ? 'cursor-pointer border-border bg-surface text-text-muted hover:bg-surface-hover' : 'cursor-not-allowed border-border bg-surface-sunken text-text-subtle'}`}>
                     {ticketAttachmentLoadingId === ticket.id ? 'Subiendo...' : 'Adjuntar archivo'}
                     <Input variant="plain"
                       type="file"

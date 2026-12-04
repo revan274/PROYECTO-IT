@@ -25,7 +25,7 @@ interface AppHeaderProps {
   onTogglePushNotifications: () => void;
 }
 
-const ICON_BUTTON = 'rounded-(--radius-control) text-text-muted transition-colors hover:bg-surface-sunken hover:text-text';
+const ICON_BUTTON = 'rounded-(--radius-control) text-text-muted transition-colors hover:bg-surface-hover hover:text-text';
 
 interface SearchBoxProps {
   value: string;

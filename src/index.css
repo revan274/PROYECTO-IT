@@ -19,12 +19,20 @@
   --color-surface: #ffffff;
   --color-surface-raised: #ffffff;
   --color-surface-sunken: #f8fafc;
+  /* Hover de elementos interactivos: en oscuro aclara, no oscurece */
+  --color-surface-hover: #f1f5f9;
   --color-border: #e2e8f0;
-  --color-border-strong: #cbd5e1;
+  /* Borde de control (switch, checkbox, scrollbar): >=3:1 por WCAG 1.4.11 */
+  --color-border-strong: #848f9f;
   --color-text: #0f172a;
   --color-text-muted: #475569;
   --color-text-subtle: #64748b;
-  --color-toggle-thumb: #e2e8f0;
+  --color-toggle-thumb: #ffffff;
+
+  /* Velo de modal: siempre oscurece, no se invierte entre temas */
+  --color-scrim: #020617;
+  /* Indicador de foco: >=3:1 contra la superficie en ambos temas */
+  --color-focus: #c2410c;
 
   /* Estado */
   --color-critical: #b91c1c;
@@ -56,27 +64,35 @@
 
 html.dark {
   color-scheme: dark;
-  --color-surface: #0f172a;
-  --color-surface-raised: #1e293b;
-  --color-surface-sunken: #0b1220;
-  --color-border: #1e293b;
-  --color-border-strong: #334155;
+  /* Escala de superficies con saltos perceptibles:
+     lienzo -> tarjeta 1.13:1, tarjeta -> elevado 1.17:1, tarjeta -> hover 1.33:1 */
+  --color-surface-sunken: #0a0f1c;
+  --color-surface: #141c2e;
+  --color-surface-raised: #1e2940;
+  --color-surface-hover: #27324a;
+  --color-border: #2b3750;
+  --color-border-strong: #64748b;
   --color-text: #e2e8f0;
   --color-text-muted: #cbd5e1;
   --color-text-subtle: #94a3b8;
-  --color-toggle-thumb: #cbd5e1;
+  /* Thumb oscuro: 10.9:1 sobre el track encendido (--color-ok) */
+  --color-toggle-thumb: #0a0f1c;
+  --color-focus: #fb923c;
   /* Los colores de estado son claros en oscuro: el texto encima va oscuro */
   --color-on-state: #0f172a;
   --color-brand-text: #F58220;
-  --color-brand-soft: #2a1a0c;
+  --color-brand-soft: #3a230f;
   --color-critical: #f87171;
-  --color-critical-soft: #2a1416;
+  --color-critical-soft: #3a1a1d;
   --color-warning: #fbbf24;
-  --color-warning-soft: #2a2010;
+  --color-warning-soft: #3a2c12;
   --color-ok: #4ade80;
-  --color-ok-soft: #10261a;
+  --color-ok-soft: #15331f;
   --color-info: #60a5fa;
-  --color-info-soft: #111e36;
+  --color-info-soft: #172743;
+  /* En oscuro una sombra negra no se ve: la elevacion se comunica con un halo claro */
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.04);
+  --shadow-raised: 0 12px 32px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.07);
 }
 
 html,
@@ -112,11 +128,16 @@ body {
   background-color: var(--color-text-subtle);
 }
 
-/* Foco unico: anillo de 2px con brand al 35%, sin transform */
+html {
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+/* Foco unico: outline real (sobrevive a forced-colors) con separacion del borde */
 :where(input, select, textarea, button, [tabindex]):focus-visible,
 :where(input, select, textarea):focus {
-  outline: none;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand) 35%, transparent);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 input::placeholder,
@@ -146,4 +167,16 @@ textarea::placeholder {
 /* Toggle switch thumb */
 .toggle-thumb {
   background-color: var(--color-toggle-thumb);
+}
+
+/* Respeta la preferencia de movimiento reducido del sistema */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

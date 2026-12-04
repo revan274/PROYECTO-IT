@@ -1995,7 +1995,7 @@ export default function App() {
 
 
   return (
-    <div className="min-h-screen bg-slate-50 flex font-sans text-slate-700 overflow-x-hidden">
+    <div className="min-h-screen flex font-sans overflow-x-hidden bg-surface-sunken text-text">
       <AppSidebar
         navItems={visibleNavItems}
         sidebarOpen={sidebarOpen}
@@ -2023,7 +2023,7 @@ export default function App() {
 
         <div className="flex-1 overflow-auto p-4 sm:p-6 lg:p-10">
           {isSyncing && (
-            <div className="max-w-7xl mx-auto mb-4 px-3 py-2 sm:px-4 sm:py-3 rounded-2xl bg-lime-50 border border-lime-200 text-lime-700 text-[10px] sm:text-[11px] font-black uppercase tracking-wider">
+            <div className="max-w-7xl mx-auto mb-4 px-3 py-2 sm:px-4 sm:py-3 rounded-(--radius-card) bg-brand-soft border border-border text-brand-text text-[10px] sm:text-[11px] font-black uppercase tracking-wider">
               Sincronizando datos con backend...
             </div>
           )}

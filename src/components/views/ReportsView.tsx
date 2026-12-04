@@ -454,7 +454,7 @@ export function ReportsView({
                   <div key={preset.id} className="flex items-center rounded-(--radius-control) border border-border overflow-hidden bg-surface">
                     <Button variant="plain" size="bare"
                       onClick={() => applyReportFilterPreset(preset)}
-                      className="px-3 py-2 text-xs font-medium text-text hover:bg-surface-sunken"
+                      className="px-3 py-2 text-xs font-medium text-text hover:bg-surface-hover"
                     >
                       {preset.name}
                     </Button>

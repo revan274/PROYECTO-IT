@@ -1,9 +1,25 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Aplica el tema antes del primer pintado para evitar el destello claro.
+      // La clave debe coincidir con THEME_STORAGE_KEY (src/constants/app.ts).
+      (function () {
+        try {
+          var stored = localStorage.getItem('mesa_it_theme');
+          var isDark = stored === 'dark'
+            || (stored !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', isDark);
+          document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        } catch (error) {
+          /* localStorage puede estar bloqueado: se queda en claro. */
+        }
+      })();
+    </script>
     <!-- Premium Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
