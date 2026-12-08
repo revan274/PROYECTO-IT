@@ -141,7 +141,7 @@ const LazyQRCodeCanvas = lazy(async () => {
 
 function renderLazyView(loadingLabel: string, content: React.ReactNode) {
   return (
-    <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-black uppercase text-xs">{loadingLabel}</div>}>
+    <React.Suspense fallback={<div className="p-8 text-center text-xs font-medium tracking-wide text-text-subtle">{loadingLabel}</div>}>
       {content}
     </React.Suspense>
   );
@@ -2023,7 +2023,7 @@ export default function App() {
 
         <div className="flex-1 overflow-auto p-4 sm:p-6 lg:p-10">
           {isSyncing && (
-            <div className="max-w-7xl mx-auto mb-4 px-3 py-2 sm:px-4 sm:py-3 rounded-(--radius-card) bg-brand-soft border border-border text-brand-text text-[10px] sm:text-[11px] font-black uppercase tracking-wider">
+            <div className="max-w-7xl mx-auto mb-4 px-3 py-2 sm:px-4 sm:py-3 rounded-(--radius-card) bg-brand-soft border border-border text-brand-text text-xs font-medium tracking-wide">
               Sincronizando datos con backend...
             </div>
           )}

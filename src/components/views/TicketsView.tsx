@@ -103,7 +103,7 @@ interface TicketsViewProps {
   formatBytes: (value?: number) => string;
   normalizeTicketAttentionType: (value: unknown) => TicketAttentionType | null;
   formatTicketAttentionType: (value: unknown) => string;
-  getSlaStatus: (ticket: TicketRow) => { label: string; className: string };
+  getSlaStatus: (ticket: TicketRow) => { label: string };
   canDeleteTicket: (ticket: TicketRow) => boolean;
   onOpenTicketModal: () => void;
   onApplyTicketFocus: (focus: TicketFocusAction) => void;

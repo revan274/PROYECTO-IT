@@ -3,7 +3,6 @@ import type { ButtonHTMLAttributes } from 'react';
 export type ButtonVariant =
   | 'primary'
   | 'secondary'
-  | 'dark'
   | 'danger'
   | 'success'
   | 'quietDanger'
@@ -18,7 +17,6 @@ const BASE = 'inline-flex items-center justify-center font-medium transition-col
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-brand text-on-brand hover:bg-brand-strong disabled:opacity-50',
   secondary: 'border border-border bg-surface text-text-muted hover:bg-surface-hover disabled:opacity-50',
-  dark: 'bg-text text-surface hover:opacity-90 disabled:opacity-50',
   danger: 'bg-critical text-on-state hover:brightness-90 disabled:opacity-50',
   success: 'bg-ok text-on-state hover:brightness-90 disabled:opacity-50',
   // Acción destructiva o positiva secundaria: peso de `secondary`, color de estado.

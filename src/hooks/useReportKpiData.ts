@@ -24,7 +24,7 @@ interface ReportKpiDataOptions {
 
 const DEFAULT_TREND = {
   label: 'Comparativo no disponible',
-  toneClass: 'text-slate-400',
+  toneClass: 'text-text-subtle',
 };
 
 export function deriveReportKpiData({

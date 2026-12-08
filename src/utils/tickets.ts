@@ -308,24 +308,24 @@ export function isTicketSlaExpired(ticket: TicketItem, nowMs = Date.now()): bool
   return !!ticket.slaVencido || (typeof remaining === 'number' && remaining <= 0);
 }
 
-export function getSlaStatus(ticket: TicketItem, nowMs = Date.now()): { label: string; className: string } {
+export function getSlaStatus(ticket: TicketItem, nowMs = Date.now()): { label: string } {
   if (isTicketClosed(ticket)) {
-    return { label: ticket.estado === 'Cancelado' ? 'CANCELADO ? SIN SLA' : 'SLA CERRADO', className: 'bg-slate-100 text-slate-500 border-slate-200' };
+    return { label: ticket.estado === 'Cancelado' ? 'CANCELADO · SIN SLA' : 'SLA CERRADO' };
   }
 
   const remaining = getTicketSlaRemainingMinutes(ticket, nowMs);
   if (isTicketSlaExpired(ticket, nowMs) || (typeof remaining === 'number' && remaining <= 0)) {
-    return { label: 'SLA VENCIDO', className: 'bg-red-50 text-red-600 border-red-200' };
+    return { label: 'SLA VENCIDO' };
   }
   if (typeof remaining === 'number' && remaining <= 60) {
-    return { label: `SLA ${remaining} MIN`, className: 'bg-amber-50 text-amber-600 border-amber-200' };
+    return { label: `SLA ${remaining} MIN` };
   }
   if (typeof remaining === 'number') {
     const hours = Math.ceil(remaining / 60);
-    return { label: `SLA ${hours} H`, className: 'bg-green-50 text-green-600 border-green-200' };
+    return { label: `SLA ${hours} H` };
   }
 
-  return { label: 'SLA N/D', className: 'bg-slate-100 text-slate-500 border-slate-200' };
+  return { label: 'SLA N/D' };
 }
 
 export function normalizeTicketAttentionType(value: unknown): TicketAttentionType | null {

@@ -18,7 +18,7 @@ function DialogHarness({ onClose = () => undefined }: { onClose?: () => void }) 
         open={open}
         onClose={close}
         aria-labelledby="test-dialog-title"
-        className="bg-white"
+        className="bg-surface"
       >
         <h2 id="test-dialog-title">Diálogo accesible</h2>
         <Button data-autofocus>Primera acción</Button>

@@ -107,7 +107,7 @@ export function deriveDashboardMetrics({
   const dashboardSlaSummary = summarizeHistoricalSla(dashboardResolvedCurrent);
   const previousSlaSummary = summarizeHistoricalSla(dashboardResolvedPrevious);
   const dashboardSlaComplianceTrend = dashboardSlaSummary.percentage === null || previousSlaSummary.percentage === null
-    ? { label: 'Comparativo N/D', toneClass: 'text-slate-400' }
+    ? { label: 'Comparativo N/D', toneClass: 'text-text-subtle' }
     : formatDashboardTrend(dashboardSlaSummary.percentage, previousSlaSummary.percentage, true);
 
   return {

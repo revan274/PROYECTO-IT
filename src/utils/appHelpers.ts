@@ -443,7 +443,7 @@ export function formatDashboardTrend(current: number, previous: number, positive
   if (diff === 0) {
     return {
       label: `Sin cambio vs periodo anterior (${previous})`,
-      toneClass: 'text-slate-400',
+      toneClass: 'text-text-subtle',
     };
   }
 
@@ -454,7 +454,7 @@ export function formatDashboardTrend(current: number, previous: number, positive
   const isPositiveResult = positiveIsGood ? diff > 0 : diff < 0;
   return {
     label: `${sign}${Math.abs(diff)} (${pct}%) vs periodo anterior (${previous})`,
-    toneClass: isPositiveResult ? 'text-green-500' : 'text-red-500',
+    toneClass: isPositiveResult ? 'text-ok' : 'text-critical',
   };
 }
 
@@ -481,7 +481,7 @@ export function formatMetricTrend(
   if (current === null || previous === null) {
     return {
       label: unavailableLabel,
-      toneClass: 'text-slate-400',
+      toneClass: 'text-text-subtle',
     };
   }
 
@@ -493,7 +493,7 @@ export function formatMetricTrend(
   if (diff === 0) {
     return {
       label: `Sin cambio vs periodo anterior (${formatValue(normalizedPrevious)}${unitSuffix})`,
-      toneClass: 'text-slate-400',
+      toneClass: 'text-text-subtle',
     };
   }
 
@@ -504,7 +504,7 @@ export function formatMetricTrend(
   if (usePoints) {
     return {
       label: `${sign}${formatValue(absDiff)} pts vs periodo anterior (${formatValue(normalizedPrevious)}${unitSuffix})`,
-      toneClass: isPositiveResult ? 'text-green-500' : 'text-red-500',
+      toneClass: isPositiveResult ? 'text-ok' : 'text-critical',
     };
   }
 
@@ -513,7 +513,7 @@ export function formatMetricTrend(
     : 100;
   return {
     label: `${sign}${formatValue(absDiff)}${unitSuffix} (${pct}%) vs periodo anterior (${formatValue(normalizedPrevious)}${unitSuffix})`,
-    toneClass: isPositiveResult ? 'text-green-500' : 'text-red-500',
+    toneClass: isPositiveResult ? 'text-ok' : 'text-critical',
   };
 }
 

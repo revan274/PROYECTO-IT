@@ -98,20 +98,20 @@ describe('deriveReportKpiData', () => {
     const result = deriveReportKpiData(BASE_OPTIONS);
 
     expect(result.reportTicketsTrend).toMatchObject({
-      toneClass: 'text-red-500',
+      toneClass: 'text-critical',
     });
     expect(result.reportOpenTrend).toMatchObject({
-      toneClass: 'text-slate-400',
+      toneClass: 'text-text-subtle',
     });
     expect(result.reportSlaComplianceTrend).toMatchObject({
-      toneClass: 'text-red-500',
+      toneClass: 'text-critical',
     });
     expect(result.reportSlaComplianceTrend.label).toContain('-50 pts');
     expect(result.reportMttrMedianTrend).toMatchObject({
-      toneClass: 'text-green-500',
+      toneClass: 'text-ok',
     });
     expect(result.reportP90ResolutionTrend).toMatchObject({
-      toneClass: 'text-green-500',
+      toneClass: 'text-ok',
     });
   });
 
@@ -131,7 +131,7 @@ describe('deriveReportKpiData', () => {
     ].forEach((trend) => {
       expect(trend).toEqual({
         label: 'Comparativo no disponible',
-        toneClass: 'text-slate-400',
+        toneClass: 'text-text-subtle',
       });
     });
   });
@@ -182,7 +182,7 @@ describe('deriveReportKpiData', () => {
     expect(result.reportMedianFirstResponseHours).toBe(3);
     expect(result.reportP90FirstResponseHours).toBe(8.6);
     expect(result.reportPreviousMedianFirstResponseHours).toBe(6);
-    expect(result.reportFirstResponseMedianTrend.toneClass).toBe('text-green-500');
+    expect(result.reportFirstResponseMedianTrend.toneClass).toBe('text-ok');
   });
 
   test('calcula MTTR por cada ciclo resuelto y nunca usa el cierre como sustituto', () => {

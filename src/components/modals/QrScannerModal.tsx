@@ -65,6 +65,9 @@ export function QrScannerModal({
         <div className="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="rounded-(--radius-card) border border-border bg-surface-sunken p-5 space-y-4">
             <p className="text-xs font-semibold text-text-subtle">Cámara</p>
+            {/* Visor de camara: oscuro en ambos temas a proposito, para que mande el
+                video y no la superficie. No es un color de tema, de ahi la clase cruda. */}
+            {/* eslint-disable-next-line no-restricted-syntax */}
             <div className="aspect-[4/3] bg-slate-900 rounded-(--radius-card) overflow-hidden border border-border">
               <video
                 ref={videoRef}
