@@ -37,6 +37,9 @@ function crearCliente({ data, version = 1 }) {
       if (sentencia.includes('FOR UPDATE')) {
         return { rows: [{ data: clonar(estado.data), version: estado.version }] };
       }
+      if (sentencia.startsWith('INSERT INTO mesa_it_state_history') || sentencia.startsWith('DELETE FROM mesa_it_state_history')) {
+        return { rows: [] };
+      }
       if (sentencia.startsWith('UPDATE mesa_it_state')) {
         escrituras.push({ data: JSON.parse(params[0]), version: Number(params[1]) });
         estado.data = JSON.parse(params[0]);

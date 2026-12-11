@@ -1694,6 +1694,22 @@ test('diagnostico: solo un admin puede consultar el estado del almacenamiento', 
   }
 });
 
+test('diagnostico de historial: exige permiso y desactiva la caché en modo archivo', async () => {
+  const url = '/api/diagnostics/state-history';
+  const anonymous = await requestJson(url);
+  assert.equal(anonymous.response.status, 401);
+  assert.equal(anonymous.response.headers.get('cache-control'), 'private, no-store');
+
+  const technician = await login(TECH_USER.username, TECH_PASSWORD);
+  assert.equal((await requestJson(url, { token: technician.token })).response.status, 403);
+
+  const admin = await login(ADMIN_USER.username, ADMIN_PASSWORD);
+  const { response, data } = await requestJson(url, { token: admin.token });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'private, no-store');
+  assert.deepEqual(data, { enabled: false, backend: 'file' });
+});
+
 test('diagnostico: reporta el destino de los adjuntos y el marcador de persistencia', { concurrency: false }, async () => {
   const session = await login(ADMIN_USER.username, ADMIN_PASSWORD);
   const { response, data } = await requestJson('/api/diagnostics/storage', { token: session.token });
