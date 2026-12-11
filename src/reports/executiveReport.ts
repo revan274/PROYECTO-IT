@@ -1,7 +1,7 @@
 import { LOGO_GIGANTES_DATA_URI } from '../assets/logoGigantes';
 import type { TicketItem } from '../types/app';
 import { getTicketAreaLabel } from '../utils/appHelpers';
-import { escapeHtml, formatDateTime } from '../utils/format';
+import { escapeHtml, formatDateTime, safeNumber } from '../utils/format';
 import { formatTicketAttentionType } from '../utils/tickets';
 import { formatTicketSlaResult } from '../utils/sla';
 import { buildReportFilterLabels } from './reportFilterLabels';
@@ -148,7 +148,7 @@ export function buildExecutiveReportHtml(data: ExecutiveReportData): string {
     const sla = formatTicketSlaResult(ticket, nowMs);
     return `
         <tr>
-          <td>${ticket.id}</td>
+          <td>${safeNumber(ticket.id)}</td>
           <td>${escapeHtml(formatDateTime(ticket.fechaCreacion || ticket.fecha))}</td>
           <td>${escapeHtml(branch)}</td>
           <td>${escapeHtml(area)}</td>
@@ -164,39 +164,39 @@ export function buildExecutiveReportHtml(data: ExecutiveReportData): string {
   const stateRows = reportStateBars.map((item) => `
       <tr>
         <td>${escapeHtml(item.label)}</td>
-        <td>${item.count}</td>
+        <td>${safeNumber(item.count)}</td>
       </tr>
     `).join('');
   const branchRows = reportBranchBars.slice(0, 10).map((item) => `
       <tr>
         <td>${escapeHtml(item.label)}</td>
-        <td>${item.count}</td>
+        <td>${safeNumber(item.count)}</td>
       </tr>
     `).join('');
   const areaRows = reportAreaBars.slice(0, 10).map((item) => `
       <tr>
         <td>${escapeHtml(item.label)}</td>
-        <td>${item.count}</td>
+        <td>${safeNumber(item.count)}</td>
       </tr>
     `).join('');
   const causeRows = reportIncidentCauseBars.map((item) => `
       <tr>
         <td>${escapeHtml(item.area)}</td>
         <td>${escapeHtml(item.cause)}</td>
-        <td>${item.count}</td>
+        <td>${safeNumber(item.count)}</td>
       </tr>
     `).join('');
   const trendRows = reportLifecycleTrend.map((item) => `
       <tr>
         <td>${escapeHtml(item.label)}</td>
-        <td>${item.created}</td>
-        <td>${item.closed}</td>
+        <td>${safeNumber(item.created)}</td>
+        <td>${safeNumber(item.closed)}</td>
       </tr>
     `);
   const auditRows = reportAuditModuleBars.map((item) => `
       <tr>
         <td>${escapeHtml(item.label)}</td>
-        <td>${item.count}</td>
+        <td>${safeNumber(item.count)}</td>
       </tr>
     `).join('');
   const header = (title: string, section: string) => `

@@ -14,7 +14,9 @@
 import { isWithinBusinessHours } from '../../shared/business-calendar.js';
 import { CLOSED_STATES } from '../utils/helpers.js';
 import { getSlaCalendar } from './sla-calendar.js';
-import { avisar, MOTIVOS, destinatariosDeDifusion } from './ticket-notifications.js';
+import {
+  avisar, MOTIVOS, destinatariosDeDifusion, esUsuarioDeAtencion,
+} from './ticket-notifications.js';
 import { entregarNotificacion } from './notification-ledger.js';
 
 export const TIPO_AVISO_SLA = 'sla-por-vencer';
@@ -74,9 +76,17 @@ export async function revisarSlaUnaVez({
 
     for (const ticket of candidatos) {
       const assigneeId = Math.trunc(Number(ticket?.asignadoAId));
+      // `esUsuarioDeAtencion` es obligatorio, no una comodidad. Sin él, la rama de respaldo
+      // —que compara el NOMBRE cuando el ticket no trae `asignadoAId`, como los expedientes
+      // legados— entregaba el aviso al primer usuario con ese nombre y con correo, sin mirar
+      // rol ni si estaba activo. Un `solicitante` homónimo recibía descripción, activo,
+      // sucursal, solicitante y fecha límite de un ticket que `filterTicketsForUser` nunca
+      // le mostraría. Exigirlo también en la rama por id evita avisar a alguien que desde
+      // entonces quedó inactivo o dejó de poder atender tickets.
       const responsable = (Array.isArray(db?.users) ? db.users : [])
         .find((user) => user
           && user.email
+          && esUsuarioDeAtencion(user)
           && (Number.isSafeInteger(assigneeId) && assigneeId > 0
             ? Number(user.id) === assigneeId
             : user.nombre === ticket.asignadoA));

@@ -14,7 +14,12 @@ export async function mutatePostgresStateWithLock(client, normalizeDb, mutator) 
     const currentVersion = Math.max(1, Math.trunc(Number(selected.rows[0].version) || 1));
     const db = normalizeDb(rawDb);
     db.meta.revision = currentVersion;
-    const snapshotBefore = JSON.stringify(rawDb);
+    // Igual que en el camino de archivo (store.js updateDb): la foto previa sale del
+    // documento ya normalizado y con la revisión asignada. Contra el crudo, una reparación
+    // de la normalización contaba como cambio y una petición rechazada escribía el
+    // documento y subía la versión — acá además dentro del lock global y forzando a cada
+    // cliente conectado a volver a bajar el bootstrap.
+    const snapshotBefore = JSON.stringify(db);
     const result = await mutator(db);
     const snapshotAfter = JSON.stringify(db);
 

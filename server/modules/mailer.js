@@ -3,8 +3,13 @@
 // (ej. creación de un ticket). El llamador decide si loguea el resultado.
 import nodemailer from 'nodemailer';
 
+import { leerEnteroDeEntorno } from '../utils/env.js';
+
 const SMTP_HOST = String(process.env.SMTP_HOST || 'smtp.gmail.com').trim();
-const SMTP_PORT = Math.max(1, Math.trunc(Number(process.env.SMTP_PORT || 465)));
+// Con NaN acá la comparación `SMTP_PORT === 465` era false, SMTP_SECURE caía a 'false' y
+// nodemailer tomaba el puerto como no definido: el correo salía por 587 en texto plano en
+// lugar de 465 con TLS implícito. Una degradación de transporte silenciosa.
+const SMTP_PORT = leerEnteroDeEntorno('SMTP_PORT', { porDefecto: 465, min: 1, max: 65535 });
 const SMTP_SECURE = String(process.env.SMTP_SECURE ?? (SMTP_PORT === 465 ? 'true' : 'false'))
   .trim()
   .toLowerCase() !== 'false';
@@ -15,7 +20,11 @@ const NOTIFY_TICKET_EMAIL = String(process.env.NOTIFY_TICKET_EMAIL || '').trim()
 
 const MAIL_ENABLED = Boolean(SMTP_USER && SMTP_PASS && MAIL_FROM);
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Mismo patrón que `isValidEmail` en utils/helpers.js, y por el mismo motivo: los
+// destinatarios se unen con ", " y nodemailer PARSEA esa cadena, así que una coma dentro de
+// una dirección agrega destinatarios. Esta es la última barrera antes del envío, así que
+// tiene que rechazar los separadores aunque el valor ya haya pasado por otra validación.
+const EMAIL_PATTERN = /^[^\s@,;:<>"()[\]\\]+@[^\s@,;:<>"()[\]\\]+\.[^\s@,;:<>"()[\]\\]+$/;
 
 function isValidRecipient(value) {
   const raw = String(value || '').trim();

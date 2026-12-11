@@ -1,0 +1,63 @@
+# Cabeceras de seguridad de la SPA (Cloudflare Workers Assets).
+#
+# Por qué hace falta: el CSP de helmet (server/index.js) solo cubre las respuestas de la
+# API, que vive en otro origen (Railway). El documento HTML que ejecuta el JS se sirve desde
+# Workers Assets y hasta acá iba sin ninguna cabecera de seguridad. Consecuencia concreta:
+# sin connect-src, un XSS en la SPA manda el token de sessionStorage a cualquier host; y sin
+# frame-ancestors, la app es enmarcable, lo que habilita clickjacking sobre las acciones
+# destructivas (borrar activo, borrar usuario, resolver ticket), que no piden confirmación
+# por un segundo canal.
+#
+# Por qué vive en public/: Vite copia public/ a dist/, que es assets.directory en
+# wrangler.jsonc. El archivo no se sirve como asset. Límites de la plataforma: 100 reglas y
+# 2.000 caracteres por línea.
+#
+# Aplica al 100% de las respuestas porque wrangler.jsonc no define `main` ni
+# `run_worker_first`: todo es asset estático. El not_found_handling de SPA devuelve
+# index.html para rutas profundas, y eso también es una respuesta de asset, cubierta por /*.
+#
+# Cada directiva está justificada. Si agregás un origen nuevo, actualizá también
+# src/utils/securityHeaders.test.ts, que verifica este contrato contra lo que la app usa.
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://losgigantesit.up.railway.app; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=15552000; includeSubDomains
+
+# De dónde sale cada directiva (verificado sobre el dist/ construido y el código):
+#
+#   script-src 'self'            dist/index.html tiene UN solo <script type="module"
+#                                src="/assets/index-*.js"> y ningún script inline. xlsx entra
+#                                como tarball en package.json: se bundlea, no se baja de CDN.
+#                                No hace falta 'unsafe-inline' ni dominios externos.
+#   style-src + 'unsafe-inline'  Inevitable, por dos razones: los style={{...}} de React, y
+#                                que los reportes imprimibles se escriben con document.write
+#                                en un popup about:blank que HEREDA el CSP del opener, cada
+#                                uno con un <style> inline grande (executiveReport.ts,
+#                                qrLabelReport.ts, travelSheetReport.ts). Un _headers estático
+#                                no puede emitir nonces y 'unsafe-hashes' no cubre elementos
+#                                <style>. Sin esto, los tres reportes salen sin estilos.
+#   fonts.googleapis.com         El <link rel="stylesheet"> de index.html.
+#   font-src fonts.gstatic.com   De ahí bajan los woff2 de Inter y Outfit.
+#   img-src data: blob:          data: por el logo embebido de los reportes y por el QR, que
+#                                es canvas.toDataURL('image/png'). blob: por openPrintWindow
+#                                y las descargas CSV.
+#   media-src blob:              El escáner QR enchufa el MediaStream de getUserMedia a un
+#                                <video> (useQrScanner.ts:147).
+#   connect-src <railway>        Origen de la API, de VITE_API_URL en .env.production. El CSP
+#                                matchea por ORIGEN, no por path: el /api no va en la
+#                                directiva.
+#   worker-src 'self'            usePushNotifications.ts:91 registra /sw.js.
+#   frame-src/object-src 'none'  No hay un solo <iframe>, <object> ni <embed> en src/.
+#   camera=(self)                OJO: un camera=() por reflejo rompe el escáner QR.
+#   COOP same-origin-allow-popups  'same-origin' a secas pone en riesgo el flujo de reportes,
+#                                que depende de conservar la referencia al popup para hacer
+#                                win.document.write() y win.print().
+#
+# Validación manual obligatoria después del primer deploy, porque un CSP que rompe la app no
+# protege nada: (1) cargan las fuentes, (2) salen los tres reportes CON estilos, (3) el
+# escáner QR abre la cámara, (4) /api/bootstrap responde.

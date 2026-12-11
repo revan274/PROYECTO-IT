@@ -7,7 +7,7 @@ import {
 } from '../constants/app';
 import type { TravelDestinationRule, TravelReportRow } from '../types/app';
 import { formatTravelNumber } from '../utils/appHelpers';
-import { escapeHtml } from '../utils/format';
+import { escapeHtml, safeNumber } from '../utils/format';
 
 export interface TravelSheetData {
   department: string;
@@ -40,7 +40,7 @@ export function buildTravelSheetHtml(data: TravelSheetData): string {
   const rowHtml = data.rows.map((row) => `
       <tr>
         <td>${escapeHtml(row.nombre.toUpperCase())}</td>
-        <td class="center">${row.routeIndex || ''}</td>
+        <td class="center">${row.routeIndex ? safeNumber(row.routeIndex) : ''}</td>
         <td>${escapeHtml(row.destinationLabel)}</td>
         <td class="center">${formatTravelNumber(row.kms)}</td>
         <td class="center">${escapeHtml(row.fecha)}</td>
@@ -61,10 +61,10 @@ export function buildTravelSheetHtml(data: TravelSheetData): string {
     .join('');
   const routeRowsHtml = data.destinationRules.map((row) => `
       <tr>
-        <td class="center">${row.index}</td>
+        <td class="center">${safeNumber(row.index)}</td>
         <td>${escapeHtml(row.label)}</td>
         <td class="center">${formatTravelNumber(row.kms)}</td>
-        <td class="center">${data.suggestedTripsByCode.get(row.code) || 0}</td>
+        <td class="center">${safeNumber(data.suggestedTripsByCode.get(row.code) || 0)}</td>
       </tr>
     `).join('');
 
@@ -268,7 +268,7 @@ export function buildTravelSheetHtml(data: TravelSheetData): string {
       <tfoot>
         <tr>
           <td class="label">TOTAL DE VIAJES</td>
-          <td class="center">${data.totalTrips}</td>
+          <td class="center">${safeNumber(data.totalTrips)}</td>
           <td class="label">KMS</td>
           <td class="center">${formatTravelNumber(data.totalKms)}</td>
           <td class="label">LITROS</td>

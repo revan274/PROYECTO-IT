@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { pushAudit, readDb } from '../store.js';
+import { leerEnteroDeEntorno } from './env.js';
 import {
   DEFAULT_ROLE_CATALOG,
   USER_ROLES,
   canCreateTicketsByRole as roleCanCreateTickets,
   canEditByRole as roleCanEdit,
+  isRequesterOnlyRole,
   normalizeKnownUserRole,
 } from '../domain/roles.js';
 import {
@@ -59,14 +61,47 @@ export const DEMO_PASSWORD_HASHES = new Set([
 
 // --- Runtime constants (env-derived) ---
 
-export const PAGINATION_DEFAULT_PAGE_SIZE = Math.max(10, Math.trunc(Number(process.env.PAGINATION_DEFAULT_SIZE || 25)));
-export const PAGINATION_MAX_PAGE_SIZE = Math.max(PAGINATION_DEFAULT_PAGE_SIZE, Math.trunc(Number(process.env.PAGINATION_MAX_SIZE || 100)));
-export const BOOTSTRAP_AUDIT_LIMIT = Math.max(0, Math.trunc(Number(process.env.BOOTSTRAP_AUDIT_LIMIT || 25)));
+// Cadena igual a la de los tiempos de bloqueo: PAGINATION_MAX_PAGE_SIZE usa el tamaño por
+// defecto como piso. Con NaN en cualquiera de las dos, `Math.min(candidato, NaN)` daba NaN
+// y `rows.slice(0, NaN)` devolvía una lista vacía: TODO endpoint paginado respondía cero
+// filas con `total: null`, indistinguible de una pérdida total de datos.
+export const PAGINATION_DEFAULT_PAGE_SIZE = leerEnteroDeEntorno('PAGINATION_DEFAULT_SIZE', {
+  porDefecto: 25,
+  min: 10,
+});
+export const PAGINATION_MAX_PAGE_SIZE = Math.max(
+  PAGINATION_DEFAULT_PAGE_SIZE,
+  leerEnteroDeEntorno('PAGINATION_MAX_SIZE', { porDefecto: 100, min: 10 }),
+);
+// Piso 0 a propósito: desactivar la auditoría en el bootstrap es una configuración
+// legítima, a diferencia de un tamaño de página en cero.
+export const BOOTSTRAP_AUDIT_LIMIT = leerEnteroDeEntorno('BOOTSTRAP_AUDIT_LIMIT', {
+  porDefecto: 25,
+  min: 0,
+});
 export const AUTH_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
-export const LOGIN_MAX_ATTEMPTS = Math.max(3, Math.trunc(Number(process.env.AUTH_LOGIN_MAX_ATTEMPTS || 5)));
-export const LOGIN_LOCK_MS = Math.max(60_000, Math.trunc(Number(process.env.AUTH_LOGIN_LOCK_MS || 15 * 60 * 1000)));
-export const LOGIN_TRACK_WINDOW_MS = Math.max(LOGIN_LOCK_MS, Math.trunc(Number(process.env.AUTH_LOGIN_TRACK_WINDOW_MS || 30 * 60 * 1000)));
-export const LOGIN_ATTEMPT_GC_MS = Math.max(60_000, Math.trunc(Number(process.env.AUTH_LOGIN_GC_MS || 5 * 60 * 1000)));
+// Con NaN acá no había bypass sino lo contrario: createAuthPersistence lo saneaba con
+// `Number(x) || 1` y el umbral quedaba en 1, así que la cuenta se bloqueaba 15 minutos al
+// PRIMER intento fallido. Un auto-DoS sobre usuarios que solo se equivocaron una vez.
+export const LOGIN_MAX_ATTEMPTS = leerEnteroDeEntorno('AUTH_LOGIN_MAX_ATTEMPTS', {
+  porDefecto: 5,
+  min: 3,
+});
+// Estas dos van en cadena: LOGIN_TRACK_WINDOW_MS usa LOGIN_LOCK_MS como piso, así que un
+// NaN en la primera se propagaba a la segunda aunque la segunda estuviera bien escrita.
+// Con ambas saneadas antes de combinarse, la cadena ya no transporta NaN.
+export const LOGIN_LOCK_MS = leerEnteroDeEntorno('AUTH_LOGIN_LOCK_MS', {
+  porDefecto: 15 * 60 * 1000,
+  min: 60_000,
+});
+export const LOGIN_TRACK_WINDOW_MS = Math.max(
+  LOGIN_LOCK_MS,
+  leerEnteroDeEntorno('AUTH_LOGIN_TRACK_WINDOW_MS', {
+    porDefecto: 30 * 60 * 1000,
+    min: 60_000,
+  }),
+);
+export const LOGIN_ATTEMPT_GC_MS = leerEnteroDeEntorno('AUTH_LOGIN_GC_MS', { porDefecto: 5 * 60 * 1000, min: 60_000 });
 export const DISALLOW_DEMO_PASSWORDS = String(
   process.env.AUTH_DISALLOW_DEMO_PASSWORDS || (process.env.NODE_ENV === 'production' ? 'true' : 'false'),
 ).toLowerCase() !== 'false';
@@ -101,7 +136,14 @@ export function normalizeTextKey(value) {
     .toLowerCase();
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Excluye, además de los espacios, los caracteres con los que RFC 5322 separa y agrupa
+// direcciones: coma, punto y coma, dos puntos, <>, paréntesis, corchetes, comillas y barra
+// invertida. No es cosmético: nodemailer recibe los destinatarios unidos con ", " y PARSEA
+// esa cadena, así que un correo guardado como "luis,fuga@externo.com" pasaba la validación
+// y se convertía en DOS destinatarios reales. Comprobado ejecutando nodemailer: el sobre
+// salía con ["fuga@externo.com", ...]. Cada aviso de ticket se copiaba a una dirección
+// ajena. El patrón anterior solo rechazaba espacios y saltos de línea.
+const EMAIL_PATTERN = /^[^\s@,;:<>"()[\]\\]+@[^\s@,;:<>"()[\]\\]+\.[^\s@,;:<>"()[\]\\]+$/;
 
 export function isValidEmail(value) {
   const raw = asNonEmptyString(value);
@@ -336,16 +378,22 @@ export function ticketBelongsToUser(ticket, user) {
   return false;
 }
 
+// Ambas funciones preguntan por el rol a través de `isRequesterOnlyRole`, que normaliza,
+// y no con una comparación literal contra 'solicitante'. La diferencia importa: con la
+// comparación literal cualquier valor que no fuera ese string exacto —'Solicitante', un
+// rol con espacios, una cadena vacía por falta de sesión— caía en la rama "no es
+// solicitante, ve todo". El permiso se concedía por descarte; ahora se exige.
 export function filterTicketsForUser(tickets, user) {
-  const role = user?.rol || '';
-  if (role !== 'solicitante') return tickets;
+  if (!user) return [];
+  if (!isRequesterOnlyRole(user.rol)) return tickets;
   return tickets.filter((ticket) => ticketBelongsToUser(ticket, user));
 }
 
 export function canAccessTicketByAuthUser(req, ticket) {
-  const role = req.authUser?.rol || '';
-  if (role !== 'solicitante') return true;
-  return ticketBelongsToUser(ticket, req.authUser);
+  const authUser = req?.authUser;
+  if (!authUser) return false;
+  if (!isRequesterOnlyRole(authUser.rol)) return true;
+  return ticketBelongsToUser(ticket, authUser);
 }
 
 export function findTicketAssignee(users, value) {
