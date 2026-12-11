@@ -1,6 +1,6 @@
 import React from 'react';
 import { PackageSearch, PlusCircle, Search, MinusCircle, History, Trash2, Download } from 'lucide-react';
-import * as XLSX from 'xlsx';
+import { downloadSuppliesExcel } from '../../exports/suppliesExcel';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
@@ -64,6 +64,13 @@ interface SuppliesViewProps {
   setSupplyStockDrafts: React.Dispatch<React.SetStateAction<Record<number, string>>>;
   confirmarStockManual: (id: number) => Promise<void>;
   insumoFormModal: InsumoFormModalConfig;
+  /**
+   * Aviso de que la exportación a Excel falló. Hace falta porque el import de xlsx pasó a
+   * ser dinámico: ahora la exportación puede fallar por red —o por un chunk con hash viejo
+   * tras un despliegue— y sin esto el botón no haría nada visible. `App.tsx` lo cablea a
+   * `showToast`, igual que ya hace con la exportación de reportes.
+   */
+  onExportError?: () => void;
 }
 
 export const SuppliesView: React.FC<SuppliesViewProps> = ({
@@ -93,22 +100,15 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
   setSupplyStockDrafts,
   confirmarStockManual,
   insumoFormModal,
+  onExportError,
 }) => {
+  // La promesa se atrapa, no se descarta con `void`: el import dinámico de xlsx puede
+  // rechazar y un rechazo sin manejar deja al usuario con un botón que no hace nada.
+  // Es el mismo patrón que App.tsx ya usa para la exportación de reportes.
   const handleExportExcel = () => {
-    const data = filteredSupplies.map(item => ({
-      ID: item.id,
-      Nombre: item.nombre,
-      Unidad: item.unidad,
-      Categoría: item.categoria,
-      Stock: item.stock,
-      Mínimo: item.min,
-      Ubicación: item.ubicacion || '',
-      Proveedor: item.proveedor || '',
-    }));
-    const worksheet = XLSX.utils.json_to_sheet(data);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Insumos');
-    XLSX.writeFile(workbook, `Insumos_MesaIT_${new Date().toISOString().split('T')[0]}.xlsx`);
+    downloadSuppliesExcel(filteredSupplies).catch(() => {
+      onExportError?.();
+    });
   };
 
   return (

@@ -107,6 +107,30 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
+/**
+ * Número listo para interpolar en el HTML de un reporte imprimible.
+ *
+ * Los generadores de `src/reports/` escapan todo lo que es texto, pero dejaban pasar sin
+ * escapar los campos que el tipo declara `number` — `ticket.id`, los contadores de cada
+ * fila. Eso es seguro solo mientras el tipo se cumpla, y los tipos de TypeScript se borran
+ * en runtime: el valor llega de `/api/bootstrap` por `JSON.parse` y `apiRequest`
+ * (`src/utils/app.ts`) lo castea a `T` sin validar la forma. Si alguna vez ese campo
+ * viniera como string —otro driver de Postgres, una columna migrada a `text`, un endpoint
+ * nuevo que serializa distinto— entraría crudo en el documento.
+ *
+ * Importa más de lo que parece por dónde se pinta ese HTML: `openPrintWindow` lo escribe
+ * con `document.write` sobre `window.open('', '_blank')`, que es about:blank del MISMO
+ * origen, así que un script inyectado ahí lee el `sessionStorage` donde vive el token.
+ *
+ * No alcanza con `Number(x) || 0`: eso deja pasar `Infinity`. Un valor no finito se
+ * reporta como `0`, que es visiblemente incorrecto en el reporte y por lo tanto detectable,
+ * en vez de romper el documento.
+ */
+export function safeNumber(value: unknown): string {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? String(parsed) : '0';
+}
+
 export function sanitizeFileToken(value: string): string {
   const normalized = normalizeForCompare(value).replace(/[^a-z0-9]+/g, '-');
   const compact = normalized.replace(/^-+|-+$/g, '');

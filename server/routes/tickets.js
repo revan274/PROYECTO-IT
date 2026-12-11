@@ -353,7 +353,13 @@ router.post('/', requireAuth, async (req, res, next) => {
         ...(atencionTipo ? { atencionTipo } : {}),
         ...(hasTrasladoField ? { trasladoRequerido } : {}),
         estado: 'Abierto',
-        fecha: now(),
+        // El mismo instante que fechaCreacion, no una segunda lectura del reloj: el dominio
+        // exige `fecha === fechaCreacion` (domain/ticket-lifecycle.js) y esta ruta inserta
+        // el ticket sin pasarlo por normalizeTicket. Con dos `new Date()` separados, cuando
+        // las lecturas cruzaban un milisegundo llegaba a disco un ticket que violaba su
+        // propio esquema, y la normalización posterior lo "reparaba" en la siguiente
+        // lectura: eso hacía que un mutador que no cambia nada pareciera un cambio.
+        fecha: createdAtIso,
         fechasVersion: 1,
         fechaPrimeraAtencion: null,
         fechaResolucion: null,
