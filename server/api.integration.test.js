@@ -2454,3 +2454,68 @@ test('POST /api/activos sin tag asigna PREFIJO-NNNNN y guarda sitio y área', { 
   assert.equal(badArea.response.status, 400);
   assert.match(badArea.data.error, /Área no válida/);
 });
+
+test('ubicaciones en bloque, tokens QR por lote y etiquetas impresas', { concurrency: false }, async () => {
+  const session = await login(ADMIN_USER.username, ADMIN_PASSWORD);
+  const createOne = async (serial) => {
+    const created = await requestJson('/api/activos', {
+      method: 'POST',
+      token: session.token,
+      body: { tipo: 'CPU', marca: 'Dell', ubicacion: 'Caja 2', serial },
+    });
+    assert.equal(created.response.status, 201, JSON.stringify(created.data));
+    return created.data;
+  };
+  const a = await createOne('SN-LOTE-A');
+  const b = await createOne('SN-LOTE-B');
+
+  const sinSitio = await requestJson('/api/activos?sitio=SIN', { token: session.token });
+  assert.ok(sinSitio.data.some((item) => item.id === a.id));
+
+  const assigned = await requestJson('/api/activos/ubicaciones', {
+    method: 'POST',
+    token: session.token,
+    body: { items: [{ id: a.id, sitio: 'TJ01', area: 'Cajas' }, { id: b.id, sitio: 'TJ01', area: 'cajas' }] },
+  });
+  assert.equal(assigned.response.status, 200, JSON.stringify(assigned.data));
+  assert.equal(assigned.data.updated, 2);
+
+  const rejected = await requestJson('/api/activos/ubicaciones', {
+    method: 'POST',
+    token: session.token,
+    body: { items: [{ id: a.id, sitio: 'NOPE', area: 'Cajas' }] },
+  });
+  assert.equal(rejected.response.status, 400);
+
+  const pending = await requestJson('/api/activos?sitio=TJ01&sinEtiqueta=1', { token: session.token });
+  const pendingIds = pending.data.map((item) => item.id);
+  assert.ok(pendingIds.includes(a.id) && pendingIds.includes(b.id));
+
+  const tokens = await requestJson('/api/activos/qr-tokens', {
+    method: 'POST',
+    token: session.token,
+    body: { ids: [a.id, b.id, 999999] },
+  });
+  assert.equal(tokens.response.status, 200, JSON.stringify(tokens.data));
+  assert.equal(tokens.data.tokens.length, 2);
+  assert.match(tokens.data.tokens[0].token, /^mtiqr1\./);
+
+  const marked = await requestJson('/api/activos/etiquetas/impresas', {
+    method: 'POST',
+    token: session.token,
+    body: { ids: [a.id] },
+  });
+  assert.equal(marked.data.updated, 1);
+
+  const stillPending = await requestJson('/api/activos?sitio=TJ01&sinEtiqueta=1', { token: session.token });
+  assert.equal(stillPending.data.some((item) => item.id === a.id), false);
+  assert.equal(stillPending.data.some((item) => item.id === b.id), true);
+
+  const readonly = await login(READONLY_USER.username, READONLY_PASSWORD);
+  const forbidden = await requestJson('/api/activos/ubicaciones', {
+    method: 'POST',
+    token: readonly.token,
+    body: { items: [{ id: a.id, sitio: 'TJ01', area: 'Cajas' }] },
+  });
+  assert.equal(forbidden.response.status, 403);
+});

@@ -1,7 +1,7 @@
 import { linkTicketAssets, ticketReferencesAsset } from '../../shared/asset-relations.js';
 import express from 'express';
 import { readDb, updateDb, nextId } from '../store.js';
-import { allocateAssetTag } from '../../shared/asset-identity.js';
+import { allocateAssetTag, normalizeAssetArea } from '../../shared/asset-identity.js';
 import { getBranchCodesFromCatalog, getRequestDb } from '../utils/helpers.js';
 
 export function createActivosRouter({
@@ -75,6 +75,15 @@ router.get('/', requireAuth, async (req, res, next) => {
     if (tipo) {
       list = list.filter((asset) => normalizeTextKey(asset.tipo || asset.equipo || '') === tipo);
     }
+    const sitio = asNonEmptyString(req.query.sitio).toUpperCase();
+    if (sitio === 'SIN') {
+      list = list.filter((asset) => !asNonEmptyString(asset.sitio));
+    } else if (sitio) {
+      list = list.filter((asset) => asNonEmptyString(asset.sitio).toUpperCase() === sitio);
+    }
+    if (req.query.sinEtiqueta === '1') {
+      list = list.filter((asset) => asset.etiquetaImpresa !== true);
+    }
     if (search) {
       list = list.filter((asset) => {
         const fields = [
@@ -87,6 +96,8 @@ router.get('/', requireAuth, async (req, res, next) => {
           asset.responsable,
           asset.departamento,
           asset.ubicacion,
+          asset.sitio,
+          asset.area,
           asset.ipAddress,
           asset.macAddress,
           asset.cpu,
@@ -210,6 +221,101 @@ router.post('/', requireAuth, async (req, res, next) => {
     next(error);
   }
 });
+
+  const BULK_MAX = 500;
+
+  function parseIdList(value) {
+    if (!Array.isArray(value)) return null;
+    const ids = value.map((item) => toInt(item)).filter((id) => id !== null && id > 0);
+    return ids.length > 0 && ids.length <= BULK_MAX ? Array.from(new Set(ids)) : null;
+  }
+
+  router.post('/ubicaciones', requireAuth, async (req, res, next) => {
+    try {
+      if (!ensurePermission(req, res, 'activos.update')) return;
+      const { usuario } = getRequestActor(req);
+      const items = Array.isArray(req.body?.items) ? req.body.items : [];
+      if (items.length === 0 || items.length > BULK_MAX) {
+        return res.status(400).json({ error: `Envía entre 1 y ${BULK_MAX} activos.` });
+      }
+      const parsed = items.map((item) => ({
+        id: toInt(item?.id),
+        sitio: asNonEmptyString(item?.sitio).toUpperCase(),
+        area: normalizeAssetArea(item?.area),
+      }));
+      if (parsed.some((item) => item.id === null || !item.sitio || !item.area)) {
+        return res.status(400).json({ error: 'Cada activo necesita id, sitio y área válidos.' });
+      }
+
+      const result = await updateDb((db) => {
+        if (parsed.some((item) => invalidSite(db, item.sitio))) return { ok: false, code: 'INVALID_SITE' };
+        let updated = 0;
+        for (const item of parsed) {
+          const asset = db.activos.find((candidate) => Number(candidate.id) === item.id);
+          if (!asset) continue;
+          asset.sitio = item.sitio;
+          asset.area = item.area;
+          updated += 1;
+        }
+        pushAuditWithContext(db, req, {
+          accion: 'Asignación Sitio/Área',
+          item: `${updated} activos`,
+          cantidad: updated,
+          usuario,
+          modulo: 'activos',
+          entidad: 'activo',
+          meta: { ids: parsed.map((item) => item.id) },
+        });
+        return { ok: true, updated };
+      });
+
+      if (!result?.ok) return res.status(400).json({ error: 'Sitio no válido.' });
+      return res.json({ updated: result.updated });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post('/qr-tokens', requireAuth, async (req, res, next) => {
+    try {
+      if (req.authUser?.rol === 'solicitante') {
+        return res.status(403).json({ error: 'No autorizado para generar QR de activos.' });
+      }
+      const ids = parseIdList(req.body?.ids);
+      if (!ids) return res.status(400).json({ error: `Envía entre 1 y ${BULK_MAX} ids.` });
+      const db = await getRequestDb(req);
+      const byId = new Map(db.activos.map((asset) => [Number(asset.id), asset]));
+      const tokens = ids
+        .map((id) => byId.get(id))
+        .filter(Boolean)
+        .map((asset) => ({ id: Number(asset.id), token: buildSignedAssetQrToken(asset).token }));
+      return res.json({ tokens });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post('/etiquetas/impresas', requireAuth, async (req, res, next) => {
+    try {
+      if (!ensurePermission(req, res, 'activos.update')) return;
+      const ids = parseIdList(req.body?.ids);
+      if (!ids) return res.status(400).json({ error: `Envía entre 1 y ${BULK_MAX} ids.` });
+      const wanted = new Set(ids);
+      const updated = await updateDb((db) => {
+        let count = 0;
+        for (const asset of db.activos) {
+          if (wanted.has(Number(asset.id)) && asset.etiquetaImpresa !== true) {
+            asset.etiquetaImpresa = true;
+            count += 1;
+          }
+        }
+        return count;
+      });
+      return res.json({ updated });
+    } catch (error) {
+      next(error);
+    }
+  });
 
 router.patch('/:id', requireAuth, async (req, res, next) => {
   try {
