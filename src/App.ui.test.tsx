@@ -496,7 +496,7 @@ describe('App UI flow', () => {
     expect(screen.queryByText(/POS-001\s+\|/i)).toBeNull();
   });
 
-  test('rechaza QR locales y solo acepta tokens firmados', async () => {
+  test('rechaza QR locales: solo acepta tokens firmados, tags o series exactos', async () => {
     installFetchMock([
       {
         method: 'POST',
@@ -526,12 +526,15 @@ describe('App UI flow', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Escanear QR/i }));
 
-    fireEvent.change(screen.getByPlaceholderText(/mtiqr1 del QR firmado/i), {
+    fireEvent.change(screen.getByPlaceholderText(/QR, el tag o el número de serie/i), {
       target: { value: 'mtiqr0.1.POS-001' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Resolver QR/i }));
 
-    await screen.findByText(/Solo se aceptan QR firmados/i);
+    // Un QR sin firma válida no abre nada, aunque contenga un tag: solo cuentan el token
+    // firmado, el tag exacto o la serie exacta.
+    await screen.findByText(/Código no registrado/i);
+    expect(screen.queryByText(/resuelto por QR/i)).toBeNull();
   });
 
   test('permite filtrar usuarios por rol y busqueda', async () => {

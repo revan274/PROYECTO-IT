@@ -171,7 +171,7 @@ export function useSessionActions({
     setShowModal(null);
     setShowQrScanner(false);
     setQrManualInput('');
-    setQrScannerStatus('Escanea un QR firmado (mtiqr1).');
+    setQrScannerStatus('Escanea el QR, el tag o el número de serie.');
     setIsQrScannerActive(false);
     setIsResolvingQr(false);
   }, [
