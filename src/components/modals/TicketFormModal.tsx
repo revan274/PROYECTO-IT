@@ -7,6 +7,7 @@ import { TextArea } from '../ui/TextArea';
 import { Field } from '../ui/Field';
 import { SLA_POLICY, TICKET_ATTENTION_TYPES, TICKET_STATES } from '../../constants/app';
 import { isClosedTicketState } from '../../../shared/ticket-rules.js';
+import { isRequesterOnlyRole } from '../../utils/roles';
 import type {
   CatalogBranch,
   FormDataState,
@@ -104,6 +105,8 @@ export function TicketFormModal({
   );
   const requesterUsers = useMemo(() => users.filter((user) => user.activo !== false), [users]);
   const selectedRequester = requesterUsers.find((user) => user.id === Number(formData.requesterUserId || sessionUser?.id)) || sessionUser;
+  const isRequester = isRequesterOnlyRole(sessionUser?.rol);
+  const priority = isRequester ? 'MEDIA' : formData.prioridad || 'MEDIA';
   const isAdmin = sessionUser?.rol === 'admin';
   const isHistorical = isAdmin && !!formData.esHistorico;
   const historicalEstado = formData.estadoHistorico || 'Cerrado';
@@ -334,18 +337,22 @@ export function TicketFormModal({
           </Field>
         </div>
 
-        <Field htmlFor={priorityId} label="Prioridad">
-        <Select
-          id={priorityId}
-          className="w-full"
-          value={formData.prioridad || 'MEDIA'}
-          onChange={(e) => onChange({ prioridad: e.target.value as PrioridadTicket })}
-        >
-          <option value="MEDIA">Media</option>
-          <option value="ALTA">Alta</option>
-          <option value="CRITICA">Critica</option>
-        </Select>
-        </Field>
+        {isRequester ? (
+          <p className="text-xs text-text-subtle">IT asignará la prioridad al revisar tu reporte.</p>
+        ) : (
+          <Field htmlFor={priorityId} label="Prioridad">
+            <Select
+              id={priorityId}
+              className="w-full"
+              value={priority}
+              onChange={(e) => onChange({ prioridad: e.target.value as PrioridadTicket })}
+            >
+              <option value="MEDIA">Media</option>
+              <option value="ALTA">Alta</option>
+              <option value="CRITICA">Critica</option>
+            </Select>
+          </Field>
+        )}
         {canEdit ? (
           <Field htmlFor={assigneeId} label="Técnico responsable">
           <Select
@@ -394,7 +401,7 @@ export function TicketFormModal({
           Cargo solicitante: {formatCargoFromCatalog(selectedRequester?.departamento)}
         </p>
         <p className="text-xs text-text-subtle font-semibold">
-          SLA estimado: {SLA_POLICY[formData.prioridad || 'MEDIA']} horas
+          SLA estimado: {SLA_POLICY[priority]} horas hábiles
         </p>
 
         {isAdmin && (
