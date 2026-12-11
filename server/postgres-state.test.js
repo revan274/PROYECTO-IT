@@ -2,18 +2,22 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { getStateHistoryDiagnostics, mutatePostgresStateWithLock, normalizePostgresStateWithLock } from './modules/postgres-state.js';
+import { PG_SESSION_TABLE } from './modules/auth-persistence.js';
+import { getStateHistoryDiagnostics, mutatePostgresStateWithLock, normalizePostgresStateWithLock, restoreStateVersion } from './modules/postgres-state.js';
 import { runStateRestore } from './scripts/state-restore.js';
 
 function cloneDb(db) {
   return JSON.parse(JSON.stringify(db));
 }
 
-function createSharedPostgresState({ failUpdate = false } = {}) {
+const DELETE_SESSIONS = `DELETE FROM ${PG_SESSION_TABLE}`;
+
+function createSharedPostgresState({ failUpdate = false, failDeleteSessions = false } = {}) {
   const shared = {
     data: { meta: { nextId: 10, revision: 1 }, counter: 0 },
     version: 1,
     history: new Map(),
+    sessions: ['sesion-vigente'],
     statements: [],
     locked: false,
     waiters: [],
@@ -44,7 +48,10 @@ function createSharedPostgresState({ failUpdate = false } = {}) {
         if (statement.includes('FOR UPDATE')) {
           await acquire();
           ownsLock = true;
-          pending = { data: cloneDb(shared.data), version: shared.version, history: new Map(shared.history) };
+          pending = {
+            data: cloneDb(shared.data), version: shared.version,
+            history: new Map(shared.history), sessions: [...shared.sessions],
+          };
           return {
             rows: [{ data: cloneDb(shared.data), version: shared.version }],
           };
@@ -66,6 +73,12 @@ function createSharedPostgresState({ failUpdate = false } = {}) {
           }
           return { rows: [] };
         }
+        if (statement === DELETE_SESSIONS) {
+          assert.ok(ownsLock, 'el borrado de sesiones debe usar la transacción del estado');
+          if (failDeleteSessions) throw new Error('error crudo del driver');
+          pending.sessions = [];
+          return { rows: [] };
+        }
         if (statement.startsWith('SELECT data FROM mesa_it_state_history')) {
           const entry = pending.history.get(params[0]);
           return { rows: entry ? [{ data: cloneDb(entry.data) }] : [] };
@@ -75,6 +88,7 @@ function createSharedPostgresState({ failUpdate = false } = {}) {
           return { rows: [{
             current_version: shared.version, current_data: cloneDb(shared.data),
             version: entry ? params[0] : null, bytes: entry?.bytes,
+            target_users: entry?.data.users,
           }] };
         }
         if (statement.startsWith('SELECT version, bytes, origen, created_at')) {
@@ -252,9 +266,22 @@ test('el diagnóstico devuelve solo metadatos y limita el listado a 20 versiones
 
 test('la CLI lista y simula sin escribir, y restaura como una versión nueva sin podar', async () => {
   const { shared, createClient } = createSharedPostgresState();
+  shared.data.meta.nextId = 50;
+  shared.data.users = [
+    { id: 10, username: 'operador', activo: true, passwordHash: 'hash-anterior', authVersion: 2 },
+    { id: 11, username: 'historico', passwordHash: 'hash-historico', authVersion: 7 },
+    { id: 12, username: 'privado@example.test', passwordHash: 'hash-sin-cambio' },
+  ];
   const target = cloneDb(shared.data);
   const increment = (db) => { db.counter += 1; };
-  await mutatePostgresStateWithLock(createClient(), cloneDb, increment);
+  await mutatePostgresStateWithLock(createClient(), cloneDb, (db) => {
+    increment(db);
+    db.meta.nextId = 80;
+    db.users = [
+      { id: '10', username: 'operador.nuevo', activo: false, passwordHash: 'hash-vigente', authVersion: 5 },
+      { id: 12, username: 'privado@example.test', passwordHash: 'hash-cambiado', authVersion: 'inválido' },
+    ];
+  });
   await mutatePostgresStateWithLock(createClient(), cloneDb, increment);
   const current = cloneDb(shared.data);
   shared.statements.length = 0;
@@ -271,21 +298,62 @@ test('la CLI lista y simula sin escribir, y restaura como una versión nueva sin
   assert.match(output.pop(), /Uso:/);
   assert.equal(await runStateRestore(['--list'], options), 0);
   assert.equal(await runStateRestore(['--version', '1', '--dry-run'], options), 0);
-  assert.match(output.at(-2), /Versión actual 3 \(\d+ bytes\)/);
-  assert.match(output.at(-1), /Versión seleccionada 1 \(\d+ bytes\)/);
+  assert.ok(output.some((line) => /Versión actual 3 \(\d+ bytes\)/.test(line)));
+  assert.ok(output.some((line) => /Versión seleccionada 1 \(\d+ bytes\)/.test(line)));
+  assert.ok(output.includes('Usuarios con cambio de estado activo: 1 (operador).'));
+  assert.ok(output.includes('Usuarios con cambio de contraseña: 2 (operador, (usuario sin nombre mostrable)).'));
+  assert.ok(output.includes('Usuarios que reaparecerían: 1 (historico).'));
+  assert.doesNotMatch(output.join('\n'), /hash-|@example\.test/);
   assert.equal(shared.statements.length, 2);
   assert.ok(shared.statements.every((statement) => statement.startsWith('SELECT')));
   assert.equal(shared.version, 3);
   assert.deepEqual([...shared.history.keys()], [1, 2]);
+  assert.deepEqual(shared.sessions, ['sesion-vigente']);
 
   shared.statements.length = 0;
   assert.equal(await runStateRestore(['--version', '1', '--confirm'], options), 0);
   assert.equal(shared.version, 4);
-  assert.deepEqual(shared.data, { ...target, meta: { ...target.meta, revision: 4 } });
+  assert.deepEqual(shared.data, {
+    ...target,
+    meta: { ...target.meta, revision: 4, nextId: 80 },
+    users: target.users.map((user, index) => ({ ...user, authVersion: [6, 8, 1][index] })),
+  });
   assert.deepEqual(shared.history.get(3), {
     data: current, bytes: Buffer.byteLength(JSON.stringify(current)), origen: 'restauracion',
   });
   assert.deepEqual([...shared.history.keys()], [1, 2, 3]);
-  assert.equal(shared.statements.some((statement) => statement.startsWith('DELETE')), false);
+  assert.deepEqual(shared.statements.filter((statement) => statement.startsWith('DELETE')), [DELETE_SESSIONS]);
+  assert.deepEqual(shared.statements.slice(-2), [DELETE_SESSIONS, 'COMMIT']);
+  assert.deepEqual(shared.sessions, []);
+  assert.equal(output.at(-1), 'Todas las sesiones se cerraron. Revisa usuarios y contraseñas: la versión restaurada puede reactivar cuentas o contraseñas anteriores.');
   assert.equal(closed, 3);
+});
+
+test('si falla el borrado de sesiones se revierten la escritura y el respaldo', async () => {
+  const { shared, createClient } = createSharedPostgresState({ failDeleteSessions: true });
+  const previous = cloneDb(shared.data);
+  shared.version = 2;
+  shared.history.set(1, { data: { meta: { nextId: 5 }, counter: -1 } });
+  await assert.rejects(restoreStateVersion(createClient(), 1), /No se pudieron cerrar las sesiones/);
+
+  assert.ok(shared.statements.some((statement) => statement.startsWith('UPDATE mesa_it_state')));
+  assert.deepEqual(shared.statements.slice(-2), [DELETE_SESSIONS, 'ROLLBACK']);
+  assert.equal(shared.version, 2);
+  assert.deepEqual(shared.data, previous);
+  assert.deepEqual([...shared.history.keys()], [1]);
+  assert.deepEqual(shared.sessions, ['sesion-vigente']);
+});
+
+test('la restauración conserva el contador más alto que sea finito', async () => {
+  for (const [historical, current, expected] of [
+    [95, 80, 95], ['inválido', '80', 80], [50, null, 50], ['inválido', null, 'inválido'],
+  ]) {
+    const { shared, createClient } = createSharedPostgresState();
+    shared.version = 2;
+    shared.data.meta.nextId = current;
+    shared.history.set(1, { data: { meta: { nextId: historical } } });
+
+    await restoreStateVersion(createClient(), 1);
+    assert.equal(shared.data.meta.nextId, expected);
+  }
 });

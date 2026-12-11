@@ -8,7 +8,7 @@ import {
   getStorageBackend,
 } from '../store.js';
 
-const PG_SESSION_TABLE = 'mesa_it_auth_sessions';
+export const PG_SESSION_TABLE = 'mesa_it_auth_sessions';
 const PG_LOGIN_ATTEMPT_TABLE = 'mesa_it_login_attempts';
 const FILE_NAME = 'auth-runtime.json';
 

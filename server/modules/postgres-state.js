@@ -127,9 +127,43 @@ export async function mutatePostgresStateWithLock(client, normalizeDb, mutator) 
   });
 }
 
+function getStateUsers(users) {
+  return Array.isArray(users) ? users.filter((user) => user && typeof user === 'object') : [];
+}
+
+function indexUsersById(users) {
+  const byId = new Map();
+  for (const user of getStateUsers(users)) {
+    const id = Number(user.id);
+    if (Number.isSafeInteger(id) && id > 0) byId.set(id, user);
+  }
+  return byId;
+}
+
+function getAccessChanges(currentUsers, restoredUsers) {
+  const currentById = indexUsersById(currentUsers);
+  const changes = { active: [], password: [], returning: [] };
+  for (const restored of getStateUsers(restoredUsers)) {
+    const current = currentById.get(Number(restored.id));
+    // Los snapshots legacy pueden contener usernames fuera del formato actual.
+    const name = typeof restored.username === 'string' ? restored.username.trim() : '';
+    const username = /^[a-z0-9._-]+$/i.test(name)
+      ? name
+      : '(usuario sin nombre mostrable)';
+    if (!current) {
+      changes.returning.push(username);
+      continue;
+    }
+    if ((current.activo !== false) !== (restored.activo !== false)) changes.active.push(username);
+    if ((current.passwordHash ?? '') !== (restored.passwordHash ?? '')) changes.password.push(username);
+  }
+  return changes;
+}
+
 export async function previewStateRestore(client, version) {
   const { rows: [row] } = await client.query(
-    `SELECT state.version AS current_version, state.data AS current_data, history.version, history.bytes
+    `SELECT state.version AS current_version, state.data AS current_data,
+            history.version, history.bytes, history.data->'users' AS target_users
      FROM ${PG_STATE_TABLE} AS state
      LEFT JOIN ${PG_HISTORY_TABLE} AS history ON history.version = $1
      WHERE state.id = 1`,
@@ -142,13 +176,27 @@ export async function previewStateRestore(client, version) {
     currentBytes: Buffer.byteLength(JSON.stringify(row.current_data)),
     targetVersion: row.version,
     targetBytes: row.bytes,
+    accessChanges: getAccessChanges(row.current_data?.users, row.target_users),
   };
+}
+
+function finiteNextId(value) {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return undefined;
+  const id = Number(value);
+  return Number.isFinite(id) ? id : undefined;
+}
+
+function authVersionOf(user) {
+  const version = Number(user?.authVersion);
+  return Number.isFinite(version) ? Math.max(0, Math.trunc(version)) : 0;
 }
 
 export async function restoreStateVersion(client, version) {
   if (!getStateHistorySettings().enabled) {
     throw new Error('Habilita STATE_HISTORY_ENABLE para respaldar el estado antes de restaurar.');
   }
+  // auth-persistence importa el store. La carga diferida evita un ciclo al iniciar.
+  const { PG_SESSION_TABLE } = await import('./auth-persistence.js');
   return withLockedState(client, async ({ data, version: current }) => {
     const { rows: [target] } = await client.query(
       `SELECT data FROM ${PG_HISTORY_TABLE} WHERE version = $1`, [version],
@@ -157,11 +205,33 @@ export async function restoreStateVersion(client, version) {
     const currentVersion = Number(current);
     const nextVersion = currentVersion + 1;
     const restored = target.data;
-    restored.meta ??= {};
+    if (!restored.meta || typeof restored.meta !== 'object' || Array.isArray(restored.meta)) {
+      restored.meta = {};
+    }
+    const restoredNextId = finiteNextId(restored.meta.nextId);
+    const currentNextId = finiteNextId(data?.meta?.nextId);
+    if (restoredNextId !== undefined || currentNextId !== undefined) {
+      restored.meta.nextId = Math.max(restoredNextId ?? -Infinity, currentNextId ?? -Infinity);
+    }
+
+    const currentUsers = indexUsersById(data?.users);
+    for (const user of getStateUsers(restored.users)) {
+      const authVersion = Math.max(authVersionOf(user), authVersionOf(currentUsers.get(Number(user.id)))) + 1;
+      if (!Number.isSafeInteger(authVersion)) {
+        throw new Error('No se pudo incrementar la versión de autenticación de una cuenta.');
+      }
+      user.authVersion = authVersion;
+    }
+
     await snapshotStateVersion(client, {
       version: currentVersion, rawJson: JSON.stringify(data), origen: 'restauracion',
     });
     await writeStateVersion(client, restored, nextVersion);
+    try {
+      await client.query(`DELETE FROM ${PG_SESSION_TABLE}`);
+    } catch {
+      throw new Error('No se pudieron cerrar las sesiones. Se canceló la restauración.');
+    }
     return { currentVersion, targetVersion: version, nextVersion };
   });
 }
