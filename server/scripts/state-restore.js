@@ -53,11 +53,20 @@ export async function runStateRestore(argv, {
       const plan = await previewStateRestore(pool, version);
       log(`Versión actual ${plan.currentVersion} (${plan.currentBytes} bytes).`);
       log(`Versión seleccionada ${plan.targetVersion} (${plan.targetBytes} bytes).`);
+      const { active, password, returning } = plan.accessChanges;
+      for (const [label, usernames] of [
+        ['Usuarios con cambio de estado activo', active],
+        ['Usuarios con cambio de contraseña', password],
+        ['Usuarios que reaparecerían', returning],
+      ]) {
+        log(`${label}: ${usernames.length}${usernames.length ? ` (${usernames.join(', ')})` : ''}.`);
+      }
     } else {
       const client = await pool.connect();
       try {
         const result = await restoreStateVersion(client, version);
         log(`Versión ${result.targetVersion} restaurada como ${result.nextVersion}. Se respaldó la versión ${result.currentVersion}.`);
+        log('Todas las sesiones se cerraron. Revisa usuarios y contraseñas: la versión restaurada puede reactivar cuentas o contraseñas anteriores.');
       } finally {
         client.release();
       }
