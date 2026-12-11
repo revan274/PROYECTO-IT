@@ -9,6 +9,7 @@ import { after, before, test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import { createUserPasswordHash } from './store.js';
+import { addBusinessHours } from '../shared/business-calendar.js';
 
 const ADMIN_PASSWORD = 'Admin.Integration.123';
 const REQUESTER_PASSWORD = 'Solicitante.Integration.123';
@@ -2352,4 +2353,43 @@ test('TASK-HD-030 una intención concurrente crea un solo ticket y claves distin
   assert.notEqual(independent.data.id, first.data.id);
   persisted = await readPersistedDb();
   assert.equal(persisted.tickets.filter((ticket) => ticket.descripcion === payload.descripcion).length, 2);
+});
+
+test('el alta de un solicitante siempre usa prioridad MEDIA y el SLA correspondiente', { concurrency: false }, async () => {
+  const requester = await login(REQUESTER_USER.username, REQUESTER_PASSWORD);
+  const technician = await login(TECH_USER.username, TECH_PASSWORD);
+  const body = {
+    tipoSolicitud: 'SOLICITUD_SERVICIO',
+    sucursal: 'TJ01',
+    descripcion: 'Solicitud de servicio para verificar la prioridad de alta',
+  };
+
+  for (const priorityFields of [{ prioridad: 'CRITICA' }, {}, { prioridad: 'URGENTE' }]) {
+    const { response, data: ticket } = await requestJson('/api/tickets', {
+      method: 'POST', token: requester.token, body: { ...body, ...priorityFields },
+    });
+    assert.equal(response.status, 201, JSON.stringify(ticket));
+    assert.equal(ticket.prioridad, 'MEDIA');
+    assert.equal(ticket.slaActual.horasAsignadas, 24);
+    const { zonaHoraria, jornada, feriados } = ticket.slaActual.calendario;
+    assert.equal(ticket.fechaLimite, addBusinessHours(Date.parse(ticket.fechaCreacion), 24, {
+      timeZone: zonaHoraria, schedule: jornada, holidays: feriados,
+    }));
+    assert.equal(ticket.historial[0].after.prioridad, 'MEDIA');
+    const persisted = await readPersistedDb();
+    const audit = persisted.auditoria.find((entry) => entry.accion === 'Nuevo Ticket' && entry.entidadId === ticket.id);
+    assert.equal(audit?.after.prioridad, 'MEDIA');
+  }
+
+  const critical = await requestJson('/api/tickets', {
+    method: 'POST', token: technician.token, body: { ...body, atencionTipo: 'REMOTO', prioridad: 'CRITICA' },
+  });
+  assert.equal(critical.response.status, 201, JSON.stringify(critical.data));
+  assert.equal(critical.data.prioridad, 'CRITICA');
+
+  const invalid = await requestJson('/api/tickets', {
+    method: 'POST', token: technician.token, body: { ...body, atencionTipo: 'REMOTO', prioridad: 'URGENTE' },
+  });
+  assert.equal(invalid.response.status, 400);
+  assert.equal(invalid.data.error, 'Prioridad no válida.');
 });

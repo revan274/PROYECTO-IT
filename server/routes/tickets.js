@@ -24,6 +24,7 @@ import path from 'node:path';
 import express from 'express';
 import { updateDb, now, nextId } from '../store.js';
 import { getRequestDb } from '../utils/helpers.js';
+import { isRequesterOnlyRole } from '../domain/roles.js';
 import { keepsAssetInFailureState, parseTicketPriority, parseTicketRequestType } from '../../shared/ticket-rules.js';
 import { avisar, planDeAvisoAlCrear, planDeAvisoAlResolver, planDeAvisoDeComentario, MOTIVOS } from '../modules/ticket-notifications.js';
 import { entregarNotificacion, NOTIFICATION_STATES } from '../modules/notification-ledger.js';
@@ -270,7 +271,9 @@ router.post('/', requireAuth, async (req, res, next) => {
     const areaId = asNonEmptyString(req.body?.areaId);
     const categoriaId = asNonEmptyString(req.body?.categoriaId);
     const sucursalInput = req.body?.sucursal;
-    const prioridad = req.body?.prioridad === undefined ? 'MEDIA' : parseTicketPriority(req.body.prioridad);
+    const prioridad = isRequesterOnlyRole(req.authUser?.rol) || req.body?.prioridad === undefined
+      ? 'MEDIA'
+      : parseTicketPriority(req.body.prioridad);
     const isEditorRole = canEditByRole(req.authUser?.rol);
     const atencionTipo = isEditorRole ? normalizeTicketAttentionType(req.body?.atencionTipo) : '';
     const hasTrasladoField = isEditorRole && req.body?.trasladoRequerido !== undefined;

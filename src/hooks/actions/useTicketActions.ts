@@ -142,7 +142,6 @@ export function useTicketActions({
     const atencionTipo = normalizeTicketAttentionType(formData.atencionTipo);
     const trasladoRequerido = normalizeTicketTravelRequired(formData.trasladoRequerido);
     const descripcionBase = String(formData.descripcion || '').trim();
-    const prioridad = formData.prioridad || 'MEDIA';
     const requesterUserId = Number(formData.requesterUserId || sessionUser?.id);
 
     const ticketValidationError = !isValidTicketBranchValue(sucursal)
@@ -179,9 +178,9 @@ export function useTicketActions({
       categoriaId,
       requesterUserId,
       sucursal,
-      prioridad,
     };
     if (canEdit) {
+      payload.prioridad = formData.prioridad || 'MEDIA';
       payload.atencionTipo = atencionTipo;
       if (trasladoRequerido !== undefined) payload.trasladoRequerido = trasladoRequerido;
       payload.asignadoA = formData.asignadoA || '';
