@@ -7,6 +7,8 @@ export interface LabelSheetItem {
   tag: string;
   sitio: string;
   area: string;
+  /** Ubicación exacta dentro del área (p. ej. "Caja Rápida 1"). Opcional. */
+  ubicacion?: string;
   descripcion: string;
   /** SVG del QR ya renderizado (confiable: lo genera qrcode.react en el cliente). */
   qrSvg: string;
@@ -35,7 +37,8 @@ export function buildAssetLabelSheetHtml(items: LabelSheetItem[], format: LabelS
   <div class="info">
     <p class="tag">${escapeHtml(item.tag)}</p>
     <p class="loc">${escapeHtml(ubicacion)}</p>
-    <p class="desc">${escapeHtml(item.descripcion)}</p>
+${item.ubicacion?.trim() ? `    <p class="place">${escapeHtml(item.ubicacion.trim())}</p>
+` : ''}    <p class="desc">${escapeHtml(item.descripcion)}</p>
   </div>
   <div class="stripe" style="background:${color}"></div>
 </div>`;
@@ -55,6 +58,7 @@ export function buildAssetLabelSheetHtml(items: LabelSheetItem[], format: LabelS
     .info { min-width: 0; }
     .tag { font-size: 11pt; font-weight: 700; letter-spacing: 0.3pt; }
     .loc { font-size: 7pt; font-weight: 600; }
+    .place { font-size: 6.5pt; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .desc { font-size: 6pt; color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .stripe { position: absolute; right: 0; top: 0; bottom: 0; width: 2.5mm; }
   </style>

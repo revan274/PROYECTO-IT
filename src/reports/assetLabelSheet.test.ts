@@ -6,6 +6,7 @@ const item = {
   tag: 'CPU-00042',
   sitio: 'TJ01',
   area: 'Cajas',
+  ubicacion: 'Caja Rápida 1',
   descripcion: 'Dell OptiPlex <3000>',
   qrSvg: '<svg data-test="qr"></svg>',
 };
@@ -22,6 +23,12 @@ describe('buildAssetLabelSheetHtml', () => {
     expect(html).toContain('#F58220');
     expect(html).toContain('<svg data-test="qr"></svg>');
     expect(html.match(/class="label"/g)).toHaveLength(2);
+  });
+
+  test('muestra la ubicación exacta en su propia línea y la omite si no hay', () => {
+    const html = buildAssetLabelSheetHtml([item, { ...item, tag: 'CPU-00043', ubicacion: '' }], 'carta', 'TJ01');
+    expect(html.match(/class="place"/g)).toHaveLength(1);
+    expect(html).toContain('<p class="place">Caja Rápida 1</p>');
   });
 
   test('térmica: una etiqueta por página', () => {

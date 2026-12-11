@@ -62,6 +62,7 @@ export function useAssetLabelBatch({ activos, showToast, refreshData, openPrintW
         tag: asset.tag,
         sitio: asset.sitio || '',
         area: asset.area || '',
+        ubicacion: asset.ubicacion || '',
         descripcion: [asset.tipo, asset.marca, asset.modelo].filter(Boolean).join(' '),
         qrSvg: svgs.get(asset.id) || '',
       }));
