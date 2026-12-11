@@ -20,6 +20,7 @@
     "deploy": "npm run build && wrangler deploy",
     "integrity:check": "node server/scripts/integrity-check.js",
     "persistence:measure": "node server/scripts/persistence-measure.js",
+    "state:restore": "node server/scripts/state-restore.js",
     "mail:check": "node server/scripts/mail-check.js"
   },
   "engines": {

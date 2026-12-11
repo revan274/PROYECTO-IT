@@ -10,7 +10,7 @@ import {
   DEFAULT_ROLE_CATALOG,
   normalizeStoredUserRole,
 } from './domain/roles.js';
-import { mutatePostgresStateWithLock } from './modules/postgres-state.js';
+import { mutatePostgresStateWithLock, normalizePostgresStateWithLock } from './modules/postgres-state.js';
 import { normalizeTicketDates, syncTicketCycle } from './domain/ticket-lifecycle.js';
 import { buildPoolOptions, attachPoolErrorHandler, withPgRetry } from './modules/postgres-pool.js';
 import { leerEnteroDeEntorno } from './utils/env.js';
@@ -983,6 +983,15 @@ async function ensurePgState() {
         ALTER TABLE ${PG_STATE_TABLE}
         ADD COLUMN IF NOT EXISTS version BIGINT NOT NULL DEFAULT 1
       `);
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS mesa_it_state_history (
+          version INTEGER PRIMARY KEY,
+          data JSONB NOT NULL,
+          bytes INTEGER NOT NULL,
+          origen TEXT NOT NULL CHECK (origen IN ('mutacion', 'arranque', 'restauracion')),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `);
 
       const existing = await pool.query(`SELECT id FROM ${PG_STATE_TABLE} WHERE id = 1`);
       if (!existing.rowCount) {
@@ -1002,29 +1011,7 @@ async function ensurePgState() {
 
       const client = await pool.connect();
       try {
-        await client.query('BEGIN');
-        const result = await client.query(
-          `SELECT data, version FROM ${PG_STATE_TABLE} WHERE id = 1 FOR UPDATE`,
-        );
-        const rawDb = result.rows[0]?.data || {};
-        const currentVersion = Math.max(1, Math.trunc(Number(result.rows[0]?.version) || 1));
-        const normalized = normalizeDbShape(rawDb);
-        normalized.meta.revision = currentVersion;
-
-        if (JSON.stringify(normalized) !== JSON.stringify(rawDb)) {
-          const nextVersion = currentVersion + 1;
-          normalized.meta.revision = nextVersion;
-          await client.query(
-            `UPDATE ${PG_STATE_TABLE}
-             SET data = $1::jsonb, version = $2, updated_at = NOW()
-             WHERE id = 1`,
-            [JSON.stringify(normalized), nextVersion],
-          );
-        }
-        await client.query('COMMIT');
-      } catch (error) {
-        await client.query('ROLLBACK').catch(() => undefined);
-        throw error;
+        await normalizePostgresStateWithLock(client, normalizeDbShape);
       } finally {
         client.release();
       }

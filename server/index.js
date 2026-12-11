@@ -22,6 +22,7 @@ import {
   verifyMailConnection,
 } from './modules/mailer.js';
 import { createNotificationLedger } from './modules/notification-ledger.js';
+import { getStateHistoryDiagnostics } from './modules/postgres-state.js';
 import { iniciarVigilanteDeSla, leerMinutosDeAviso } from './modules/sla-watcher.js';
 import { esUsuarioDeAtencion, escapeHtml } from './modules/ticket-notifications.js';
 import {
@@ -859,6 +860,21 @@ app.get('/api/diagnostics/storage', requireAuth, async (req, res, next) => {
       },
       integrity: integridad.counts,
     });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get('/api/diagnostics/state-history', (_req, res, next) => {
+  res.set('Cache-Control', 'private, no-store');
+  next();
+}, requireAuth, async (req, res, next) => {
+  try {
+    if (!ensurePermission(req, res, 'diagnostics.read')) return;
+    if (getStorageBackend() === 'file') {
+      return res.json({ enabled: false, backend: 'file' });
+    }
+    return res.json(await getStateHistoryDiagnostics(await getSharedPostgresPool()));
   } catch (error) {
     next(error);
   }
