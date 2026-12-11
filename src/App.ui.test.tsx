@@ -526,7 +526,7 @@ describe('App UI flow', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Escanear QR/i }));
 
-    fireEvent.change(screen.getByPlaceholderText(/mtiqr1 del QR firmado/i), {
+    fireEvent.change(screen.getByPlaceholderText(/QR, el tag o el número de serie/i), {
       target: { value: 'mtiqr0.1.POS-001' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Resolver QR/i }));
