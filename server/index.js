@@ -1,4 +1,5 @@
 import { linkTicketAssets, resolveAssetBranchCode } from '../shared/asset-relations.js';
+import { normalizeAssetArea } from '../shared/asset-identity.js';
 import { existsSync, readdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
@@ -197,7 +198,7 @@ const ASSET_FIELDS = [
   'tag', 'tipo', 'marca', 'modelo', 'ubicacion', 'nombreVisible', 'estado', 'serial',
   'fechaCompra', 'idInterno', 'equipo', 'cpu', 'ram', 'ramTipo', 'disco',
   'tipoDisco', 'macAddress', 'ipAddress', 'responsable', 'departamento',
-  'edo', 'anydesk', 'aniosVida', 'comentarios',
+  'edo', 'anydesk', 'aniosVida', 'comentarios', 'sitio', 'area',
 ];
 
 // --- App middleware setup ---
@@ -440,7 +441,8 @@ function normalizeAssetPayload(payload, { mode = 'create' } = {}) {
   const rawMac = asNonEmptyString(payload?.macAddress || payload?.mac);
   const rawIp = asNonEmptyString(payload?.ipAddress || payload?.ip);
 
-  const tag = normalizeAssetTag(payload?.tag || payload?.idInterno || payload?.serial);
+  // Solo la importación deduce el tag del id interno o la serie; una alta manual sin tag recibe el consecutivo.
+  const tag = normalizeAssetTag(fromImport ? (payload?.tag || payload?.idInterno || payload?.serial) : payload?.tag);
   const tipo = asNonEmptyString(payload?.tipo || payload?.equipo).toUpperCase();
   const marca = asNonEmptyString(payload?.marca);
   const modelo = asNonEmptyString(payload?.modelo);
@@ -463,17 +465,26 @@ function normalizeAssetPayload(payload, { mode = 'create' } = {}) {
       errors.push('Sin identificador (tag/serial/idInterno/mac)');
     }
   } else {
-    if (!tag || !tipo || !marca || !ubicacion || !serial) {
+    if (!tipo || !marca || !ubicacion || !serial) {
       errors.push('Campos requeridos incompletos para activo');
     }
   }
+
+  const rawArea = asNonEmptyString(payload?.area);
+  const area = normalizeAssetArea(rawArea);
+  if (rawArea && !area) {
+    errors.push('Área no válida');
+  }
+  const sitio = asNonEmptyString(payload?.sitio).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
 
   if (errors.length > 0) {
     return { ok: false, errors };
   }
 
   const normalized = {
-    tag: tag || normalizeAssetTag(`${equipo || 'ACT'}-${payload?.rowNumber || Date.now()}`),
+    tag: tag || (fromImport ? normalizeAssetTag(`${equipo || 'ACT'}-${payload?.rowNumber || Date.now()}`) : ''),
+    sitio,
+    area,
     tipo,
     marca,
     modelo,
@@ -504,7 +515,10 @@ function normalizeAssetPayload(payload, { mode = 'create' } = {}) {
 
 function finalizeAsset(asset) {
   const copy = { ...asset };
-  copy.tag = normalizeAssetTag(copy.tag) || normalizeAssetTag(`${copy.equipo || 'ACT'}-${Date.now()}`);
+  copy.tag = normalizeAssetTag(copy.tag);
+  copy.sitio = asNonEmptyString(copy.sitio).toUpperCase();
+  copy.area = normalizeAssetArea(copy.area);
+  copy.etiquetaImpresa = copy.etiquetaImpresa === true;
   copy.tipo = asNonEmptyString(copy.tipo || copy.equipo || 'EQUIPO').toUpperCase() || 'EQUIPO';
   copy.marca = asNonEmptyString(copy.marca) || 'SIN MARCA';
   copy.modelo = asNonEmptyString(copy.modelo);

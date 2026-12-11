@@ -1,7 +1,8 @@
 import { linkTicketAssets, ticketReferencesAsset } from '../../shared/asset-relations.js';
 import express from 'express';
 import { readDb, updateDb, nextId } from '../store.js';
-import { getRequestDb } from '../utils/helpers.js';
+import { allocateAssetTag } from '../../shared/asset-identity.js';
+import { getBranchCodesFromCatalog, getRequestDb } from '../utils/helpers.js';
 
 export function createActivosRouter({
   requireAuth,
@@ -27,6 +28,10 @@ export function createActivosRouter({
   buildSignedAssetQrToken,
 }) {
   const router = express.Router();
+
+  function invalidSite(db, sitio) {
+    return Boolean(sitio) && !getBranchCodesFromCatalog(db).has(sitio);
+  }
 
 router.get('/riesgos', requireAuth, async (req, res, next) => {
   try {
@@ -168,6 +173,8 @@ router.post('/', requireAuth, async (req, res, next) => {
     const normalized = finalizeAsset(parsed.item);
 
     const created = await updateDb((db) => {
+      if (invalidSite(db, normalized.sitio)) return { ok: false, code: 'INVALID_SITE' };
+      if (!normalized.tag) normalized.tag = allocateAssetTag(db, normalized.tipo);
       const indexes = buildAssetIndexes(db.activos);
       const conflicts = findAssetConflicts(indexes, normalized, null);
       if (conflicts.length > 0) {
@@ -191,6 +198,9 @@ router.post('/', requireAuth, async (req, res, next) => {
 
     if (!created?.ok && created?.code === 'CONFLICT') {
       return res.status(409).json({ error: `Activo duplicado por: ${created.fields.join(', ')}` });
+    }
+    if (!created?.ok && created?.code === 'INVALID_SITE') {
+      return res.status(400).json({ error: 'Sitio no válido.' });
     }
     if (!created?.ok) {
       return res.status(500).json({ error: 'No se pudo registrar el activo.' });
@@ -217,6 +227,8 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
     const updated = await updateDb((db) => {
       const idx = db.activos.findIndex((item) => Number(item.id) === Number(id));
       if (idx < 0) return { ok: false, code: 'NOT_FOUND' };
+      if (invalidSite(db, normalized.sitio)) return { ok: false, code: 'INVALID_SITE' };
+      if (!normalized.tag) normalized.tag = db.activos[idx].tag;
 
       const indexes = buildAssetIndexes(db.activos);
       const conflicts = findAssetConflicts(indexes, normalized, id);
@@ -224,7 +236,7 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
         return { ok: false, code: 'CONFLICT', fields: conflicts };
       }
 
-      const nextItem = { ...db.activos[idx], ...normalized, id };
+      const nextItem = { ...db.activos[idx], ...normalized, id, etiquetaImpresa: db.activos[idx].etiquetaImpresa === true };
       db.activos[idx] = nextItem;
       linkTicketAssets(db);
       pushAuditWithContext(db, req, {
@@ -245,6 +257,9 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
     }
     if (!updated?.ok && updated?.code === 'CONFLICT') {
       return res.status(409).json({ error: `Activo duplicado por: ${updated.fields.join(', ')}` });
+    }
+    if (!updated?.ok && updated?.code === 'INVALID_SITE') {
+      return res.status(400).json({ error: 'Sitio no válido.' });
     }
     if (!updated?.ok) {
       return res.status(500).json({ error: 'No se pudo actualizar el activo.' });

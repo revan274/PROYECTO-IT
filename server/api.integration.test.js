@@ -2409,3 +2409,48 @@ test('el alta de un solicitante siempre usa prioridad MEDIA y el SLA correspondi
   assert.equal(invalid.response.status, 400);
   assert.equal(invalid.data.error, 'Prioridad no válida.');
 });
+
+test('POST /api/activos sin tag asigna PREFIJO-NNNNN y guarda sitio y área', { concurrency: false }, async () => {
+  const session = await login(ADMIN_USER.username, ADMIN_PASSWORD);
+  const base = {
+    tipo: 'Laptop',
+    marca: 'HP',
+    modelo: 'ProBook 440',
+    ubicacion: 'Escritorio gerente',
+    serial: 'SN-FASE1-0001',
+    sitio: 'tj01',
+    area: 'gerencia',
+  };
+
+  const first = await requestJson('/api/activos', { method: 'POST', token: session.token, body: base });
+  assert.equal(first.response.status, 201, JSON.stringify(first.data));
+  assert.match(first.data.tag, /^LAP-\d{5}$/);
+  assert.equal(first.data.sitio, 'TJ01');
+  assert.equal(first.data.area, 'Gerencia');
+  assert.equal(first.data.etiquetaImpresa, false);
+
+  const second = await requestJson('/api/activos', {
+    method: 'POST',
+    token: session.token,
+    body: { ...base, tipo: 'Monitor', serial: 'SN-FASE1-0002' },
+  });
+  assert.equal(second.response.status, 201, JSON.stringify(second.data));
+  assert.match(second.data.tag, /^MON-\d{5}$/);
+  assert.equal(Number(second.data.tag.slice(4)), Number(first.data.tag.slice(4)) + 1);
+
+  const badSite = await requestJson('/api/activos', {
+    method: 'POST',
+    token: session.token,
+    body: { ...base, serial: 'SN-FASE1-0003', sitio: 'CEDIS' },
+  });
+  assert.equal(badSite.response.status, 400);
+  assert.match(badSite.data.error, /Sitio no válido/);
+
+  const badArea = await requestJson('/api/activos', {
+    method: 'POST',
+    token: session.token,
+    body: { ...base, serial: 'SN-FASE1-0004', area: 'Azotea' },
+  });
+  assert.equal(badArea.response.status, 400);
+  assert.match(badArea.data.error, /Área no válida/);
+});
