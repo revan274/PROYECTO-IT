@@ -257,7 +257,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               size="toolbar"
               onClick={() => {
                 setQrManualInput('');
-                setQrScannerStatus('Escanea un QR firmado (mtiqr1).');
+                setQrScannerStatus('Escanea el QR, el tag o el número de serie.');
                 setShowQrScanner(true);
               }}
             >
