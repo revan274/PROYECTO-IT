@@ -12,6 +12,7 @@ import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
 import type {
   Activo,
+  CatalogBranch,
   DuplicateRiskItem,
   EstadoActivo,
   FormDataState,
@@ -57,6 +58,7 @@ interface AssetFormModalConfig {
   onClose: () => void;
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void | Promise<void>;
   onChange: (updates: Partial<FormDataState>) => void;
+  sitios: CatalogBranch[];
 }
 
 interface InventoryViewProps {
@@ -545,6 +547,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         onClose={assetFormModal.onClose}
         onSubmit={assetFormModal.onSubmit}
         onChange={assetFormModal.onChange}
+        sitios={assetFormModal.sitios}
       />
       <ImportPreviewModal
         open={importPreviewOpen}

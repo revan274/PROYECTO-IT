@@ -2299,6 +2299,7 @@ export default function App() {
                         onClose: closeModal,
                         onSubmit: handleSave,
                         onChange: updateFormData,
+                        sitios: catalogos.sucursales,
                       }}
                     />,
                   ),

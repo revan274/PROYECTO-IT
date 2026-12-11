@@ -96,6 +96,9 @@ export interface Activo {
   marca: string;
   modelo?: string;
   ubicacion: string;
+  sitio?: string;
+  area?: string;
+  etiquetaImpresa?: boolean;
   nombreVisible?: string;
   estado: EstadoActivo;
   serial: string;
@@ -469,6 +472,8 @@ export interface FormDataState {
   marca?: string;
   modelo?: string;
   ubicacion?: string;
+  sitio?: string;
+  area?: string;
   nombreVisible?: string;
   serial?: string;
   fechaCompra?: string;
