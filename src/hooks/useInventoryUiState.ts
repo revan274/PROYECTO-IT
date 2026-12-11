@@ -51,6 +51,7 @@ export function useInventoryUiState({ insumos }: UseInventoryUiStateOptions) {
 
   const [isImportingInventory, setIsImportingInventory] = useState(false);
   const [inventoryDepartmentFilter, setInventoryDepartmentFilter] = useState('TODOS');
+  const [inventorySiteFilter, setInventorySiteFilter] = useState('TODOS');
   const [inventoryEquipmentFilter, setInventoryEquipmentFilter] = useState('TODOS');
   const [inventoryStatusFilter, setInventoryStatusFilter] = useState<'TODOS' | EstadoActivo>('TODOS');
   const [inventoryRiskFilter, setInventoryRiskFilter] = useState<InventoryRiskFilter>('TODOS');
@@ -154,6 +155,7 @@ export function useInventoryUiState({ insumos }: UseInventoryUiStateOptions) {
     supplyStockDrafts, setSupplyStockDrafts,
     isImportingInventory, setIsImportingInventory,
     inventoryDepartmentFilter, setInventoryDepartmentFilter,
+    inventorySiteFilter, setInventorySiteFilter,
     inventoryEquipmentFilter, setInventoryEquipmentFilter,
     inventoryStatusFilter, setInventoryStatusFilter,
     inventoryRiskFilter, setInventoryRiskFilter,

@@ -19,6 +19,8 @@ interface AssetDirectoryDataOptions {
   activos: Activo[];
   searchTokens: string[];
   departmentFilter: string;
+  /** 'TODOS', 'SIN' (sin sitio) o un código de sitio. */
+  siteFilter?: string;
   equipmentFilter: string;
   statusFilter: 'TODOS' | EstadoActivo;
   riskFilter: InventoryRiskFilter;
@@ -39,6 +41,7 @@ export function deriveAssetDirectoryData({
   activos,
   searchTokens,
   departmentFilter,
+  siteFilter = 'TODOS',
   equipmentFilter,
   statusFilter,
   riskFilter,
@@ -71,6 +74,8 @@ export function deriveAssetDirectoryData({
       return false;
     }
     if (statusFilter !== 'TODOS' && asset.estado !== statusFilter) return false;
+    if (siteFilter === 'SIN' && asset.sitio) return false;
+    if (siteFilter !== 'TODOS' && siteFilter !== 'SIN' && asset.sitio !== siteFilter) return false;
 
     const ip = (asset.ipAddress || '').trim();
     const mac = (asset.macAddress || '').trim().toLowerCase();
@@ -145,6 +150,7 @@ export function useAssetDirectoryData(options: AssetDirectoryDataOptions) {
     activos,
     searchTokens,
     departmentFilter,
+    siteFilter,
     equipmentFilter,
     statusFilter,
     riskFilter,
@@ -157,6 +163,7 @@ export function useAssetDirectoryData(options: AssetDirectoryDataOptions) {
       activos,
       searchTokens,
       departmentFilter,
+      siteFilter,
       equipmentFilter,
       statusFilter,
       riskFilter,
@@ -169,6 +176,7 @@ export function useAssetDirectoryData(options: AssetDirectoryDataOptions) {
       equipmentFilter,
       riskFilter,
       searchTokens,
+      siteFilter,
       sortDirection,
       sortField,
       statusFilter,
