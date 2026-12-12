@@ -365,6 +365,8 @@ export default function App() {
     setTicketCommentDrafts,
     ticketCommentResponseRequests,
     setTicketCommentResponseRequests,
+    ticketInternalNotes,
+    setTicketInternalNotes,
     ticketAttachmentLoadingId,
     setTicketAttachmentLoadingId,
   } = useTicketUiState();
@@ -797,6 +799,8 @@ export default function App() {
     ticketCommentDrafts,
     setTicketCommentResponseRequests,
     ticketCommentResponseRequests,
+    ticketInternalNotes,
+    setTicketInternalNotes,
     setTicketAttachmentLoadingId,
   });
 
@@ -1999,6 +2003,10 @@ export default function App() {
     (ticketId: number) => { void agregarComentarioTicket(ticketId); },
     [agregarComentarioTicket],
   );
+  const handleInternalNoteChange = useCallback((ticketId: number, value: boolean) => {
+    setTicketInternalNotes((prev) => ({ ...prev, [ticketId]: value }));
+    if (value) setTicketCommentResponseRequests((prev) => ({ ...prev, [ticketId]: false }));
+  }, [setTicketInternalNotes, setTicketCommentResponseRequests]);
 
   if (!sessionUser) {
     return (
@@ -2519,6 +2527,7 @@ export default function App() {
                     ticketAttachmentLoadingId={ticketAttachmentLoadingId}
                     ticketCommentDrafts={ticketCommentDrafts}
                     ticketCommentResponseRequests={ticketCommentResponseRequests}
+                    ticketInternalNotes={ticketInternalNotes}
                     formatTicketBranchFromCatalog={formatTicketBranchFromCatalog}
                     formatCargoFromCatalog={formatCargoFromCatalog}
                     formatDateTime={formatDateTime}
@@ -2562,6 +2571,7 @@ export default function App() {
                     onDeleteAttachment={handleDeleteAttachment}
                     onCommentDraftChange={handleCommentDraftChange}
                     onCommentResponseRequestChange={handleCommentResponseRequestChange}
+                    onInternalNoteChange={handleInternalNoteChange}
                     onSaveComment={handleSaveComment}
                     onLoadTicketDetail={fetchTicketDetail}
                     ticketFormModal={{

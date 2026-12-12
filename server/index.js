@@ -1266,7 +1266,7 @@ app.get('/api/bootstrap', requireAuth, async (req, res, next) => {
         ? db.activos.filter((a) => a.activo !== false).map((a) => ({ id: a.id, tag: a.tag, tipo: a.tipo, ubicacion: a.ubicacion, departamento: a.departamento, nombreVisible: a.nombreVisible }))
         : db.activos.map((asset) => stripSensitiveAssetFields(asset, rol)),
       insumos: requesterOnly ? [] : db.insumos.filter(isSupplyActive),
-      tickets: visibleTickets.map(serializeTicketSummary),
+      tickets: visibleTickets.map((ticket) => serializeTicketSummary(ticket, req.authUser)),
       auditoria: requesterOnly ? [] : getBootstrapAuditRows(db.auditoria),
       users: requesterOnly ? [] : users,
       catalogos: getCatalogsFromDb(db),

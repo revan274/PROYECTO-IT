@@ -511,7 +511,9 @@ function sanitizeAuditSnapshot(value, depth = 0) {
   if (typeof value === 'number' || typeof value === 'boolean') return value;
   if (value instanceof Date) return value.toISOString();
   if (Array.isArray(value)) {
-    return value.slice(0, 30).map((item) => sanitizeAuditSnapshot(item, depth + 1));
+    // La auditoría es visible para consulta incluso cuando el snapshot contiene tickets.
+    return value.filter((item) => item?.interna !== true).slice(0, 30)
+      .map((item) => sanitizeAuditSnapshot(item, depth + 1));
   }
   if (typeof value !== 'object') return String(value).slice(0, 400);
 

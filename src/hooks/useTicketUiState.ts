@@ -20,6 +20,7 @@ export function useTicketUiState() {
   const [ticketDateTo, setTicketDateTo] = useState('');
   const [ticketCommentDrafts, setTicketCommentDrafts] = useState<Record<number, string>>({});
   const [ticketCommentResponseRequests, setTicketCommentResponseRequests] = useState<Record<number, boolean>>({});
+  const [ticketInternalNotes, setTicketInternalNotes] = useState<Record<number, boolean>>({});
   const [ticketAttachmentLoadingId, setTicketAttachmentLoadingId] = useState<number | null>(null);
 
   return {
@@ -38,6 +39,7 @@ export function useTicketUiState() {
     ticketDateTo, setTicketDateTo,
     ticketCommentDrafts, setTicketCommentDrafts,
     ticketCommentResponseRequests, setTicketCommentResponseRequests,
+    ticketInternalNotes, setTicketInternalNotes,
     ticketAttachmentLoadingId, setTicketAttachmentLoadingId,
   };
 }

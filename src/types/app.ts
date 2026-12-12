@@ -327,6 +327,7 @@ export interface TicketItem {
 }
 
 export interface TicketHistoryEntry {
+  interna?: boolean;
   fecha: string | null;
   fechaLegacy?: string;
   actorId?: number | null;
