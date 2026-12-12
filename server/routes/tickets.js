@@ -1166,7 +1166,9 @@ router.post('/:id/retention', requireAuth, async (req, res, next) => {
         usuario: metadata.usuario, modulo: 'tickets', entidad: 'ticket', entidadId: id, meta: metadata });
       return { status: 200, ticket };
     });
-    return res.status(result.status).json(result.error ? { error: result.error } : result.ticket);
+    return res.status(result.status).json(result.error
+      ? { error: result.error }
+      : serializeTicket(result.ticket, req.authUser));
   } catch (error) { next(error); }
 });
 

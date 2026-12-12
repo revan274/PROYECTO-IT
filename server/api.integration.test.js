@@ -1901,7 +1901,8 @@ test('TASK-HD-002 cancelacion conserva expediente y binarios; purga y reactivaci
   assert.equal(cancelled.data.cancelacion.estadoAnterior, 'Abierto');
   assert.equal(new Date(cancelled.data.cancelacion.fecha).toISOString(), cancelled.data.cancelacion.fecha);
   assert.deepEqual(cancelled.data.historial.slice(1), original.historial);
-  assert.deepEqual(cancelled.data.attachments, original.attachments);
+  assert.deepEqual(cancelled.data.attachments, upload.data.ticket.attachments);
+  assert.deepEqual((await readPersistedDb()).tickets.find((item) => item.id === created.data.id).attachments, original.attachments);
   for (const token of [tech.token, admin.token, requester.token]) {
     assert.equal((await requestJson(url, { method: 'DELETE', token })).response.status, 403);
   }
@@ -2470,4 +2471,19 @@ test('las notas internas quedan restringidas a IT en todos los contratos HTTP y 
   assert.equal(JSON.stringify(comment.data).includes(secret), false);
   const persisted = (await readPersistedDb()).tickets.find((ticket) => ticket.id === id);
   assert.ok(persisted.historial.some((entry) => entry.interna && entry.comentario === secret));
+  const cancelled = await requestJson(url + '/retention', {
+    method: 'POST', token: requester.token, body: { accion: 'cancelar', motivo: 'Solicitud retirada por el dueño' },
+  });
+  assert.equal(cancelled.response.status, 200, JSON.stringify(cancelled.data));
+  assert.equal(JSON.stringify(cancelled.data).includes(secret), false, 'la respuesta de cancelación debe filtrar las notas internas');
+  assert.equal(cancelled.data.historial.some((entry) => entry.interna === true), false);
+  assert.ok((await readPersistedDb()).tickets.find((ticket) => ticket.id === id)
+    .historial.some((entry) => entry.interna === true && entry.comentario === secret));
+  for (const token of [requester.token, reader.token]) {
+    const detail = await requestJson(url, { token });
+    assert.equal(detail.response.status, 200);
+    assert.equal(JSON.stringify(detail.data).includes(secret), false);
+  }
+  const auditAfterCancellation = await requestJson('/api/auditoria?all=1', { token: reader.token });
+  assert.equal(JSON.stringify(auditAfterCancellation.data).includes(secret), false);
 });
