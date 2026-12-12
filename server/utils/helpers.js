@@ -331,6 +331,7 @@ export function serializeTicketSummary(ticket, user) {
     historialCount: history.length,
     attachmentCount: attachments.length,
     ultimoComentario: latestComment ? asNonEmptyString(latestComment.comentario) : '',
+    ultimoComentarioInterno: latestComment?.interna === true,
   };
 }
 

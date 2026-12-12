@@ -38,6 +38,21 @@ type TicketAttachmentRow = TicketAttachment;
 type TicketRow = TicketItem;
 type TechnicianOption = Pick<UserItem, 'id' | 'nombre' | 'username' | 'rol' | 'activo' | 'departamento'>;
 
+function TicketCommentCheckbox({ id, children, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label htmlFor={id} className="flex w-fit items-center gap-2 text-xs font-medium text-text-muted">
+      <Input
+        {...props}
+        id={id}
+        variant="plain"
+        type="checkbox"
+        className="h-4 w-4 rounded border-border-strong text-brand focus:ring-brand"
+      />
+      {children}
+    </label>
+  );
+}
+
 interface TicketFormModalConfig {
   isOpen: boolean;
   title: string;
@@ -589,7 +604,7 @@ export function TicketsView({
                   </p>
                   {ticket.ultimoComentario && (
                     <p className="mt-2 line-clamp-2 text-xs font-medium text-text-muted">
-                      Último comentario: {ticket.ultimoComentario}
+                      {ticket.ultimoComentarioInterno ? 'Última nota interna:' : 'Último comentario:'} {ticket.ultimoComentario}
                     </p>
                   )}
                 </div>
@@ -858,32 +873,26 @@ export function TicketsView({
                   </Button>
                 </div>
                 {can(ticketFormModal.sessionUser?.rol, 'tickets.internalNotes') && (
-                  <label htmlFor={`ticket-internal-note-${ticket.id}`}>
-                    <Input
-                      id={`ticket-internal-note-${ticket.id}`}
-                      type="checkbox"
-                      checked={ticketInternalNotes[ticket.id] === true}
-                      disabled={!canCreateComments}
-                      onChange={(event) => {
-                        onInternalNoteChange(ticket.id, event.target.checked);
-                        if (event.target.checked) onCommentResponseRequestChange(ticket.id, false);
-                      }}
-                    />
+                  <TicketCommentCheckbox
+                    id={`ticket-internal-note-${ticket.id}`}
+                    checked={ticketInternalNotes[ticket.id] === true}
+                    disabled={!canCreateComments}
+                    onChange={(event) => {
+                      onInternalNoteChange(ticket.id, event.target.checked);
+                      if (event.target.checked) onCommentResponseRequestChange(ticket.id, false);
+                    }}
+                  >
                     Nota interna (solo la ve el equipo de IT)
-                  </label>
+                  </TicketCommentCheckbox>
                 )}
-                <label htmlFor={`ticket-comment-response-${ticket.id}`} className="flex w-fit items-center gap-2 text-xs font-medium text-text-muted">
-                  <Input
-                    id={`ticket-comment-response-${ticket.id}`}
-                    variant="plain"
-                    type="checkbox"
-                    checked={ticketCommentResponseRequests[ticket.id] === true}
-                    disabled={!canCreateComments || ticketInternalNotes[ticket.id] === true}
-                    onChange={(event) => onCommentResponseRequestChange(ticket.id, event.target.checked)}
-                    className="h-4 w-4 rounded border-border-strong text-brand focus:ring-brand"
-                  />
+                <TicketCommentCheckbox
+                  id={`ticket-comment-response-${ticket.id}`}
+                  checked={ticketCommentResponseRequests[ticket.id] === true}
+                  disabled={!canCreateComments || ticketInternalNotes[ticket.id] === true}
+                  onChange={(event) => onCommentResponseRequestChange(ticket.id, event.target.checked)}
+                >
                   Este comentario requiere respuesta y debe notificar al otro participante
-                </label>
+                </TicketCommentCheckbox>
               </div>
 
               <section className="space-y-3 rounded-(--radius-control) border border-border bg-surface-sunken p-4 lg:col-span-2" aria-label={`Cronología del ticket ${ticket.id}`}>

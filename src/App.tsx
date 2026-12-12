@@ -588,6 +588,8 @@ export default function App() {
     setIsQrScannerActive,
     setIsResolvingQr,
     setTicketCommentDrafts,
+    setTicketInternalNotes,
+    setTicketCommentResponseRequests,
     setTicketAttachmentLoadingId,
     setReportPresetName,
     setReportFilterPresets,

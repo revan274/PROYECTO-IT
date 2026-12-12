@@ -363,6 +363,8 @@ describe('App UI flow', () => {
     expect(fetchMock.mock.calls.some(([input]) => /^\/api\/tickets\/\d+$/.test(getRequestPath(input)))).toBe(true);
     const internal = screen.getByLabelText('Nota interna (solo la ve el equipo de IT)');
     const response = screen.getByLabelText('Este comentario requiere respuesta y debe notificar al otro participante') as HTMLInputElement;
+    expect(internal.className).toBe(response.className);
+    expect(internal.closest('label')?.className).toBe(response.closest('label')?.className);
     fireEvent.click(response);
     expect(response.checked).toBe(true);
     fireEvent.click(internal);
@@ -372,14 +374,15 @@ describe('App UI flow', () => {
 
   test('el técnico conserva el borrador de una nota fallida y lo limpia al guardar', async () => {
     const technician = { ...ADMIN_USER, rol: 'tecnico' };
-    const detail = { ...buildAdminBootstrap().tickets[1], historial: [], attachments: [] };
+    const summary = { ...buildAdminBootstrap().tickets[1], ultimoComentarioInterno: true, ultimoComentario: 'Resumen privado de IT' };
+    const detail = { ...summary, historial: [], attachments: [] };
     let attempts = 0;
     const sent: unknown[] = [];
     installFetchMock([
       { method: 'POST', path: '/api/auth/login', response: {
         user: technician, token: 'token-notas-tecnico', loggedAt: '2026-03-30T18:00:00.000Z',
       } },
-      { method: 'GET', path: '/api/bootstrap', response: buildAdminBootstrap() },
+      { method: 'GET', path: '/api/bootstrap', response: { ...buildAdminBootstrap(), tickets: [summary] } },
       { method: 'GET', path: '/api/tickets/702', response: detail },
       { method: 'POST', path: '/api/tickets/702/comments', response: (_input: string | URL | Request, init?: RequestInit) => {
         sent.push(JSON.parse(String(init?.body)));
@@ -391,6 +394,7 @@ describe('App UI flow', () => {
     fillLoginForm(technician.username, 'Tecnico.Ui.123');
     await screen.findByText('Conectado');
     fireEvent.click(screen.getByRole('link', { name: /^Tickets$/i }));
+    await screen.findByText('Última nota interna: Resumen privado de IT');
     fireEvent.click((await screen.findAllByRole('button', { name: /Ver detalle/i }))[0]);
     const note = await screen.findByLabelText('Nota interna (solo la ve el equipo de IT)') as HTMLInputElement;
     const draft = screen.getByPlaceholderText('Agregar comentario...') as HTMLInputElement;
@@ -408,6 +412,61 @@ describe('App UI flow', () => {
       { comentario: 'Borrador reservado de IT', requiereRespuesta: false, interna: true },
       { comentario: 'Borrador reservado de IT', requiereRespuesta: false, interna: true },
     ]);
+  });
+
+  test.each(['interna', 'respuesta'] as const)('cerrar sesión limpia la marca %s antes de que comente el solicitante', async (mark) => {
+    const technician = { ...ADMIN_USER, rol: 'tecnico' };
+    const requesterBootstrap = buildRequesterBootstrap();
+    const detail = { ...requesterBootstrap.tickets[0], historial: [], attachments: [] };
+    let requesterSession = false;
+    const sent: unknown[] = [];
+    installFetchMock([
+      { method: 'POST', path: '/api/auth/login', response: (_input: string | URL | Request, init?: RequestInit) => {
+        requesterSession = JSON.parse(String(init?.body)).username === REQUESTER_USER.username;
+        return {
+          user: requesterSession ? REQUESTER_USER : technician,
+          token: requesterSession ? 'token-solicitante-relogin' : 'token-tecnico-relogin',
+          loggedAt: '2026-03-30T18:00:00.000Z',
+        };
+      } },
+      { method: 'POST', path: '/api/auth/logout', response: { ok: true } },
+      { method: 'GET', path: '/api/bootstrap', response: () => requesterSession
+        ? requesterBootstrap
+        : { ...buildAdminBootstrap(), tickets: requesterBootstrap.tickets } },
+      { method: 'GET', path: '/api/tickets/801', response: detail },
+      { method: 'POST', path: '/api/tickets/801/comments', response: (_input: string | URL | Request, init?: RequestInit) => {
+        sent.push(JSON.parse(String(init?.body)));
+        return createJsonResponse(detail, 201);
+      } },
+    ]);
+    renderApp();
+    fillLoginForm(technician.username, 'Tecnico.Ui.123');
+    await screen.findByText('Conectado');
+    fireEvent.click(screen.getByRole('link', { name: /^Tickets$/i }));
+    fireEvent.click((await screen.findAllByRole('button', { name: /Ver detalle/i }))[0]);
+    const label = mark === 'interna'
+      ? 'Nota interna (solo la ve el equipo de IT)'
+      : 'Este comentario requiere respuesta y debe notificar al otro participante';
+    const checkbox = await screen.findByLabelText(label) as HTMLInputElement;
+    fireEvent.click(checkbox);
+    expect(checkbox.checked).toBe(true);
+    fireEvent.change(screen.getByPlaceholderText('Agregar comentario...'), { target: { value: 'Borrador del técnico' } });
+    fireEvent.click(screen.getByRole('button', { name: /Cerrar sesión/i }));
+    await screen.findByRole('button', { name: /Iniciar Sesi[oó]n/i });
+    fillLoginForm(REQUESTER_USER.username, 'Solicitante.Ui.123');
+    await screen.findByText('Tickets IT');
+    await screen.findByText('Último comentario: Generado en pruebas UI');
+    fireEvent.click((await screen.findAllByRole('button', { name: /Ver detalle/i }))[0]);
+    const draft = await screen.findByPlaceholderText('Agregar comentario...') as HTMLInputElement;
+    expect(draft.value).toBe('');
+    expect(screen.queryByLabelText('Nota interna (solo la ve el equipo de IT)')).toBeNull();
+    const response = screen.getByLabelText('Este comentario requiere respuesta y debe notificar al otro participante') as HTMLInputElement;
+    expect(response.checked).toBe(false);
+    expect(response.disabled).toBe(false);
+    fireEvent.change(draft, { target: { value: 'Comentario público del solicitante' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar$/ }));
+    await screen.findByText('Comentario agregado');
+    expect(sent).toEqual([{ comentario: 'Comentario público del solicitante', requiereRespuesta: false }]);
   });
 
   test('pagina resúmenes de tickets sin montar toda la lista', async () => {

@@ -2440,6 +2440,10 @@ test('las notas internas quedan restringidas a IT en todos los contratos HTTP y 
   assert.equal(note.data.historial[0].tipo, 'nota-interna');
   assert.equal(note.data.historial[0].interna, true);
   assert.ok(JSON.stringify((await requestJson(url, { token: technician.token })).data).includes(secret));
+  const technicianTickets = await requestJson('/api/tickets', { token: technician.token });
+  const technicianSummary = technicianTickets.data.find((ticket) => ticket.id === id);
+  assert.equal(technicianSummary.ultimoComentarioInterno, true);
+  assert.equal(technicianSummary.ultimoComentario, secret);
 
   for (const token of [requester.token, reader.token]) {
     for (const path of [url, '/api/tickets', '/api/tickets?page=1&pageSize=100', '/api/bootstrap']) {
@@ -2452,6 +2456,7 @@ test('las notas internas quedan restringidas a IT en todos los contratos HTTP y 
         if (summary) {
           assert.equal(summary.historialCount, before.historial.length);
           assert.notEqual(summary.ultimoComentario, secret);
+          assert.equal(summary.ultimoComentarioInterno, false);
         }
       }
     }
