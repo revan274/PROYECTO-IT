@@ -480,7 +480,7 @@ router.post('/', requireAuth, async (req, res, next) => {
       }).catch((error) => console.error(`No se pudo preparar el push del ticket #${created.ticket.id}:`, error));
     }
     res.set('Idempotency-Replayed', created.replayed ? 'true' : 'false');
-    res.status(created.replayed ? 200 : 201).json(serializeTicket(created.ticket));
+    res.status(created.replayed ? 200 : 201).json(serializeTicket(created.ticket, req.authUser));
   } catch (error) {
     next(error);
   }
@@ -704,7 +704,7 @@ router.post('/historical', requireAuth, async (req, res, next) => {
     }
 
     res.set('Idempotency-Replayed', created.replayed ? 'true' : 'false');
-    res.status(created.replayed ? 200 : 201).json(serializeTicket(created.ticket));
+    res.status(created.replayed ? 200 : 201).json(serializeTicket(created.ticket, req.authUser));
   } catch (error) {
     next(error);
   }
@@ -1056,7 +1056,7 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
         subscriptions: updated.pushSubscriptions,
       }).catch((error) => console.error(`No se pudo preparar el push de asignación del ticket #${updated.ticket.id}:`, error));
     }
-    res.json(serializeTicket(updated.ticket));
+    res.json(serializeTicket(updated.ticket, req.authUser));
   } catch (error) {
     next(error);
   }
@@ -1117,7 +1117,7 @@ router.patch('/:id/resolve', requireAuth, async (req, res, next) => {
       tipo: `resuelto:${resolved.ticket.cicloActualId || resolved.ticket.fechaResolucion || 'legacy'}`,
       plan: planDeAvisoAlResolver(resolved.ticket, resolved.usuariosParaAviso),
     });
-    res.json(serializeTicket(resolved.ticket));
+    res.json(serializeTicket(resolved.ticket, req.authUser));
   } catch (error) {
     next(error);
   }
@@ -1176,6 +1176,14 @@ router.post('/:id/comments', requireAuth, async (req, res, next) => {
     const id = toInt(req.params.id);
     const comentario = asNonEmptyString(req.body?.comentario);
     const requiereRespuesta = req.body?.requiereRespuesta === true;
+    if (req.body?.interna !== undefined && typeof req.body.interna !== 'boolean') {
+      return res.status(400).json({ error: 'interna debe ser booleano.' });
+    }
+    const interna = req.body?.interna === true;
+    if (interna && !ensurePermission(req, res, 'tickets.internalNotes')) return;
+    if (interna && requiereRespuesta) {
+      return res.status(400).json({ error: 'Una nota interna no puede requerir respuesta.' });
+    }
     const { usuario } = getRequestActor(req);
     if (id === null) return res.status(400).json({ error: 'ID inválido.' });
     if (!comentario) return res.status(400).json({ error: 'Comentario requerido.' });
@@ -1191,22 +1199,23 @@ router.post('/:id/comments', requireAuth, async (req, res, next) => {
         fecha,
         actorId: req.authUser.id,
         actorName: usuario,
-        tipo: 'comentario',
-        accion: 'Comentario',
+        tipo: interna ? 'nota-interna' : 'comentario',
+        accion: interna ? 'Nota interna' : 'Comentario',
         estado: ticket.estado,
         comentario,
         requiereRespuesta,
+        ...(interna ? { interna: true } : {}),
       }));
 
       pushAuditWithContext(db, req, {
-        accion: 'Comentario Ticket',
+        accion: interna ? 'Nota Interna Ticket' : 'Comentario Ticket',
         item: ticket.activoTag,
         cantidad: 1,
         usuario,
         modulo: 'tickets',
         entidad: 'ticket',
         entidadId: ticket.id,
-        meta: { comentario, requiereRespuesta },
+        meta: interna ? { interna: true } : { comentario, requiereRespuesta },
       });
       return {
         ok: true,
@@ -1237,7 +1246,7 @@ router.post('/:id/comments', requireAuth, async (req, res, next) => {
         plan: planDeAvisoDeComentario(result.ticket, result.usuariosParaAviso, req.authUser),
       });
     }
-    res.status(201).json(serializeTicket(result.ticket));
+    res.status(201).json(serializeTicket(result.ticket, req.authUser));
   } catch (error) {
     next(error);
   }
@@ -1357,7 +1366,7 @@ router.post('/:id/attachments', requireAuth, async (req, res, next) => {
       persisted = true;
       return res.status(201).json({
         attachment: buildTicketAttachmentResponse(result.attachment),
-        ticket: serializeTicket(result.ticket),
+        ticket: serializeTicket(result.ticket, req.authUser),
       });
     } catch (error) {
       if (fileSaved && !persisted) {
@@ -1457,7 +1466,7 @@ router.delete('/:id/attachments/:attachmentId', requireAuth, async (req, res, ne
       return res.status(500).json({ error: 'No se pudo eliminar el adjunto.' });
     }
     await attachmentStore.remove({ storagePath: result.removedStoragePath }).catch(() => undefined);
-    res.json(serializeTicket(result.ticket));
+    res.json(serializeTicket(result.ticket, req.authUser));
   } catch (error) {
     next(error);
   }
@@ -1472,7 +1481,7 @@ router.get('/:id', requireAuth, async (req, res, next) => {
       return res.status(404).json({ error: 'Ticket no encontrado.' });
     }
     res.setHeader('Cache-Control', 'private, no-store');
-    return res.json(serializeTicket(ticket));
+    return res.json(serializeTicket(ticket, req.authUser));
   } catch (error) {
     next(error);
   }
@@ -1533,7 +1542,7 @@ router.get('/', requireAuth, async (req, res, next) => {
     });
 
     if (!withPagination) {
-      return res.json(list.map(serializeTicketSummary));
+      return res.json(list.map((ticket) => serializeTicketSummary(ticket, req.authUser)));
     }
 
     const { page, pageSize } = parsePagination(req.query);
@@ -1541,7 +1550,7 @@ router.get('/', requireAuth, async (req, res, next) => {
 
     res.json({
       ...paged,
-      items: paged.items.map(serializeTicketSummary),
+      items: paged.items.map((ticket) => serializeTicketSummary(ticket, req.authUser)),
     });
   } catch (error) {
     next(error);

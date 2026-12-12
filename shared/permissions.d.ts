@@ -13,6 +13,7 @@ export type Permission =
   | 'insumos.delete'
   | 'insumos.stock'
   | 'tickets.update'
+  | 'tickets.internalNotes'
   | 'tickets.resolve'
   | 'tickets.attachments.delete'
   | 'travel.manage'

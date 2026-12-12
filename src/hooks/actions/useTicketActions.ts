@@ -48,6 +48,8 @@ interface UseTicketActionsProps {
   ticketCommentDrafts: Record<number, string>;
   setTicketCommentResponseRequests: React.Dispatch<React.SetStateAction<Record<number, boolean>>>;
   ticketCommentResponseRequests: Record<number, boolean>;
+  ticketInternalNotes: Record<number, boolean>;
+  setTicketInternalNotes: React.Dispatch<React.SetStateAction<Record<number, boolean>>>;
   setTicketAttachmentLoadingId: React.Dispatch<React.SetStateAction<number | null>>;
 }
 
@@ -94,6 +96,8 @@ export function useTicketActions({
   ticketCommentDrafts,
   setTicketCommentResponseRequests,
   ticketCommentResponseRequests,
+  ticketInternalNotes,
+  setTicketInternalNotes,
   setTicketAttachmentLoadingId,
 }: UseTicketActionsProps) {
   const ticketCreationIntentRef = useRef<{ signature: string; key: string } | null>(null);
@@ -328,7 +332,8 @@ export function useTicketActions({
     }
 
     const comentario = String(ticketCommentDrafts[id] || '').trim();
-    const requiereRespuesta = ticketCommentResponseRequests[id] === true;
+    const interna = ticketInternalNotes[id] === true;
+    const requiereRespuesta = !interna && ticketCommentResponseRequests[id] === true;
     if (!comentario) {
       showToast('Escribe un comentario para guardar', 'warning');
       return false;
@@ -345,7 +350,7 @@ export function useTicketActions({
     try {
       await apiRequest(`/tickets/${id}/comments`, {
         method: 'POST',
-        body: JSON.stringify({ comentario, requiereRespuesta }),
+        body: JSON.stringify({ comentario, requiereRespuesta, ...(interna ? { interna: true } : {}) }),
       });
       await refreshData();
       setTicketCommentDrafts((prev) => ({
@@ -353,7 +358,8 @@ export function useTicketActions({
         [id]: '',
       }));
       setTicketCommentResponseRequests((prev) => ({ ...prev, [id]: false }));
-      showToast(requiereRespuesta ? 'Comentario agregado y aviso solicitado' : 'Comentario agregado', 'success');
+      setTicketInternalNotes((prev) => ({ ...prev, [id]: false }));
+      showToast(interna ? 'Nota interna agregada' : requiereRespuesta ? 'Comentario agregado y aviso solicitado' : 'Comentario agregado', 'success');
       return true;
     } catch (error) {
       showToast(getApiErrorMessage(error) || 'No se pudo guardar el comentario', 'error');

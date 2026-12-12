@@ -361,6 +361,53 @@ describe('App UI flow', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /Ver detalle/i })[0]);
     await screen.findByText('Ticket Creado');
     expect(fetchMock.mock.calls.some(([input]) => /^\/api\/tickets\/\d+$/.test(getRequestPath(input)))).toBe(true);
+    const internal = screen.getByLabelText('Nota interna (solo la ve el equipo de IT)');
+    const response = screen.getByLabelText('Este comentario requiere respuesta y debe notificar al otro participante') as HTMLInputElement;
+    fireEvent.click(response);
+    expect(response.checked).toBe(true);
+    fireEvent.click(internal);
+    expect(response.checked).toBe(false);
+    expect(response.disabled).toBe(true);
+  });
+
+  test('el técnico conserva el borrador de una nota fallida y lo limpia al guardar', async () => {
+    const technician = { ...ADMIN_USER, rol: 'tecnico' };
+    const detail = { ...buildAdminBootstrap().tickets[1], historial: [], attachments: [] };
+    let attempts = 0;
+    const sent: unknown[] = [];
+    installFetchMock([
+      { method: 'POST', path: '/api/auth/login', response: {
+        user: technician, token: 'token-notas-tecnico', loggedAt: '2026-03-30T18:00:00.000Z',
+      } },
+      { method: 'GET', path: '/api/bootstrap', response: buildAdminBootstrap() },
+      { method: 'GET', path: '/api/tickets/702', response: detail },
+      { method: 'POST', path: '/api/tickets/702/comments', response: (_input: string | URL | Request, init?: RequestInit) => {
+        sent.push(JSON.parse(String(init?.body)));
+        attempts += 1;
+        return attempts === 1 ? createJsonResponse({ error: 'Error de prueba' }, 500) : createJsonResponse(detail, 201);
+      } },
+    ]);
+    renderApp();
+    fillLoginForm(technician.username, 'Tecnico.Ui.123');
+    await screen.findByText('Conectado');
+    fireEvent.click(screen.getByRole('link', { name: /^Tickets$/i }));
+    fireEvent.click((await screen.findAllByRole('button', { name: /Ver detalle/i }))[0]);
+    const note = await screen.findByLabelText('Nota interna (solo la ve el equipo de IT)') as HTMLInputElement;
+    const draft = screen.getByPlaceholderText('Agregar comentario...') as HTMLInputElement;
+    fireEvent.change(draft, { target: { value: 'Borrador reservado de IT' } });
+    fireEvent.click(note);
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar$/ }));
+    await screen.findByText('Error de prueba');
+    expect(note.checked).toBe(true);
+    expect(draft.value).toBe('Borrador reservado de IT');
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar$/ }));
+    await screen.findByText('Nota interna agregada');
+    expect(draft.value).toBe('');
+    expect(note.checked).toBe(false);
+    expect(sent).toEqual([
+      { comentario: 'Borrador reservado de IT', requiereRespuesta: false, interna: true },
+      { comentario: 'Borrador reservado de IT', requiereRespuesta: false, interna: true },
+    ]);
   });
 
   test('pagina resúmenes de tickets sin montar toda la lista', async () => {
@@ -410,6 +457,11 @@ describe('App UI flow', () => {
         path: '/api/bootstrap',
         response: buildRequesterBootstrap(),
       },
+      {
+        method: 'GET',
+        path: '/api/tickets/801',
+        response: { ...buildRequesterBootstrap().tickets[0], historial: [], attachments: [] },
+      },
     ]);
 
     renderApp();
@@ -423,6 +475,9 @@ describe('App UI flow', () => {
     expect(screen.queryByText('Estado del sistema')).toBeNull();
     expect(screen.getByText(/POS-001\s+\|\s+Terminal sin conexión al servidor/i)).toBeTruthy();
     expect(screen.queryByText(/BAS-010\s+\|/i)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Ver detalle/i }));
+    await screen.findByText(/Cronología completa/);
+    expect(screen.queryByLabelText('Nota interna (solo la ve el equipo de IT)')).toBeNull();
   });
 
   test('un usuario de consulta ve operacion en lectura y no puede generar tickets', async () => {

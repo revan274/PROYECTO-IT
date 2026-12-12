@@ -303,20 +303,22 @@ export function buildTicketAttachmentResponse(attachment) {
   };
 }
 
-export function serializeTicket(ticket) {
+export function serializeTicket(ticket, user) {
   const attachments = Array.isArray(ticket?.attachments)
     ? ticket.attachments.map(buildTicketAttachmentResponse).filter(Boolean)
     : [];
   return {
     ...ticket,
+    historial: (Array.isArray(ticket?.historial) ? ticket.historial : [])
+      .filter((entry) => entry?.interna !== true || roleHasPermission(user?.rol, 'tickets.internalNotes')),
     attachments,
     slaVencido: isSlaBreached(ticket),
     slaRestanteMin: slaRemainingMinutes(ticket),
   };
 }
 
-export function serializeTicketSummary(ticket) {
-  const serialized = serializeTicket(ticket);
+export function serializeTicketSummary(ticket, user) {
+  const serialized = serializeTicket(ticket, user);
   const history = Array.isArray(serialized.historial) ? serialized.historial : [];
   const attachments = Array.isArray(serialized.attachments) ? serialized.attachments : [];
   const latestComment = history.find((entry) => asNonEmptyString(entry?.comentario));

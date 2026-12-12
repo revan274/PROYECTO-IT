@@ -2409,3 +2409,65 @@ test('el alta de un solicitante siempre usa prioridad MEDIA y el SLA correspondi
   assert.equal(invalid.response.status, 400);
   assert.equal(invalid.data.error, 'Prioridad no válida.');
 });
+
+test('las notas internas quedan restringidas a IT en todos los contratos HTTP y la auditoría', async () => {
+  const technician = await login(TECH_USER.username, TECH_PASSWORD);
+  const requester = await login(REQUESTER_USER.username, REQUESTER_PASSWORD);
+  const reader = await login(READONLY_USER.username, READONLY_PASSWORD);
+  const created = await requestJson('/api/tickets', {
+    method: 'POST', token: requester.token,
+    body: { tipoSolicitud: 'SOLICITUD_SERVICIO', descripcion: 'Ticket con nota privada', sucursal: 'TJ01' },
+  });
+  assert.equal(created.response.status, 201, JSON.stringify(created.data));
+  const id = created.data.id;
+  const url = `/api/tickets/${id}`;
+  const secret = 'NOTA-IT-CONFIDENCIAL-93851';
+  const before = (await readPersistedDb()).tickets.find((ticket) => ticket.id === id);
+  for (const [token, body, status] of [
+    [requester.token, { comentario: secret, interna: true }, 403],
+    [technician.token, { comentario: secret, interna: true, requiereRespuesta: true }, 400],
+    [technician.token, { comentario: secret, interna: 'si' }, 400],
+  ]) {
+    const rejected = await requestJson(url + '/comments', { method: 'POST', token, body });
+    assert.equal(rejected.response.status, status, JSON.stringify(rejected.data));
+    assert.deepEqual((await readPersistedDb()).tickets.find((ticket) => ticket.id === id), before);
+  }
+  const note = await requestJson(url + '/comments', {
+    method: 'POST', token: technician.token, body: { comentario: secret, interna: true },
+  });
+  assert.equal(note.response.status, 201, JSON.stringify(note.data));
+  assert.equal(note.data.historial[0].tipo, 'nota-interna');
+  assert.equal(note.data.historial[0].interna, true);
+  assert.ok(JSON.stringify((await requestJson(url, { token: technician.token })).data).includes(secret));
+
+  for (const token of [requester.token, reader.token]) {
+    for (const path of [url, '/api/tickets', '/api/tickets?page=1&pageSize=100', '/api/bootstrap']) {
+      const result = await requestJson(path, { token });
+      assert.equal(result.response.status, 200);
+      assert.equal(JSON.stringify(result.data).includes(secret), false, path);
+      const tickets = result.data.tickets ?? result.data.items ?? result.data;
+      if (Array.isArray(tickets)) {
+        const summary = tickets.find((ticket) => ticket.id === id);
+        if (summary) {
+          assert.equal(summary.historialCount, before.historial.length);
+          assert.notEqual(summary.ultimoComentario, secret);
+        }
+      }
+    }
+  }
+  // Una acción posterior toma un snapshot completo del ticket para auditoría.
+  assert.equal((await requestJson(url, {
+    method: 'PATCH', token: technician.token, body: { asignadoA: TECH_USER.username },
+  })).response.status, 200);
+  const audit = await requestJson('/api/auditoria?all=1', { token: reader.token });
+  assert.equal(audit.response.status, 200);
+  assert.equal(JSON.stringify(audit.data).includes(secret), false);
+
+  const comment = await requestJson(url + '/comments', {
+    method: 'POST', token: requester.token, body: { comentario: 'Respuesta pública' },
+  });
+  assert.equal(comment.response.status, 201);
+  assert.equal(JSON.stringify(comment.data).includes(secret), false);
+  const persisted = (await readPersistedDb()).tickets.find((ticket) => ticket.id === id);
+  assert.ok(persisted.historial.some((entry) => entry.interna && entry.comentario === secret));
+});

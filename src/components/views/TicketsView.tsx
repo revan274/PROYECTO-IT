@@ -1,5 +1,6 @@
 import { ticketTransitionTargets } from '../../../shared/ticket-rules.js';
 import React from 'react';
+import { can } from '../../utils/roles';
 import { ChevronDown, ChevronUp, Inbox, Ticket, Trash2 } from 'lucide-react';
 import { TicketFormModal } from '../modals/TicketFormModal';
 import { TicketResolutionModal } from '../modals/TicketResolutionModal';
@@ -97,6 +98,7 @@ interface TicketsViewProps {
   ticketAttachmentLoadingId: number | null;
   ticketCommentDrafts: Record<number, string>;
   ticketCommentResponseRequests: Record<number, boolean>;
+  ticketInternalNotes: Record<number, boolean>;
   formatTicketBranchFromCatalog: (value?: string) => string;
   formatCargoFromCatalog: (value?: string) => string;
   formatDateTime: (value?: string | null) => string;
@@ -134,6 +136,7 @@ interface TicketsViewProps {
   onDeleteAttachment: (ticketId: number, attachment: TicketAttachmentRow) => void;
   onCommentDraftChange: (ticketId: number, value: string) => void;
   onCommentResponseRequestChange: (ticketId: number, value: boolean) => void;
+  onInternalNoteChange: (ticketId: number, value: boolean) => void;
   onSaveComment: (ticketId: number) => void;
   onLoadTicketDetail: (ticketId: number) => Promise<TicketItem>;
   ticketFormModal: TicketFormModalConfig;
@@ -173,6 +176,7 @@ export function TicketsView({
   ticketAttachmentLoadingId,
   ticketCommentDrafts,
   ticketCommentResponseRequests,
+  ticketInternalNotes,
   formatTicketBranchFromCatalog,
   formatCargoFromCatalog,
   formatDateTime,
@@ -210,6 +214,7 @@ export function TicketsView({
   onDeleteAttachment,
   onCommentDraftChange,
   onCommentResponseRequestChange,
+  onInternalNoteChange,
   onSaveComment,
   onLoadTicketDetail,
   ticketFormModal,
@@ -852,13 +857,28 @@ export function TicketsView({
                     Guardar
                   </Button>
                 </div>
+                {can(ticketFormModal.sessionUser?.rol, 'tickets.internalNotes') && (
+                  <label htmlFor={`ticket-internal-note-${ticket.id}`}>
+                    <Input
+                      id={`ticket-internal-note-${ticket.id}`}
+                      type="checkbox"
+                      checked={ticketInternalNotes[ticket.id] === true}
+                      disabled={!canCreateComments}
+                      onChange={(event) => {
+                        onInternalNoteChange(ticket.id, event.target.checked);
+                        if (event.target.checked) onCommentResponseRequestChange(ticket.id, false);
+                      }}
+                    />
+                    Nota interna (solo la ve el equipo de IT)
+                  </label>
+                )}
                 <label htmlFor={`ticket-comment-response-${ticket.id}`} className="flex w-fit items-center gap-2 text-xs font-medium text-text-muted">
                   <Input
                     id={`ticket-comment-response-${ticket.id}`}
                     variant="plain"
                     type="checkbox"
                     checked={ticketCommentResponseRequests[ticket.id] === true}
-                    disabled={!canCreateComments}
+                    disabled={!canCreateComments || ticketInternalNotes[ticket.id] === true}
                     onChange={(event) => onCommentResponseRequestChange(ticket.id, event.target.checked)}
                     className="h-4 w-4 rounded border-border-strong text-brand focus:ring-brand"
                   />
@@ -879,6 +899,7 @@ export function TicketsView({
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
                             <p className="text-xs font-semibold text-text">{entry.accion}</p>
+                            {entry.interna === true && <Badge>Interna</Badge>}
                             <p className="text-xs font-semibold text-brand-text">{entry.tipo || 'evento'}</p>
                           </div>
                           <p className="text-right text-xs font-medium text-text-muted">
