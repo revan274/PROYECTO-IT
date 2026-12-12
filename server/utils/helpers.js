@@ -44,6 +44,7 @@ export const DEFAULT_BRANCH_CATALOG = [
   { code: 'TJ02', name: 'Sucursal CBtis', activo: true },
   { code: 'TJ03', name: 'Sucursal Sor Juana', activo: true },
   { code: 'CEDIS', name: 'CeDis', activo: true },
+  { code: 'CORP', name: 'Corporativo', activo: true },
 ];
 
 export const DEFAULT_BRANCH_CODES = new Set(DEFAULT_BRANCH_CATALOG.map((branch) => branch.code));

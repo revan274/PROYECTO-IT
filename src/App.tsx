@@ -6,6 +6,8 @@ import { downloadReportExcelWorkbook } from './exports/reportExcel';
 import { downloadReportTicketsCsv } from './exports/reportTicketsCsv';
 import { buildExecutiveReportHtml } from './reports/executiveReport';
 import { openAutoPrintLabelWindow, openHtmlReportWindow } from './reports/openPrintWindow';
+import { selectAssetsForLabels, useAssetLabelBatch } from './hooks/actions/useAssetLabelBatch';
+import { useAssetSiteAssignment } from './hooks/actions/useAssetSiteAssignment';
 import { buildAssetQrLabelHtml } from './reports/qrLabelReport';
 import { buildTravelSheetHtml } from './reports/travelSheetReport';
 import { Navigate, Route, Routes } from 'react-router-dom';
@@ -308,6 +310,8 @@ export default function App() {
     setIsImportingInventory,
     inventoryDepartmentFilter,
     setInventoryDepartmentFilter,
+    inventorySiteFilter,
+    setInventorySiteFilter,
     inventoryEquipmentFilter,
     setInventoryEquipmentFilter,
     inventoryStatusFilter,
@@ -701,6 +705,27 @@ export default function App() {
     onAfterBulkDelete: () => setSelectedAsset(null),
   });
 
+  const refreshInventory = useCallback(() => refreshData({ silent: true, force: true }), [refreshData]);
+  const siteAssignment = useAssetSiteAssignment({
+    activos,
+    branchCodes: activeTicketBranchCodes,
+    showToast,
+    refreshData: refreshInventory,
+  });
+  const [showSiteAssignment, setShowSiteAssignment] = useState(false);
+  const sitioNombre = useCallback(
+    (code: string) => catalogos.sucursales.find((item) => item.code === code)?.name || code,
+    [catalogos.sucursales],
+  );
+  const labelBatch = useAssetLabelBatch({
+    activos,
+    showToast,
+    refreshData: refreshInventory,
+    openPrintWindow: openAutoPrintLabelWindow,
+    sitioNombre,
+  });
+  const [showLabelBatch, setShowLabelBatch] = useState(false);
+
   const {
     handleSaveInsumo,
     eliminarInsumo,
@@ -1059,6 +1084,7 @@ export default function App() {
 
   const applyInventoryFocus = useCallback((focus: 'FALLA' | InventoryRiskFilter) => {
     setInventoryDepartmentFilter('TODOS');
+    setInventorySiteFilter('TODOS');
     setInventoryEquipmentFilter('TODOS');
     clearGlobalSearchTerm();
     if (focus === 'FALLA') {
@@ -1068,7 +1094,7 @@ export default function App() {
     }
     setInventoryStatusFilter('TODOS');
     setInventoryRiskFilter(focus);
-  }, [clearGlobalSearchTerm, setInventoryDepartmentFilter, setInventoryEquipmentFilter, setInventoryRiskFilter, setInventoryStatusFilter]);
+  }, [clearGlobalSearchTerm, setInventoryDepartmentFilter, setInventoryEquipmentFilter, setInventoryRiskFilter, setInventorySiteFilter, setInventoryStatusFilter]);
 
   const updateInventorySort = useCallback((field: InventorySortField) => {
     if (inventorySortField === field) {
@@ -1094,6 +1120,7 @@ export default function App() {
     activos,
     searchTokens: headerSearchTokens,
     departmentFilter: inventoryDepartmentFilter,
+    siteFilter: inventorySiteFilter,
     equipmentFilter: inventoryEquipmentFilter,
     statusFilter: inventoryStatusFilter,
     riskFilter: inventoryRiskFilter,
@@ -2236,6 +2263,27 @@ export default function App() {
                       activosVidaAlta={activosVidaAlta}
                       inventoryDepartmentFilter={inventoryDepartmentFilter}
                       setInventoryDepartmentFilter={setInventoryDepartmentFilter}
+                      inventorySiteFilter={inventorySiteFilter}
+                      setInventorySiteFilter={setInventorySiteFilter}
+                      siteAssignment={{
+                        isOpen: showSiteAssignment,
+                        rows: siteAssignment.rows,
+                        isApplying: siteAssignment.isApplying,
+                        open: () => setShowSiteAssignment(true),
+                        onClose: () => setShowSiteAssignment(false),
+                        onRowChange: siteAssignment.setRow,
+                        onApply: siteAssignment.applyAssignment,
+                      }}
+                      labelBatch={{
+                        isOpen: showLabelBatch,
+                        isPrinting: labelBatch.isPrinting,
+                        pendingToMark: labelBatch.lastPrintedIds.length,
+                        open: () => setShowLabelBatch(true),
+                        onClose: () => setShowLabelBatch(false),
+                        countFor: (options) => selectAssetsForLabels(activos, options).length,
+                        onPrint: labelBatch.printBatch,
+                        onMarkPrinted: labelBatch.markPrinted,
+                      }}
                       departamentoOptions={departamentoOptions}
                       inventoryEquipmentFilter={inventoryEquipmentFilter}
                       setInventoryEquipmentFilter={setInventoryEquipmentFilter}
@@ -2307,6 +2355,7 @@ export default function App() {
                         onClose: closeModal,
                         onSubmit: handleSave,
                         onChange: updateFormData,
+                        sitios: catalogos.sucursales,
                       }}
                     />,
                   ),

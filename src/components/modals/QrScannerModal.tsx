@@ -90,11 +90,18 @@ export function QrScannerModal({
           <div className="rounded-(--radius-card) border border-border bg-surface p-5 space-y-4">
             <p className="text-xs font-semibold text-text-subtle">Resolución manual</p>
             <TextArea
-              aria-label="Token QR firmado"
+              aria-label="Código escaneado"
               variant="soft"
               value={manualInput}
               onChange={(e) => onManualInputChange(e.target.value)}
-              placeholder="Pega aquí el token mtiqr1 del QR firmado"
+              onKeyDown={(e) => {
+                // Un lector en modo teclado (Urovo) termina cada lectura con Enter.
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  if (!isResolving && manualInput.trim()) void onResolve();
+                }
+              }}
+              placeholder="Escanea o escribe el QR, el tag o el número de serie"
               className="w-full h-56 p-4 bg-surface-sunken border border-border rounded-(--radius-card) text-xs font-mono text-text outline-none"
             />
             <div className="flex flex-wrap gap-2">
@@ -111,7 +118,7 @@ export function QrScannerModal({
               </Button>
             </div>
             <p className="text-xs font-semibold text-text-subtle">
-              Solo compatible con QR firmado (mtiqr1).
+              Acepta el QR firmado (mtiqr1), el tag exacto o el número de serie. Enter resuelve.
             </p>
           </div>
         </div>

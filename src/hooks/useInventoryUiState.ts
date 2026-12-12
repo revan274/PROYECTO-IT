@@ -30,7 +30,7 @@ export function useInventoryUiState({ insumos }: UseInventoryUiStateOptions) {
   const [selectedSupplyHistoryRemoteMovements, setSelectedSupplyHistoryRemoteMovements] = useState<SupplyAuditMovement[] | null>(null);
 
   const [showQrScanner, setShowQrScanner] = useState(false);
-  const [qrScannerStatus, setQrScannerStatus] = useState('Escanea un QR firmado (mtiqr1).');
+  const [qrScannerStatus, setQrScannerStatus] = useState('Escanea el QR, el tag o el número de serie.');
   const [isQrScannerActive, setIsQrScannerActive] = useState(false);
   const [isResolvingQr, setIsResolvingQr] = useState(false);
   const [qrManualInput, setQrManualInput] = useState('');
@@ -51,6 +51,7 @@ export function useInventoryUiState({ insumos }: UseInventoryUiStateOptions) {
 
   const [isImportingInventory, setIsImportingInventory] = useState(false);
   const [inventoryDepartmentFilter, setInventoryDepartmentFilter] = useState('TODOS');
+  const [inventorySiteFilter, setInventorySiteFilter] = useState('TODOS');
   const [inventoryEquipmentFilter, setInventoryEquipmentFilter] = useState('TODOS');
   const [inventoryStatusFilter, setInventoryStatusFilter] = useState<'TODOS' | EstadoActivo>('TODOS');
   const [inventoryRiskFilter, setInventoryRiskFilter] = useState<InventoryRiskFilter>('TODOS');
@@ -154,6 +155,7 @@ export function useInventoryUiState({ insumos }: UseInventoryUiStateOptions) {
     supplyStockDrafts, setSupplyStockDrafts,
     isImportingInventory, setIsImportingInventory,
     inventoryDepartmentFilter, setInventoryDepartmentFilter,
+    inventorySiteFilter, setInventorySiteFilter,
     inventoryEquipmentFilter, setInventoryEquipmentFilter,
     inventoryStatusFilter, setInventoryStatusFilter,
     inventoryRiskFilter, setInventoryRiskFilter,

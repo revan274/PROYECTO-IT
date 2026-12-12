@@ -1,6 +1,10 @@
 import React from 'react';
-import { Upload, Download, ScanLine, Trash2, Plus, ChevronRight, Inbox, SlidersHorizontal } from 'lucide-react';
+import { Upload, Download, ScanLine, Trash2, Plus, ChevronRight, Inbox, SlidersHorizontal, MapPin, Tags } from 'lucide-react';
 import { AssetFormModal } from '../modals/AssetFormModal';
+import { AssetLabelBatchModal } from '../modals/AssetLabelBatchModal';
+import { AssetSiteAssignmentModal } from '../modals/AssetSiteAssignmentModal';
+import type { LabelBatchOptions } from '../../hooks/actions/useAssetLabelBatch';
+import type { SiteAssignmentRow } from '../../hooks/actions/useAssetSiteAssignment';
 import { AssetDetailModal } from '../modals/AssetDetailModal';
 import { ImportPreviewModal } from '../modals/ImportPreviewModal';
 import { QrScannerModal } from '../modals/QrScannerModal';
@@ -12,6 +16,7 @@ import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
 import type {
   Activo,
+  CatalogBranch,
   DuplicateRiskItem,
   EstadoActivo,
   FormDataState,
@@ -57,6 +62,28 @@ interface AssetFormModalConfig {
   onClose: () => void;
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void | Promise<void>;
   onChange: (updates: Partial<FormDataState>) => void;
+  sitios: CatalogBranch[];
+}
+
+interface SiteAssignmentConfig {
+  isOpen: boolean;
+  rows: SiteAssignmentRow[];
+  isApplying: boolean;
+  open: () => void;
+  onClose: () => void;
+  onRowChange: (id: number, patch: Partial<SiteAssignmentRow>) => void;
+  onApply: () => Promise<boolean>;
+}
+
+interface LabelBatchConfig {
+  isOpen: boolean;
+  isPrinting: boolean;
+  pendingToMark: number;
+  open: () => void;
+  onClose: () => void;
+  countFor: (options: Pick<LabelBatchOptions, 'sitio' | 'soloSinEtiqueta'>) => number;
+  onPrint: (options: LabelBatchOptions) => Promise<boolean>;
+  onMarkPrinted: () => Promise<void>;
 }
 
 interface InventoryViewProps {
@@ -81,6 +108,10 @@ interface InventoryViewProps {
   activosVidaAlta: number;
   inventoryDepartmentFilter: string;
   setInventoryDepartmentFilter: React.Dispatch<React.SetStateAction<string>>;
+  inventorySiteFilter: string;
+  setInventorySiteFilter: React.Dispatch<React.SetStateAction<string>>;
+  siteAssignment: SiteAssignmentConfig;
+  labelBatch: LabelBatchConfig;
   departamentoOptions: string[];
   inventoryEquipmentFilter: string;
   setInventoryEquipmentFilter: React.Dispatch<React.SetStateAction<string>>;
@@ -159,6 +190,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   activosVidaAlta,
   inventoryDepartmentFilter,
   setInventoryDepartmentFilter,
+  inventorySiteFilter,
+  setInventorySiteFilter,
+  siteAssignment,
+  labelBatch,
   departamentoOptions,
   inventoryEquipmentFilter,
   setInventoryEquipmentFilter,
@@ -255,11 +290,17 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               size="toolbar"
               onClick={() => {
                 setQrManualInput('');
-                setQrScannerStatus('Escanea un QR firmado (mtiqr1).');
+                setQrScannerStatus('Escanea el QR, el tag o el número de serie.');
                 setShowQrScanner(true);
               }}
             >
               <ScanLine size={16} /> Escanear QR
+            </Button>
+            <Button variant="secondary" size="toolbar" disabled={!canEdit} onClick={siteAssignment.open}>
+              <MapPin size={16} /> Asignar sitio/área{siteAssignment.rows.length > 0 ? ` (${siteAssignment.rows.length})` : ''}
+            </Button>
+            <Button variant="secondary" size="toolbar" disabled={!canEdit} onClick={labelBatch.open}>
+              <Tags size={16} /> Etiquetas por lote
             </Button>
             {canManageUsers && (
               <Button
@@ -304,6 +345,18 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
           <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(12rem,1fr))]">
             <Select
+              aria-label="Filtrar por sitio"
+              value={inventorySiteFilter}
+              onChange={(e) => setInventorySiteFilter(e.target.value)}
+              variant="filter"
+            >
+              <option value="TODOS">Sitio: todos</option>
+              <option value="SIN">Sin sitio</option>
+              {assetFormModal.sitios.filter((sitio) => sitio.activo !== false).map((sitio) => (
+                <option key={sitio.code} value={sitio.code}>{`${sitio.code} - ${sitio.name}`}</option>
+              ))}
+            </Select>
+            <Select
               value={inventoryDepartmentFilter}
               onChange={(e) => setInventoryDepartmentFilter(e.target.value)}
               variant="filter"
@@ -343,6 +396,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               variant="secondary"
               onClick={() => {
                 setInventoryDepartmentFilter('TODOS');
+                setInventorySiteFilter('TODOS');
                 setInventoryEquipmentFilter('TODOS');
                 setInventoryStatusFilter('TODOS');
                 setInventoryRiskFilter('TODOS');
@@ -545,7 +599,31 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         onClose={assetFormModal.onClose}
         onSubmit={assetFormModal.onSubmit}
         onChange={assetFormModal.onChange}
+        sitios={assetFormModal.sitios}
       />
+      <AssetSiteAssignmentModal
+        isOpen={siteAssignment.isOpen}
+        rows={siteAssignment.rows}
+        sitios={assetFormModal.sitios}
+        isApplying={siteAssignment.isApplying}
+        onClose={siteAssignment.onClose}
+        onRowChange={siteAssignment.onRowChange}
+        onApply={async () => {
+          if (await siteAssignment.onApply()) siteAssignment.onClose();
+        }}
+      />
+      {labelBatch.isOpen && (
+        <AssetLabelBatchModal
+          isOpen
+          sitios={assetFormModal.sitios}
+          isPrinting={labelBatch.isPrinting}
+          pendingToMark={labelBatch.pendingToMark}
+          countFor={labelBatch.countFor}
+          onClose={labelBatch.onClose}
+          onPrint={labelBatch.onPrint}
+          onMarkPrinted={labelBatch.onMarkPrinted}
+        />
+      )}
       <ImportPreviewModal
         open={importPreviewOpen}
         fileName={importPreviewFileName}
