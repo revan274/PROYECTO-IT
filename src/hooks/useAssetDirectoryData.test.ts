@@ -151,3 +151,20 @@ describe('deriveAssetDirectoryData', () => {
     expect(result.current.sortedFilteredActivos.map((asset) => asset.id)).toEqual([1, 2, 3, 4]);
   });
 });
+
+describe('filtro por sitio', () => {
+  test('TODOS no filtra, un código deja solo ese sitio y SIN deja los que no tienen sitio', () => {
+    const activos: Activo[] = [
+      { ...ASSETS[0], id: 101, tag: 'CPU-00101', sitio: 'TJ01' },
+      { ...ASSETS[0], id: 102, tag: 'CPU-00102', sitio: 'CEDIS' },
+      { ...ASSETS[0], id: 103, tag: 'CPU-00103' },
+    ];
+    const ids = (siteFilter: string) =>
+      deriveAssetDirectoryData({ ...BASE_OPTIONS, activos, siteFilter }).filteredActivos.map((asset) => asset.id);
+
+    expect(ids('TODOS')).toEqual([101, 102, 103]);
+    expect(ids('TJ01')).toEqual([101]);
+    expect(ids('SIN')).toEqual([103]);
+    expect(deriveAssetDirectoryData({ ...BASE_OPTIONS, activos }).filteredActivos).toHaveLength(3);
+  });
+});

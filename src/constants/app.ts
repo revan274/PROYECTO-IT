@@ -91,6 +91,7 @@ export const TICKET_BRANCHES = [
   { code: 'TJ02', name: 'Sucursal CBtis' },
   { code: 'TJ03', name: 'Sucursal Sor Juana' },
   { code: 'CEDIS', name: 'CeDis' },
+  { code: 'CORP', name: 'Corporativo' },
 ] as const;
 export const TICKET_BRANCH_LABEL_BY_CODE: Record<string, string> = (() => {
   const labels: Record<string, string> = {};

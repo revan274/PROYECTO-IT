@@ -88,6 +88,8 @@ export function useModalState({
       marca: asset.marca || '',
       modelo: asset.modelo || '',
       ubicacion: asset.ubicacion || '',
+      sitio: asset.sitio || '',
+      area: asset.area || '',
       nombreVisible: asset.nombreVisible || '',
       serial: asset.serial || '',
       fechaCompra: asset.fechaCompra || '',

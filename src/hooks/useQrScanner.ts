@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { Activo, AssetQrResolveResponse, ToastType } from '../types/app';
 import { apiRequest, getApiErrorMessage } from '../utils/api';
-import { extractSignedQrToken, toActivoFromQrLookup } from '../utils/qrTokens';
+import { resolveAssetScan } from '../utils/assetLookup';
+import { toActivoFromQrLookup } from '../utils/qrTokens';
 
 interface UseQrScannerOptions {
   activos: Activo[];
@@ -83,11 +84,17 @@ export function useQrScanner({
       return false;
     }
 
-    const signedToken = extractSignedQrToken(raw);
-    if (!signedToken) {
-      showToast('QR no reconocido. Solo se aceptan QR firmados (mtiqr1).', 'warning');
+    const scan = resolveAssetScan(raw, activos);
+    if (scan.kind === 'tag' || scan.kind === 'serial') {
+      onAssetResolved(scan.asset);
+      showToast(`Activo ${scan.asset.tag} encontrado por ${scan.kind === 'tag' ? 'tag' : 'número de serie'}`, 'success');
+      return true;
+    }
+    if (scan.kind === 'unknown') {
+      showToast('Código no registrado. Escanea el QR, el tag o el número de serie del equipo.', 'warning');
       return false;
     }
+    const signedToken = scan.token;
 
     if (!backendConnected) {
       showToast('El QR firmado requiere backend online para validación.', 'warning');
@@ -124,7 +131,7 @@ export function useQrScanner({
   useEffect(() => {
     if (!showQrScanner) {
       stopQrCameraScan();
-      setQrScannerStatus('Escanea un QR firmado (mtiqr1).');
+      setQrScannerStatus('Escanea el QR, el tag o el número de serie.');
       return;
     }
 
@@ -178,7 +185,7 @@ export function useQrScanner({
           return;
         }
 
-        const detector = new detectorCtor({ formats: ['qr_code'] });
+        const detector = new detectorCtor({ formats: ['qr_code', 'code_128', 'ean_13', 'data_matrix'] });
         setIsQrScannerActive(true);
         setQrScannerStatus('Apunta la cámara al QR...');
 

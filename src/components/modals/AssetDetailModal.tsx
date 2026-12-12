@@ -18,6 +18,8 @@ interface AssetDetail {
   idInterno?: string;
   equipo?: string;
   ubicacion?: string;
+  sitio?: string;
+  area?: string;
   departamento?: string;
   responsable?: string;
   ipAddress?: string;
@@ -137,6 +139,10 @@ export function AssetDetailModal({
 
             <div className="rounded-(--radius-card) bg-surface-sunken border border-border p-5 space-y-3">
               <p className="text-xs font-semibold text-text-subtle">Ubicación y responsable</p>
+              <div className="text-sm">
+                <p className="font-semibold text-text-muted">Sitio · Área</p>
+                <p className="font-semibold">{[asset.sitio, asset.area].filter(Boolean).join(' · ') || 'Sin asignar'}</p>
+              </div>
               <div className="text-sm">
                 <p className="font-semibold text-text-muted">Ubicación</p>
                 <p className="font-semibold">{asset.ubicacion || 'N/D'}</p>

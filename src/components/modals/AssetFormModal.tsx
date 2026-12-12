@@ -1,6 +1,7 @@
 import React from 'react';
 import { Save } from 'lucide-react';
-import type { EstadoActivo, FormDataState } from '../../types/app';
+import { ASSET_AREAS } from '../../../shared/asset-identity.js';
+import type { CatalogBranch, EstadoActivo, FormDataState } from '../../types/app';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
@@ -17,6 +18,7 @@ interface AssetFormModalProps {
   onClose: () => void;
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void | Promise<void>;
   onChange: (updates: Partial<FormDataState>) => void;
+  sitios: CatalogBranch[];
 }
 
 export function AssetFormModal({
@@ -29,6 +31,7 @@ export function AssetFormModal({
   onClose,
   onSubmit,
   onChange,
+  sitios,
 }: AssetFormModalProps) {
   return (
     <ModalLayout
@@ -43,13 +46,12 @@ export function AssetFormModal({
           <section className="rounded-(--radius-card) border border-border p-5 bg-surface-sunken space-y-4">
             <div className="flex justify-between items-center">
               <p className="text-xs font-semibold text-text-subtle">Datos base</p>
-              <p className="text-xs font-semibold text-text-subtle">Requeridos: Tag, Tipo, Marca, Serial, Ubicación</p>
+              <p className="text-xs font-semibold text-text-subtle">Requeridos: Tipo, Marca, Serial, Sitio, Área, Ubicación. El tag se asigna solo si lo dejas vacío.</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <Input
-                required
                 aria-label="Tag del activo"
-                placeholder="TAG *"
+                placeholder="TAG (automático)"
                 value={formData.tag || ''}
                 variant="form"
                 onChange={(e) => onChange({ tag: e.target.value })}
@@ -69,6 +71,32 @@ export function AssetFormModal({
                 variant="form"
                 onChange={(e) => onChange({ serial: e.target.value })}
               />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Select
+                required
+                aria-label="Sitio"
+                value={formData.sitio || ''}
+                variant="form"
+                onChange={(e) => onChange({ sitio: e.target.value })}
+              >
+                <option value="">SITIO *</option>
+                {sitios.filter((sitio) => sitio.activo !== false).map((sitio) => (
+                  <option key={sitio.code} value={sitio.code}>{`${sitio.code} - ${sitio.name}`}</option>
+                ))}
+              </Select>
+              <Select
+                required
+                aria-label="Área"
+                value={formData.area || ''}
+                variant="form"
+                onChange={(e) => onChange({ area: e.target.value })}
+              >
+                <option value="">ÁREA *</option>
+                {ASSET_AREAS.map((area) => (
+                  <option key={area} value={area}>{area}</option>
+                ))}
+              </Select>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <Input

@@ -51,6 +51,7 @@ const DEFAULT_TICKET_BRANCHES = [
   { code: 'TJ02', name: 'Sucursal CBtis', activo: true },
   { code: 'TJ03', name: 'Sucursal Sor Juana', activo: true },
   { code: 'CEDIS', name: 'CeDis', activo: true },
+  { code: 'CORP', name: 'Corporativo', activo: true },
 ];
 const DEFAULT_USER_CARGOS = [
   'Coordinador de Sistemas',

@@ -57,6 +57,8 @@ export function useAssetActions({
       marca: formData.marca || '',
       modelo: formData.modelo || '',
       ubicacion: formData.ubicacion || '',
+      sitio: formData.sitio || '',
+      area: formData.area || '',
       nombreVisible: formData.nombreVisible || '',
       serial: formData.serial || '',
       fechaCompra: formData.fechaCompra || '',
