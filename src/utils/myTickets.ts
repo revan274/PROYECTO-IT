@@ -1,10 +1,11 @@
 import type { TicketItem } from '../types/app';
 import { sortTicketHistory } from './ticketHistory';
+import { isCommentHistoryEntry } from '../../shared/ticket-history.js';
 
 /** Defensa de presentación: incluso un detalle recibido por error no muestra notas internas. */
 export function publicTicket(ticket: TicketItem): TicketItem {
   const historial = (ticket.historial || []).filter((entry) => entry.interna !== true);
-  const latestPublicComment = sortTicketHistory(historial).find((entry) => entry.comentario?.trim());
+  const latestPublicComment = sortTicketHistory(historial).find((entry) => isCommentHistoryEntry(entry) && entry.comentario?.trim());
   return {
     ...ticket,
     historial,

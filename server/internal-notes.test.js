@@ -59,7 +59,7 @@ test('las notas se filtran sin usuario y se guardan sin iniciar correo ni push',
   }
   const mixedTicket = {
     ...ticket,
-    historial: [...ticket.historial, { comentario: 'Comentario público anterior' }],
+    historial: [...ticket.historial, { accion: 'Comentario', comentario: 'Comentario público anterior' }],
   };
   for (const rol of ['solicitante', 'consulta']) {
     const summary = helpers.serializeTicketSummary(mixedTicket, { rol });
@@ -69,7 +69,7 @@ test('las notas se filtran sin usuario y se guardan sin iniciar correo ni push',
   }
   assert.equal(helpers.serializeTicketSummary({
     ...mixedTicket,
-    historial: [{ comentario: 'Comentario público más reciente' }, ...ticket.historial],
+    historial: [{ accion: 'Comentario', comentario: 'Comentario público más reciente' }, ...ticket.historial],
   }, actor).ultimoComentarioInterno, false);
   assert.equal(helpers.serializeTicket(ticket, actor).historial.length, 1);
   assert.equal(JSON.stringify(ticket), snapshot);
