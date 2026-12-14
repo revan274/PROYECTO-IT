@@ -377,9 +377,13 @@ export function useTicketActions({
     }
 
     const accion = ['Resuelto', 'Cerrado', 'Cancelado'].includes(ticketToDelete.estado) ? 'archivar' : 'cancelar';
+    const requesterCancellation = isRequesterOnlyRole(sessionUser?.rol) && accion === 'cancelar';
+    const promptMessage = requesterCancellation
+      ? 'Cuéntanos por qué cancelas este reporte. Se conservará el historial.'
+      : 'Motivo obligatorio. Se conservaran el historial y las evidencias.';
     const motivo = showPrompt
-      ? await showPrompt('Motivo obligatorio. Se conservaran el historial y las evidencias.', { title: accion === 'cancelar' ? 'Cancelar ticket' : 'Archivar ticket' })
-      : window.prompt('Motivo obligatorio para ' + accion + ' el ticket:');
+      ? await showPrompt(promptMessage, { title: accion === 'cancelar' ? 'Cancelar ticket' : 'Archivar ticket' })
+      : window.prompt(requesterCancellation ? promptMessage : 'Motivo obligatorio para ' + accion + ' el ticket:');
     if (motivo === null) return false;
     if (!motivo.trim() || motivo.trim().length > 2000) {
       showToast('Escribe un motivo de 1 a 2000 caracteres', 'warning');

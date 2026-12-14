@@ -100,3 +100,49 @@ test('registros legacy usan usuario y fecha desconocida legible, sin inventar ac
   expect(screen.getByText('El ticket pasó a En Proceso')).toBeTruthy();
   expect(screen.queryByText(/FECHA-CRUDA|PRIORIDAD-OCULTA/)).toBeNull();
 });
+
+test.each([
+  ['Abierto', undefined, true],
+  ['En Proceso', undefined, false],
+  ['En Espera', undefined, false],
+  ['Resuelto', undefined, false],
+  ['Cerrado', undefined, false],
+  ['Cancelado', undefined, false],
+  ['Abierto', { motivo: 'Archivado', usuarioId: 1, usuario: 'Admin', fecha: date, estadoAnterior: 'Abierto' }, false],
+] as const)('Cancelar reporte solo aparece en Abierto sin archivo (%s, %s)', (estado, archivo, visible) => {
+  const cancel = vi.fn(async () => true);
+  render(<RequesterTicketDetail {...props({ estado, archivo })} onCancelTicket={cancel} />);
+  const button = screen.queryByRole('button', { name: 'Cancelar reporte' });
+  expect(Boolean(button)).toBe(visible);
+  if (button) {
+    expect(screen.getByText('Solo puedes cancelarlo mientras nadie lo haya empezado a atender.')).toBeTruthy();
+    fireEvent.click(button);
+    expect(cancel).toHaveBeenCalledWith(42);
+    expect(cancel).toHaveBeenCalledOnce();
+  }
+});
+
+test('sin handler no ofrece cancelar, y bloquea el botón durante la cancelación', () => {
+  const config = props({ estado: 'Abierto' });
+  const view = render(<RequesterTicketDetail {...config} />);
+  expect(screen.queryByRole('button', { name: 'Cancelar reporte' })).toBeNull();
+  const cancel = vi.fn(async () => true);
+  view.rerender(<RequesterTicketDetail {...config} onCancelTicket={cancel} isCancelling />);
+  const button = screen.getByRole('button', { name: 'Cancelar reporte' });
+  expect((button as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(button);
+  expect(cancel).not.toHaveBeenCalled();
+});
+
+test.each([
+  { tipo: 'cancelacion', comentario: 'Lo reporté dos veces', motivo: 'Otro motivo' },
+  { tipo: 'cancelacion', motivo: 'Ya no es necesario' },
+  { tipo: undefined, motivo: 'Motivo anterior' },
+])('la línea de cancelación muestra comentario o motivo (%s)', (metadata) => {
+  render(<RequesterTicketDetail {...props({ estado: 'Cancelado', historial: [
+    entry({ ...metadata, accion: 'Ticket Cancelado', estado: 'Cancelado' }),
+  ] })} />);
+  const conversation = within(screen.getByRole('region', { name: 'Conversación' }));
+  expect(conversation.getByText('El ticket pasó a Cancelado')).toBeTruthy();
+  expect(conversation.getByText(metadata.comentario || metadata.motivo)).toBeTruthy();
+});
