@@ -1,4 +1,5 @@
 import { isTicketReopening } from '../../../shared/ticket-rules.js';
+import { ATTACHMENT_TYPE_ERROR, isAllowedAttachmentName } from '../../../shared/attachment-types.js';
 import type { TicketWaitReasonValue } from '../../../shared/ticket-wait-policy.js';
 import { useCallback, useRef } from 'react';
 import { retainTicket } from '../../api/tickets';
@@ -404,6 +405,10 @@ export function useTicketActions({
 
     const file = files?.[0];
     if (!file) return false;
+    if (!isAllowedAttachmentName(file.name)) {
+      showToast(ATTACHMENT_TYPE_ERROR, 'warning');
+      return false;
+    }
 
     const target = tickets.find((ticket) => ticket.id === ticketId);
     if (!target) return false;

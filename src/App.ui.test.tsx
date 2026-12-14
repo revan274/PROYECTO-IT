@@ -370,6 +370,11 @@ describe('App UI flow', () => {
     fireEvent.click(internal);
     expect(response.checked).toBe(false);
     expect(response.disabled).toBe(true);
+    const uploadInput = screen.getByLabelText('Adjuntar archivo') as HTMLInputElement;
+    expect(uploadInput.accept).toBe('.jpg,.jpeg,.png,.webp,.gif,.pdf,.txt,.log,.csv,.xlsx,.docx,image/*');
+    fireEvent.change(uploadInput, { target: { files: [new File(['MZ'], 'programa.exe', { type: 'application/octet-stream' })] } });
+    await screen.findByText('Tipo de archivo no permitido. Usa JPG, PNG, WEBP, GIF, PDF, TXT, CSV, XLSX o DOCX.');
+    expect(fetchMock.mock.calls.some(([input, init]) => /\/attachments$/.test(getRequestPath(input)) && init?.method === 'POST')).toBe(false);
   });
 
   test('el técnico conserva el borrador de una nota fallida y lo limpia al guardar', async () => {

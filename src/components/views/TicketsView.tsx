@@ -1,4 +1,5 @@
 import { ticketTransitionTargets } from '../../../shared/ticket-rules.js';
+import { ATTACHMENT_ACCEPT } from '../../../shared/attachment-types.js';
 import React from 'react';
 import { can } from '../../utils/roles';
 import { ChevronDown, ChevronUp, Inbox, Ticket, Trash2 } from 'lucide-react';
@@ -800,6 +801,7 @@ export function TicketsView({
                     {ticketAttachmentLoadingId === ticket.id ? 'Subiendo...' : 'Adjuntar archivo'}
                     <Input variant="plain"
                       type="file"
+                      accept={ATTACHMENT_ACCEPT}
                       disabled={!canCreateTickets || ticketAttachmentLoadingId === ticket.id}
                       className="sr-only"
                       onChange={(event) => {
