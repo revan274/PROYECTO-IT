@@ -2533,6 +2533,64 @@ test('POST /api/activos sin tag asigna PREFIJO-NNNNN y guarda sitio y área', { 
   assert.match(badArea.data.error, /Área no válida/);
 });
 
+test('el sitio del activo valida incidentes y bloquea eliminar una sucursal sin tickets', { concurrency: false }, async () => {
+  const { token } = await login(ADMIN_USER.username, ADMIN_PASSWORD);
+  const originalBranches = (await readPersistedDb()).catalogos.sucursales;
+  const branches = [...originalBranches, { code: 'TJ02', name: 'Sucursal sitio de prueba', activo: true }];
+  assert.equal((await requestJson('/api/catalogos', {
+    method: 'PATCH', token, body: { sucursales: branches },
+  })).response.status, 200);
+  const payload = { tipo: 'Monitor', marca: 'Dell', ubicacion: 'Escritorio gerente', departamento: 'IT', sitio: 'TJ01', serial: 'SITIO-PRINCIPAL' };
+  const asset = await requestJson('/api/activos', { method: 'POST', token, body: payload });
+  assert.equal(asset.response.status, 201, JSON.stringify(asset.data));
+  const siteOnlyAsset = await requestJson('/api/activos', {
+    method: 'POST', token, body: { ...payload, sitio: 'TJ02', serial: 'SITIO-SIN-TICKETS' },
+  });
+  assert.equal(siteOnlyAsset.response.status, 201, JSON.stringify(siteOnlyAsset.data));
+  assert.equal((await readPersistedDb()).tickets.some((ticket) => ticket.sucursal === 'TJ02'), false);
+  const removedBranch = await requestJson('/api/catalogos', {
+    method: 'PATCH', token, body: { sucursales: originalBranches },
+  });
+  assert.equal(removedBranch.response.status, 409, JSON.stringify(removedBranch.data));
+  assert.match(removedBranch.data.error, /activos o tickets asociados/);
+  const ticketPayload = { activoTag: asset.data.tag, descripcion: 'Incidente validado por sitio', sucursal: 'TJ01', prioridad: 'MEDIA', atencionTipo: 'REMOTO' };
+  for (const endpoint of ['/api/tickets', '/api/tickets/historical']) {
+    const historical = { estado: 'Abierto', fechaCreacion: '2025-01-02T12:00:00.000Z' };
+    const created = await requestJson(endpoint, { method: 'POST', token, body: { ...ticketPayload, ...historical } });
+    assert.equal(created.response.status, 201, JSON.stringify(created.data));
+    assert.equal(created.data.activoId, asset.data.id);
+    const mismatch = await requestJson(endpoint, { method: 'POST', token, body: { ...ticketPayload, ...historical, sucursal: 'TJ02' } });
+    assert.equal(mismatch.response.status, 400, JSON.stringify(mismatch.data));
+    assert.match(mismatch.data.error, /sucursal del activo/);
+  }
+  assert.equal((await requestJson(`/api/activos/${siteOnlyAsset.data.id}`, { method: 'DELETE', token })).response.status, 200);
+  assert.equal((await requestJson('/api/catalogos', {
+    method: 'PATCH', token, body: { sucursales: originalBranches },
+  })).response.status, 200);
+});
+
+test('editar el tag reinicia etiquetaImpresa y editar otro campo la conserva', { concurrency: false }, async () => {
+  const { token } = await login(ADMIN_USER.username, ADMIN_PASSWORD);
+  const payload = { tipo: 'Monitor', marca: 'Dell', ubicacion: 'Oficina', serial: 'ETIQUETA-RENOMBRADA' };
+  const created = await requestJson('/api/activos', { method: 'POST', token, body: payload });
+  assert.equal(created.response.status, 201, JSON.stringify(created.data));
+  const { id, tag } = created.data;
+  assert.equal((await requestJson('/api/activos/etiquetas/impresas', {
+    method: 'POST', token, body: { ids: [id] },
+  })).data.updated, 1);
+  const edited = await requestJson(`/api/activos/${id}`, {
+    method: 'PATCH', token, body: { ...payload, tag, modelo: 'Modelo actualizado' },
+  });
+  assert.equal(edited.response.status, 200, JSON.stringify(edited.data));
+  assert.equal(edited.data.etiquetaImpresa, true);
+  const renamed = await requestJson(`/api/activos/${id}`, {
+    method: 'PATCH', token, body: { ...payload, tag: 'MON-RENOMBRADO' },
+  });
+  assert.equal(renamed.response.status, 200, JSON.stringify(renamed.data));
+  assert.equal(renamed.data.etiquetaImpresa, false);
+  assert.equal((await readPersistedDb()).activos.find((asset) => asset.id === id).etiquetaImpresa, false);
+});
+
 test('ubicaciones en bloque, tokens QR por lote y etiquetas impresas', { concurrency: false }, async () => {
   const session = await login(ADMIN_USER.username, ADMIN_PASSWORD);
   const createOne = async (serial) => {
@@ -2546,6 +2604,9 @@ test('ubicaciones en bloque, tokens QR por lote y etiquetas impresas', { concurr
   };
   const a = await createOne('SN-LOTE-A');
   const b = await createOne('SN-LOTE-B');
+  const locationAudits = () => readPersistedDb().then((db) => db.auditoria.filter((entry) => entry.accion === 'Asignación Sitio/Área'));
+  const printAudits = () => readPersistedDb().then((db) => db.auditoria.filter((entry) => entry.accion === 'Etiquetas Impresas'));
+  const initialLocationAudits = (await locationAudits()).length;
 
   const sinSitio = await requestJson('/api/activos?sitio=SIN', { token: session.token });
   assert.ok(sinSitio.data.some((item) => item.id === a.id));
@@ -2557,6 +2618,33 @@ test('ubicaciones en bloque, tokens QR por lote y etiquetas impresas', { concurr
   });
   assert.equal(assigned.response.status, 200, JSON.stringify(assigned.data));
   assert.equal(assigned.data.updated, 2);
+  const locationAudit = (await locationAudits())[0];
+  assert.equal((await locationAudits()).length, initialLocationAudits + 1);
+  assert.equal(locationAudit.cantidad, 2);
+  assert.deepEqual(locationAudit.meta, {
+    ids: [a.id, b.id],
+    changes: [a, b].map((asset) => ({
+      id: asset.id,
+      sitioAnterior: asset.sitio, areaAnterior: asset.area,
+      sitioNuevo: 'TJ01', areaNueva: 'Cajas',
+    })),
+  });
+  const moved = await requestJson('/api/activos/ubicaciones', {
+    method: 'POST', token: session.token, body: { items: [{ id: a.id, sitio: 'TJ01', area: 'Gerencia' }, { id: 999999, sitio: 'TJ01', area: 'Cajas' }] },
+  });
+  assert.equal(moved.data.updated, 1);
+  assert.deepEqual((await locationAudits())[0].meta, {
+    ids: [a.id], changes: [{ id: a.id, sitioAnterior: 'TJ01', areaAnterior: 'Cajas', sitioNuevo: 'TJ01', areaNueva: 'Gerencia' }],
+  });
+  for (const items of [
+    [{ id: a.id, sitio: 'TJ01', area: 'Gerencia' }],
+    [{ id: 999999, sitio: 'TJ01', area: 'Cajas' }],
+  ]) {
+    const noChange = await requestJson('/api/activos/ubicaciones', { method: 'POST', token: session.token, body: { items } });
+    assert.equal(noChange.response.status, 200);
+    assert.equal(noChange.data.updated, 0);
+    assert.equal((await locationAudits()).length, initialLocationAudits + 2);
+  }
 
   const rejected = await requestJson('/api/activos/ubicaciones', {
     method: 'POST',
@@ -2578,12 +2666,21 @@ test('ubicaciones en bloque, tokens QR por lote y etiquetas impresas', { concurr
   assert.equal(tokens.data.tokens.length, 2);
   assert.match(tokens.data.tokens[0].token, /^mtiqr1\./);
 
+  const initialPrintAudits = (await printAudits()).length;
   const marked = await requestJson('/api/activos/etiquetas/impresas', {
     method: 'POST',
     token: session.token,
-    body: { ids: [a.id] },
+    body: { ids: [a.id, a.id, 999999] },
   });
   assert.equal(marked.data.updated, 1);
+  assert.equal((await printAudits()).length, initialPrintAudits + 1);
+  assert.equal((await printAudits())[0].cantidad, 1);
+  assert.deepEqual((await printAudits())[0].meta, { ids: [a.id] });
+  const markedAgain = await requestJson('/api/activos/etiquetas/impresas', {
+    method: 'POST', token: session.token, body: { ids: [a.id, 999999] },
+  });
+  assert.equal(markedAgain.data.updated, 0);
+  assert.equal((await printAudits()).length, initialPrintAudits + 1);
 
   const stillPending = await requestJson('/api/activos?sitio=TJ01&sinEtiqueta=1', { token: session.token });
   assert.equal(stillPending.data.some((item) => item.id === a.id), false);
@@ -2596,4 +2693,44 @@ test('ubicaciones en bloque, tokens QR por lote y etiquetas impresas', { concurr
     body: { items: [{ id: a.id, sitio: 'TJ01', area: 'Cajas' }] },
   });
   assert.equal(forbidden.response.status, 403);
+});
+
+test('la auditoría conserva todos los activos de lotes mayores de 30 sin truncar los cambios', { concurrency: false }, async () => {
+  const { token } = await login(ADMIN_USER.username, ADMIN_PASSWORD);
+  const imported = await requestJson('/api/activos/import', {
+    method: 'POST', token,
+    body: { items: Array.from({ length: 31 }, (_, index) => ({
+      tag: `AUDIT-${index}`, tipo: 'Monitor', marca: 'Dell', ubicacion: 'Bodega', serial: `AUDITORIA-LOTE-${index}`,
+    })) },
+  });
+  assert.equal(imported.response.status, 200, JSON.stringify(imported.data));
+  assert.equal(imported.data.created, 31, JSON.stringify(imported.data));
+  const ids = (await readPersistedDb()).activos.filter((asset) => asset.serial.startsWith('AUDITORIA-LOTE-')).map((asset) => asset.id);
+  assert.equal(ids.length, 31);
+  const assigned = await requestJson('/api/activos/ubicaciones', {
+    method: 'POST', token, body: { items: ids.map((id) => ({ id, sitio: 'TJ01', area: 'Bodega' })) },
+  });
+  assert.equal(assigned.response.status, 200);
+  assert.equal(assigned.data.updated, 31);
+  const printed = await requestJson('/api/activos/etiquetas/impresas', { method: 'POST', token, body: { ids } });
+  assert.equal(printed.response.status, 200);
+  assert.equal(printed.data.updated, 31);
+  const audit = (await readPersistedDb()).auditoria;
+  for (const accion of ['Asignación Sitio/Área', 'Etiquetas Impresas']) {
+    const entries = audit.filter((entry) => entry.accion === accion && entry.meta.ids.some((id) => ids.includes(id)));
+    assert.equal(entries.length, 2);
+    assert.equal(entries.reduce((total, entry) => total + entry.cantidad, 0), 31);
+    assert.deepEqual(entries.flatMap((entry) => entry.meta.ids).sort((a, b) => a - b), [...ids].sort((a, b) => a - b));
+    assert.equal(JSON.stringify(entries).includes('[TRUNCATED]'), false);
+    if (accion === 'Asignación Sitio/Área') {
+      const changes = entries.flatMap((entry) => entry.meta.changes);
+      assert.equal(changes.length, 31);
+      for (const change of changes) {
+        assert.equal(change.sitioAnterior, '');
+        assert.equal(change.areaAnterior, '');
+        assert.equal(change.sitioNuevo, 'TJ01');
+        assert.equal(change.areaNueva, 'Bodega');
+      }
+    }
+  }
 });

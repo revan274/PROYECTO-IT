@@ -223,6 +223,26 @@ router.post('/', requireAuth, async (req, res, next) => {
 });
 
   const BULK_MAX = 500;
+  // El saneador de auditoría conserva hasta 30 elementos por lista.
+  const AUDIT_BATCH_MAX = 30;
+
+  function auditAssetBatch(db, req, { accion, usuario, ids, changes }) {
+    for (let offset = 0; offset < ids.length; offset += AUDIT_BATCH_MAX) {
+      const batchIds = ids.slice(offset, offset + AUDIT_BATCH_MAX);
+      pushAuditWithContext(db, req, {
+        accion,
+        item: `${batchIds.length} activos`,
+        cantidad: batchIds.length,
+        usuario,
+        modulo: 'activos',
+        entidad: 'activo',
+        meta: {
+          ids: batchIds,
+          ...(changes ? { changes: changes.slice(offset, offset + AUDIT_BATCH_MAX) } : {}),
+        },
+      });
+    }
+  }
 
   function parseIdList(value) {
     if (!Array.isArray(value)) return null;
@@ -249,22 +269,27 @@ router.post('/', requireAuth, async (req, res, next) => {
 
       const result = await updateDb((db) => {
         if (parsed.some((item) => invalidSite(db, item.sitio))) return { ok: false, code: 'INVALID_SITE' };
-        let updated = 0;
+        const changes = [];
         for (const item of parsed) {
           const asset = db.activos.find((candidate) => Number(candidate.id) === item.id);
           if (!asset) continue;
+          if (asset.sitio === item.sitio && asset.area === item.area) continue;
+          changes.push({
+            id: asset.id,
+            sitioAnterior: asNonEmptyString(asset.sitio),
+            areaAnterior: asNonEmptyString(asset.area),
+            sitioNuevo: item.sitio,
+            areaNueva: item.area,
+          });
           asset.sitio = item.sitio;
           asset.area = item.area;
-          updated += 1;
         }
-        pushAuditWithContext(db, req, {
+        const updated = changes.length;
+        auditAssetBatch(db, req, {
           accion: 'Asignación Sitio/Área',
-          item: `${updated} activos`,
-          cantidad: updated,
           usuario,
-          modulo: 'activos',
-          entidad: 'activo',
-          meta: { ids: parsed.map((item) => item.id) },
+          ids: changes.map((item) => item.id),
+          changes,
         });
         return { ok: true, updated };
       });
@@ -298,17 +323,24 @@ router.post('/', requireAuth, async (req, res, next) => {
   router.post('/etiquetas/impresas', requireAuth, async (req, res, next) => {
     try {
       if (!ensurePermission(req, res, 'activos.update')) return;
+      const { usuario } = getRequestActor(req);
       const ids = parseIdList(req.body?.ids);
       if (!ids) return res.status(400).json({ error: `Envía entre 1 y ${BULK_MAX} ids.` });
       const wanted = new Set(ids);
       const updated = await updateDb((db) => {
-        let count = 0;
+        const printedIds = [];
         for (const asset of db.activos) {
           if (wanted.has(Number(asset.id)) && asset.etiquetaImpresa !== true) {
             asset.etiquetaImpresa = true;
-            count += 1;
+            printedIds.push(asset.id);
           }
         }
+        const count = printedIds.length;
+        auditAssetBatch(db, req, {
+          accion: 'Etiquetas Impresas',
+          usuario,
+          ids: printedIds,
+        });
         return count;
       });
       return res.json({ updated });
@@ -342,7 +374,11 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
         return { ok: false, code: 'CONFLICT', fields: conflicts };
       }
 
-      const nextItem = { ...db.activos[idx], ...normalized, id, etiquetaImpresa: db.activos[idx].etiquetaImpresa === true };
+      const previous = db.activos[idx];
+      const nextItem = {
+        ...previous, ...normalized, id,
+        etiquetaImpresa: normalized.tag === previous.tag && previous.etiquetaImpresa === true,
+      };
       db.activos[idx] = nextItem;
       linkTicketAssets(db);
       pushAuditWithContext(db, req, {

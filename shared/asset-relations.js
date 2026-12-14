@@ -1,6 +1,8 @@
 const tagKey = (value) => String(value || '').trim().toUpperCase();
 
 export function resolveAssetBranchCode(asset, validBranchCodes) {
+  const site = tagKey(asset?.sitio);
+  if (validBranchCodes.has(site)) return site;
   const department = tagKey(asset?.departamento);
   if (validBranchCodes.has(department)) return department;
   const tokens = tagKey(asset?.ubicacion).split(/[^A-Z0-9]+/).filter(Boolean);
