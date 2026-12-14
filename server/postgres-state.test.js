@@ -344,16 +344,20 @@ test('si falla el borrado de sesiones se revierten la escritura y el respaldo', 
   assert.deepEqual(shared.sessions, ['sesion-vigente']);
 });
 
-test('la restauración conserva el contador más alto que sea finito', async () => {
-  for (const [historical, current, expected] of [
-    [95, 80, 95], ['inválido', '80', 80], [50, null, 50], ['inválido', null, 'inválido'],
-  ]) {
-    const { shared, createClient } = createSharedPostgresState();
-    shared.version = 2;
-    shared.data.meta.nextId = current;
-    shared.history.set(1, { data: { meta: { nextId: historical } } });
+test('la restauración conserva el mayor valor finito de nextId y nextAssetTagNumber', async () => {
+  for (const key of ['nextId', 'nextAssetTagNumber']) {
+    for (const [historical, current, expected] of [
+      [50, 80, 80], [95, 80, 95], ['inválido', '80', 80], [50, null, 50],
+      ['inválido', null, 'inválido'], [undefined, 80, 80], [undefined, undefined, undefined],
+      [50, '', 50], [null, null, null],
+    ]) {
+      const { shared, createClient } = createSharedPostgresState();
+      shared.version = 2;
+      shared.data.meta[key] = current;
+      shared.history.set(1, { data: { meta: { [key]: historical } } });
 
-    await restoreStateVersion(createClient(), 1);
-    assert.equal(shared.data.meta.nextId, expected);
+      await restoreStateVersion(createClient(), 1);
+      assert.equal(shared.data.meta[key], expected, `${key}: histórico=${historical}, actual=${current}`);
+    }
   }
 });

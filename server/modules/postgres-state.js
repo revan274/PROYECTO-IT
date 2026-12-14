@@ -180,7 +180,7 @@ export async function previewStateRestore(client, version) {
   };
 }
 
-function finiteNextId(value) {
+function finiteCounter(value) {
   if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return undefined;
   const id = Number(value);
   return Number.isFinite(id) ? id : undefined;
@@ -208,10 +208,12 @@ export async function restoreStateVersion(client, version) {
     if (!restored.meta || typeof restored.meta !== 'object' || Array.isArray(restored.meta)) {
       restored.meta = {};
     }
-    const restoredNextId = finiteNextId(restored.meta.nextId);
-    const currentNextId = finiteNextId(data?.meta?.nextId);
-    if (restoredNextId !== undefined || currentNextId !== undefined) {
-      restored.meta.nextId = Math.max(restoredNextId ?? -Infinity, currentNextId ?? -Infinity);
+    for (const key of ['nextId', 'nextAssetTagNumber']) {
+      const restoredCounter = finiteCounter(restored.meta[key]);
+      const currentCounter = finiteCounter(data?.meta?.[key]);
+      if (restoredCounter !== undefined || currentCounter !== undefined) {
+        restored.meta[key] = Math.max(restoredCounter ?? -Infinity, currentCounter ?? -Infinity);
+      }
     }
 
     const currentUsers = indexUsersById(data?.users);
