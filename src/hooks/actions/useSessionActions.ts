@@ -69,6 +69,8 @@ interface UseSessionActionsOptions {
   setIsQrScannerActive: Dispatch<SetStateAction<boolean>>;
   setIsResolvingQr: Dispatch<SetStateAction<boolean>>;
   setTicketCommentDrafts: Dispatch<SetStateAction<Record<number, string>>>;
+  setTicketInternalNotes: Dispatch<SetStateAction<Record<number, boolean>>>;
+  setTicketCommentResponseRequests: Dispatch<SetStateAction<Record<number, boolean>>>;
   setTicketAttachmentLoadingId: Dispatch<SetStateAction<number | null>>;
   setReportPresetName: Dispatch<SetStateAction<string>>;
   setReportFilterPresets: Dispatch<SetStateAction<ReportFilterPreset[]>>;
@@ -117,6 +119,8 @@ export function useSessionActions({
   setIsQrScannerActive,
   setIsResolvingQr,
   setTicketCommentDrafts,
+  setTicketInternalNotes,
+  setTicketCommentResponseRequests,
   setTicketAttachmentLoadingId,
   setReportPresetName,
   setReportFilterPresets,
@@ -167,6 +171,8 @@ export function useSessionActions({
     setFormData({});
     setInsumoTouched(createEmptyInsumoTouched());
     setTicketCommentDrafts({});
+    setTicketInternalNotes({});
+    setTicketCommentResponseRequests({});
     setTicketAttachmentLoadingId(null);
     setShowModal(null);
     setShowQrScanner(false);
@@ -212,6 +218,8 @@ export function useSessionActions({
     setSupplyStockDrafts,
     setTicketAttachmentLoadingId,
     setTicketCommentDrafts,
+    setTicketInternalNotes,
+    setTicketCommentResponseRequests,
     setTravelReportAuthorizer,
     setTravelReportDepartment,
     setTravelReportFinance,

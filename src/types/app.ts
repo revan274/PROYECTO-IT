@@ -318,6 +318,7 @@ export interface TicketItem {
   historialCount?: number;
   attachmentCount?: number;
   ultimoComentario?: string;
+  ultimoComentarioInterno?: boolean;
   insumosUsados?: Array<{
     insumoId: number;
     cantidad: number;

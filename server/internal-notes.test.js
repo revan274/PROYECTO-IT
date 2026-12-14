@@ -53,6 +53,24 @@ test('las notas se filtran sin usuario y se guardan sin iniciar correo ni push',
   assert.deepEqual(helpers.serializeTicket(ticket).historial, []);
   assert.equal(helpers.serializeTicketSummary(ticket).historialCount, 0);
   assert.equal(helpers.serializeTicketSummary(ticket).ultimoComentario, '');
+  assert.equal(helpers.serializeTicketSummary(ticket).ultimoComentarioInterno, false);
+  for (const rol of ['tecnico', 'admin']) {
+    assert.equal(helpers.serializeTicketSummary(ticket, { rol }).ultimoComentarioInterno, true);
+  }
+  const mixedTicket = {
+    ...ticket,
+    historial: [...ticket.historial, { comentario: 'Comentario público anterior' }],
+  };
+  for (const rol of ['solicitante', 'consulta']) {
+    const summary = helpers.serializeTicketSummary(mixedTicket, { rol });
+    assert.equal(summary.ultimoComentarioInterno, false);
+    assert.equal(summary.ultimoComentario, 'Comentario público anterior');
+    assert.equal(summary.historialCount, 1);
+  }
+  assert.equal(helpers.serializeTicketSummary({
+    ...mixedTicket,
+    historial: [{ comentario: 'Comentario público más reciente' }, ...ticket.historial],
+  }, actor).ultimoComentarioInterno, false);
   assert.equal(helpers.serializeTicket(ticket, actor).historial.length, 1);
   assert.equal(JSON.stringify(ticket), snapshot);
 });
