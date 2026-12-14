@@ -121,6 +121,20 @@ export function getStoredSessionToken(): string {
   return readStoredSession()?.token || '';
 }
 
+/** La actualización inicial del perfil es opcional: un fallo conserva la sesión local. */
+export async function fetchCurrentSessionUser(): Promise<UserSession | null> {
+  try {
+    const response = await apiRequest<{ user?: UserSession }>('/auth/me');
+    const user = response?.user;
+    if (!user || !Number.isSafeInteger(user.id) || user.id <= 0
+      || typeof user.username !== 'string' || !user.username.trim()
+      || typeof user.nombre !== 'string' || typeof user.rol !== 'string') return null;
+    return user;
+  } catch {
+    return null;
+  }
+}
+
 export function readStoredTheme(): ThemeMode {
   if (typeof window === 'undefined') return 'light';
   let raw = '';

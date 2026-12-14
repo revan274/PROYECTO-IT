@@ -1070,7 +1070,7 @@ app.patch('/api/catalogos', requireAuth, async (req, res, next) => {
     });
 
     if (!updated?.ok && updated?.code === 'BRANCH_IN_USE') {
-      return res.status(409).json({ error: 'La sucursal tiene activos o tickets asociados. Desactivela en lugar de eliminarla.' });
+      return res.status(409).json({ error: 'La sucursal tiene activos, tickets o usuarios asociados. Desactívela en lugar de eliminarla.' });
     }
     if (!updated?.ok && updated?.code === 'CLASSIFICATION_IN_USE') {
       return res.status(409).json({ error: 'El área o categoría tiene tickets asociados. Desactívala en lugar de eliminarla.' });

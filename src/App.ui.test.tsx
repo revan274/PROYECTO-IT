@@ -18,7 +18,7 @@ const REQUESTER_USER = {
   id: 601,
   nombre: 'Solicitante Integracion',
   username: 'solicitante.integration',
-  rol: 'solicitante',
+  rol: 'solicitante' as const,
   departamento: 'VENTAS',
 };
 
@@ -725,6 +725,53 @@ describe('App UI flow', () => {
     const next = expected === 'TJ02' ? 'TJ01' : 'TJ02';
     fireEvent.change(branch, { target: { value: next } });
     expect(branch.value).toBe(next);
+  });
+
+  test('una sesión guardada sin sucursal obtiene TC01 de auth/me una vez y conserva el token', async () => {
+    const stored = { user: REQUESTER_USER, token: 'token-sesion-guardada', loggedAt: '2026-12-14T12:00:00.000Z' };
+    const currentUser = { ...REQUESTER_USER, sucursal: 'TC01' };
+    useAppStore.getState().setStoredSession(stored);
+    const fetchMock = installFetchMock([
+      { method: 'GET', path: '/api/auth/me', response: { user: currentUser } },
+      { method: 'GET', path: '/api/bootstrap', response: {
+        ...buildRequesterBootstrap(), catalogos: { ...BASE_CATALOGS, sucursales: [
+          ...BASE_CATALOGS.sucursales, { code: 'TC01', name: 'Camargo', activo: true },
+        ] },
+      } },
+    ]);
+    renderApp();
+    await screen.findByText('Conectado');
+    expect(useAppStore.getState().sessionUser).toEqual(currentUser);
+    expect(readStoredSession()).toEqual({ ...stored, user: currentUser });
+    const meCall = fetchMock.mock.calls.find(([input]) => getRequestPath(input) === '/api/auth/me');
+    expect(new Headers(meCall?.[1]?.headers).get('Authorization')).toBe(`Bearer ${stored.token}`);
+    fireEvent.click(screen.getByRole('button', { name: /Nuevo Ticket/i }));
+    const branch = await screen.findByLabelText('Sucursal del ticket') as HTMLSelectElement;
+    expect(branch.value).toBe('TC01');
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+      await useAppStore.getState().refreshAppData?.({ silent: true });
+    });
+    expect(fetchMock.mock.calls.filter(([input]) => getRequestPath(input) === '/api/auth/me')).toHaveLength(1);
+  });
+
+  test.each(['http', 'red'])('un fallo de auth/me (%s) conserva la sesión y permite cargar los datos', async (failure) => {
+    const stored = { user: REQUESTER_USER, token: 'token-perfil-no-disponible', loggedAt: '2026-12-14T12:00:00.000Z' };
+    useAppStore.getState().setStoredSession(stored);
+    installFetchMock([
+      { method: 'GET', path: '/api/auth/me', response: () => {
+        if (failure === 'red') throw new Error('Sin red para perfil');
+        return createJsonResponse({ error: 'Perfil no disponible' }, 500);
+      } },
+      { method: 'GET', path: '/api/bootstrap', response: buildRequesterBootstrap() },
+    ]);
+    renderApp();
+    await screen.findByText('Conectado');
+    expect(useAppStore.getState().sessionUser).toEqual(stored.user);
+    expect(readStoredSession()).toEqual(stored);
+    expect(screen.queryByText('Perfil no disponible')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Nuevo Ticket/i }));
+    expect((await screen.findByLabelText('Sucursal del ticket') as HTMLSelectElement).value).toBe('TJ01');
   });
 
   test('permite filtrar usuarios por rol y busqueda', async () => {
