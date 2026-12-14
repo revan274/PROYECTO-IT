@@ -1052,6 +1052,7 @@ app.patch('/api/catalogos', requireAuth, async (req, res, next) => {
       const retainedCodes = new Set(normalized.sucursales.map((branch) => branch.code));
       const previousCodes = new Set(current.sucursales.map((branch) => branch.code));
       if (hasBranchUpdate && (db.tickets.some((ticket) => previousCodes.has(ticket.sucursal) && !retainedCodes.has(ticket.sucursal))
+        || db.users.some((user) => previousCodes.has(user.sucursal) && !retainedCodes.has(user.sucursal))
         || db.activos.some((asset) => {
           const code = resolveAssetBranchCode(asset, previousCodes);
           return code && !retainedCodes.has(code);
@@ -1222,6 +1223,10 @@ app.post('/api/auth/login', authLimiter, async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+});
+
+app.get('/api/auth/me', requireAuth, (req, res) => {
+  res.json({ user: sanitizeUser(req.authUser) });
 });
 
 app.post('/api/auth/logout', requireAuth, async (req, res, next) => {

@@ -54,6 +54,20 @@ test('detecta una sucursal fuera del catálogo', () => {
   assert.deepEqual(types(auditIntegrity(db)), ['TICKET_SUCURSAL_FUERA_CATALOGO']);
 });
 
+test('avisa por sucursal huérfana de usuario y acepta usuarios sin sucursal o de sucursal inactiva existente', () => {
+  const db = buildDb();
+  db.users[0].sucursal = 'ZZ99';
+  const result = auditIntegrity(db);
+  assert.deepEqual(types(result), ['USUARIO_SUCURSAL_FUERA_CATALOGO']);
+  assert.equal(result.issues[0].ticketId, null);
+  assert.match(result.issues[0].detail, /usuario #1.*ZZ99/);
+  db.users[0].sucursal = '';
+  assert.deepEqual(auditIntegrity(db).issues, []);
+  db.users[0].sucursal = 'tj01';
+  db.catalogos.sucursales[0].activo = false;
+  assert.deepEqual(auditIntegrity(db).issues, []);
+});
+
 test('detecta adjuntos cuyo archivo ya no está en disco', () => {
   const db = buildDb();
   db.tickets[0].attachments = [

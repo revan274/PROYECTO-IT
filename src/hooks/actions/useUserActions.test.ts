@@ -21,6 +21,7 @@ const FORM_VACIO: UserFormState = {
   departamento: '',
   password: '',
   email: '',
+  sucursal: '',
 };
 
 const SESION: UserSession = {
@@ -79,6 +80,7 @@ describe('handleEditUser', () => {
       nombre: 'ADMIN IT',
       rol: 'admin',
       email: 'admin@empresa.com',
+      sucursal: '',
       // La contrasena nunca se precarga: no viaja al cliente y dejarla vacia significa
       // "no la cambies".
       password: '',

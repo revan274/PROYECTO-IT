@@ -9,6 +9,7 @@ export function useUserUiState() {
     departamento: '',
     rol: 'solicitante',
     email: '',
+    sucursal: '',
   });
   const [isCreatingUser, setIsCreatingUser] = useState(false);
   const [editingUserId, setEditingUserId] = useState<number | null>(null);

@@ -529,6 +529,7 @@ export interface UserItem {
   username: string;
   rol: UserRole;
   departamento?: string;
+  sucursal?: string;
   activo: boolean;
   /** Opcional: sin correo el usuario no recibe ningun aviso de tickets. */
   email?: string;
@@ -546,6 +547,7 @@ export interface UserFormState {
   departamento: string;
   rol: UserRole;
   email: string;
+  sucursal: string;
 }
 
 export interface UserSession {
@@ -554,6 +556,7 @@ export interface UserSession {
   username: string;
   rol: UserRole;
   departamento?: string;
+  sucursal?: string;
 }
 
 export interface CatalogBranch {
