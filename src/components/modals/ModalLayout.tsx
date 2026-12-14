@@ -9,6 +9,7 @@ interface ModalLayoutProps {
   onClose: () => void;
   isBusy?: boolean;
   widthClassName?: string;
+  closeButtonClassName?: string;
   children: React.ReactNode;
 }
 
@@ -18,6 +19,7 @@ export function ModalLayout({
   onClose,
   isBusy = false,
   widthClassName = 'max-w-lg',
+  closeButtonClassName,
   children,
 }: ModalLayoutProps) {
   const titleId = useId();
@@ -38,6 +40,7 @@ export function ModalLayout({
             onClick={onClose}
             disabled={isBusy}
             aria-label={`Cerrar ${title}`}
+            className={closeButtonClassName}
           >
             <X size={24} />
           </Button>

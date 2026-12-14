@@ -54,6 +54,7 @@ import { PromptDialog } from './components/modals/PromptDialog';
 import { LoginView } from './components/views/LoginView';
 import { TicketsView } from './components/views/TicketsView';
 import { MyTicketsView } from './components/views/MyTicketsView';
+import { useQuickReportActions } from './hooks/actions/useQuickReportActions';
 import { TicketFormModal } from './components/modals/TicketFormModal';
 import {
   AUTHOR_BRAND,
@@ -690,6 +691,8 @@ export default function App() {
       openManagedModal(modal);
     }
   }, [openManagedModal]);
+
+  const quickReport = useQuickReportActions({ backendConnected, refreshAppData: refreshData, setTickets, showToast });
 
   const openAssetEditModal = useCallback(() => {
     if (!selectedAsset) return;
@@ -2608,6 +2611,8 @@ export default function App() {
               />
               <Route path={VIEW_PATHS.myTickets} element={isRequesterOnlyUser ? (
                 <MyTicketsView tickets={scopedTickets} onOpenTicketModal={openTicketModal}
+                  quickReport={{ branches: activeTicketBranches, areas: activeTicketAreas, categories: catalogos.categorias,
+                    userBranch: sessionUser?.sucursal, isSending: quickReport.isSending, onSubmit: quickReport.submitQuickReport }}
                   onLoadTicketDetail={fetchTicketDetail} formatTicketBranch={formatTicketBranchFromCatalog}
                   detailProps={{
                     sessionUser, canCreateTickets, canCreateComments: canCreateTickets, canEdit,
