@@ -323,6 +323,14 @@ export function serializeTicketSummary(ticket, user) {
   const history = Array.isArray(serialized.historial) ? serialized.historial : [];
   const attachments = Array.isArray(serialized.attachments) ? serialized.attachments : [];
   const latestComment = history.find((entry) => asNonEmptyString(entry?.comentario));
+  // El historial se guarda del más reciente al más antiguo. Cambios de estado y
+  // notas internas no son respuestas, incluso cuando incluyen un texto de auditoría.
+  const latestPublicComment = (Array.isArray(ticket.historial) ? ticket.historial : []).find((entry) => (
+    entry?.interna !== true && asNonEmptyString(entry?.comentario)
+    && (entry.tipo === 'comentario' || entry.accion === 'Comentario' || typeof entry.requiereRespuesta === 'boolean')
+  ));
+  const requesterId = toInt(ticket.requesterUserId ?? ticket.solicitadoPorId);
+  const commentActorId = toInt(latestPublicComment?.actorId);
   const summary = { ...serialized };
   delete summary.historial;
   delete summary.attachments;
@@ -332,6 +340,9 @@ export function serializeTicketSummary(ticket, user) {
     attachmentCount: attachments.length,
     ultimoComentario: latestComment ? asNonEmptyString(latestComment.comentario) : '',
     ultimoComentarioInterno: latestComment?.interna === true,
+    respuestaPendiente: latestPublicComment?.requiereRespuesta === true
+      && requesterId !== null && requesterId > 0 && commentActorId !== null && commentActorId > 0
+      && commentActorId !== requesterId,
   };
 }
 

@@ -9,6 +9,7 @@ export const VIEW_PATHS: Record<ViewType, string> = {
   inventory: '/inventory',
   supplies: '/supplies',
   tickets: '/tickets',
+  myTickets: '/mis-tickets',
   history: '/history',
   users: '/users',
 };
@@ -39,26 +40,28 @@ export function useAppNavigation({
     () => getViewFromPathname(location.pathname),
     [location.pathname],
   );
-  const defaultView: ViewType = isRequesterOnlyUser ? 'tickets' : 'dashboard';
+  const defaultView: ViewType = isRequesterOnlyUser ? 'myTickets' : 'dashboard';
   const accessibleRouteView = useMemo(() => {
     if (routeView === null) return null;
     if (routeView === 'users') return canManageUsers ? routeView : null;
-    if (routeView !== 'tickets' && isRequesterOnlyUser) return null;
+    if (isRequesterOnlyUser && routeView !== 'myTickets') return null;
+    if (!isRequesterOnlyUser && routeView === 'myTickets') return null;
     return routeView;
   }, [canManageUsers, isRequesterOnlyUser, routeView]);
   const view: ViewType = accessibleRouteView ?? defaultView;
 
   const setView = useCallback(
     (nextView: ViewType, options?: { replace?: boolean }) => {
-      const nextPath = getViewPath(nextView);
+      const nextPath = getViewPath(isRequesterOnlyUser && nextView === 'tickets' ? 'myTickets' : nextView);
       if (location.pathname === nextPath && !options?.replace) return;
       navigate(nextPath, { replace: options?.replace ?? false });
     },
-    [location.pathname, navigate],
+    [isRequesterOnlyUser, location.pathname, navigate],
   );
 
   const visibleNavItems = useMemo(() => {
-    if (isRequesterOnlyUser) return NAV_ITEMS.filter((item) => item.id === 'tickets');
+    if (isRequesterOnlyUser) return NAV_ITEMS.filter((item) => item.id === 'tickets')
+      .map((item) => ({ ...item, id: 'myTickets' as const, label: 'Mis tickets' }));
     return canManageUsers ? NAV_ITEMS : NAV_ITEMS.filter((item) => item.id !== 'users');
   }, [canManageUsers, isRequesterOnlyUser]);
 
