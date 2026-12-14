@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import App from './App';
@@ -238,9 +238,14 @@ function fillLoginForm(username: string, password: string) {
   fireEvent.click(screen.getByRole('button', { name: /Iniciar Sesi[oó]n/i }));
 }
 
-function renderApp() {
+function RouteLocation() {
+  return <output data-testid="current-path">{useLocation().pathname}</output>;
+}
+
+function renderApp(initialPath = '/') {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[initialPath]}>
+      <RouteLocation />
       <App />
     </MemoryRouter>,
   );
@@ -326,6 +331,8 @@ describe('App UI flow', () => {
     await screen.findByText('Conectado');
 
     expect(readStoredSession()?.token).toBe('token-admin-ui');
+    await screen.findByText('/dashboard', { selector: 'output' });
+    expect(screen.queryByRole('link', { name: 'Mis tickets' })).toBeNull();
     expect(useAppStore.getState().sessionUser?.username).toBe(ADMIN_USER.username);
 
     const loginCall = fetchMock.mock.calls.find(([input]) => getRequestPath(input) === '/api/auth/login');
@@ -398,6 +405,8 @@ describe('App UI flow', () => {
     renderApp();
     fillLoginForm(technician.username, 'Tecnico.Ui.123');
     await screen.findByText('Conectado');
+    await screen.findByText('/dashboard', { selector: 'output' });
+    expect(screen.queryByRole('link', { name: 'Mis tickets' })).toBeNull();
     fireEvent.click(screen.getByRole('link', { name: /^Tickets$/i }));
     await screen.findByText('Última nota interna: Resumen privado de IT');
     fireEvent.click((await screen.findAllByRole('button', { name: /Ver detalle/i }))[0]);
@@ -459,7 +468,7 @@ describe('App UI flow', () => {
     fireEvent.click(screen.getByRole('button', { name: /Cerrar sesión/i }));
     await screen.findByRole('button', { name: /Iniciar Sesi[oó]n/i });
     fillLoginForm(REQUESTER_USER.username, 'Solicitante.Ui.123');
-    await screen.findByText('Tickets IT');
+    await screen.findByRole('heading', { name: 'Mis tickets' });
     await screen.findByText('Último comentario: Generado en pruebas UI');
     fireEvent.click((await screen.findAllByRole('button', { name: /Ver detalle/i }))[0]);
     const draft = await screen.findByPlaceholderText('Agregar comentario...') as HTMLInputElement;
@@ -505,7 +514,7 @@ describe('App UI flow', () => {
     expect(screen.getByText(/Incidencia paginada 21/i)).toBeTruthy();
   });
 
-  test('un solicitante entra directo a tickets y no ve navegacion administrativa', async () => {
+  test('un solicitante entra directo a Mis tickets y solo ve esa navegación', async () => {
     installFetchMock([
       {
         method: 'POST',
@@ -532,12 +541,14 @@ describe('App UI flow', () => {
 
     fillLoginForm(REQUESTER_USER.username, 'Solicitante.Ui.123');
 
-    await screen.findByText('Tickets IT');
+    await screen.findByRole('heading', { name: 'Mis tickets' });
 
+    expect(screen.getByTestId('current-path').textContent).toBe('/mis-tickets');
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Mis tickets']);
     expect(screen.queryByRole('link', { name: /^Dashboard$/i })).toBeNull();
     expect(screen.queryByRole('link', { name: /^Usuarios$/i })).toBeNull();
     expect(screen.queryByText('Estado del sistema')).toBeNull();
-    expect(screen.getByText(/POS-001\s+\|\s+Terminal sin conexión al servidor/i)).toBeTruthy();
+    expect(screen.getByText(/Terminal sin conexión al servidor/i)).toBeTruthy();
     expect(screen.queryByText(/BAS-010\s+\|/i)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Ver detalle/i }));
     await screen.findByText(/Cronología completa/);
@@ -717,8 +728,8 @@ describe('App UI flow', () => {
     ]);
     renderApp();
     fillLoginForm(REQUESTER_USER.username, 'Solicitante.Ui.123');
-    await screen.findByText('Tickets IT');
-    fireEvent.click(screen.getByRole('button', { name: /Nuevo Ticket/i }));
+    await screen.findByRole('heading', { name: 'Mis tickets' });
+    fireEvent.click(screen.getByRole('button', { name: /Reportar un problema/i }));
     const branch = await screen.findByLabelText('Sucursal del ticket') as HTMLSelectElement;
     expect(branch.value).toBe(expected);
     expect(branch.disabled).toBe(false);
@@ -745,7 +756,7 @@ describe('App UI flow', () => {
     expect(readStoredSession()).toEqual({ ...stored, user: currentUser });
     const meCall = fetchMock.mock.calls.find(([input]) => getRequestPath(input) === '/api/auth/me');
     expect(new Headers(meCall?.[1]?.headers).get('Authorization')).toBe(`Bearer ${stored.token}`);
-    fireEvent.click(screen.getByRole('button', { name: /Nuevo Ticket/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Reportar un problema/i }));
     const branch = await screen.findByLabelText('Sucursal del ticket') as HTMLSelectElement;
     expect(branch.value).toBe('TC01');
     await act(async () => {
@@ -770,8 +781,35 @@ describe('App UI flow', () => {
     expect(useAppStore.getState().sessionUser).toEqual(stored.user);
     expect(readStoredSession()).toEqual(stored);
     expect(screen.queryByText('Perfil no disponible')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Nuevo Ticket/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Reportar un problema/i }));
     expect((await screen.findByLabelText('Sucursal del ticket') as HTMLSelectElement).value).toBe('TJ01');
+  });
+
+  test.each(['/tickets', '/mis-tickets'])('la ruta %s de solicitante muestra Mis tickets', async (path) => {
+    useAppStore.getState().setStoredSession({ user: REQUESTER_USER, token: 'token-ruta-solicitante', loggedAt: '2026-12-14T12:00:00Z' });
+    installFetchMock([
+      { method: 'GET', path: '/api/auth/me', response: { user: REQUESTER_USER } },
+      { method: 'GET', path: '/api/bootstrap', response: buildRequesterBootstrap() },
+    ]);
+    renderApp(path);
+    await screen.findByText('Conectado');
+    expect(screen.getByTestId('current-path').textContent).toBe('/mis-tickets');
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Mis tickets']);
+    expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).toBeNull();
+  });
+
+  test('Mis tickets vacío permite abrir el modal existente para reportar un problema', async () => {
+    useAppStore.getState().setStoredSession({ user: REQUESTER_USER, token: 'token-solicitante-vacio', loggedAt: '2026-12-14T12:00:00Z' });
+    installFetchMock([
+      { method: 'GET', path: '/api/auth/me', response: { user: REQUESTER_USER } },
+      { method: 'GET', path: '/api/bootstrap', response: { ...buildRequesterBootstrap(), tickets: [] } },
+    ]);
+    renderApp();
+    await screen.findByText('Conectado');
+    expect(screen.getByText('Aún no has reportado nada')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Reportar un problema' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Ticket' });
+    expect((within(dialog).getByLabelText('Sucursal del ticket') as HTMLSelectElement).value).toBe('TJ01');
   });
 
   test('permite filtrar usuarios por rol y busqueda', async () => {

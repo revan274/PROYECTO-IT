@@ -1,0 +1,120 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import { Inbox, Plus } from 'lucide-react';
+import type { TicketItem } from '../../types/app';
+import { isTicketClosed } from '../../utils/tickets';
+import { publicTicket, sortMyTickets } from '../../utils/myTickets';
+import { ModalLayout } from '../modals/ModalLayout';
+import { TicketDetail } from '../tickets/TicketDetail';
+import type { TicketDetailProps } from '../tickets/TicketDetail';
+import { Badge } from '../ui/Badge';
+import { Button } from '../ui/Button';
+import { EmptyState } from '../ui/EmptyState';
+
+interface MyTicketsViewProps {
+  tickets: TicketItem[];
+  onOpenTicketModal: () => void;
+  onLoadTicketDetail: (ticketId: number) => Promise<TicketItem>;
+  formatTicketBranch: (value?: string) => string;
+  detailProps: Omit<TicketDetailProps, 'ticket'>;
+  ticketFormModal: ReactNode;
+}
+
+function TicketCard({ ticket, onOpen, formatBranch, formatDate }: {
+  ticket: TicketItem;
+  onOpen: () => void;
+  formatBranch: (value?: string) => string;
+  formatDate: (value?: string | null) => string;
+}) {
+  return (
+    <Button variant="secondary" size="md" onClick={onOpen}
+      aria-label={`Ver detalle del ticket #${ticket.id}: ${ticket.descripcion}`}
+      className="w-full min-w-0 flex-col items-stretch gap-3 p-4 text-left"
+    >
+      <span className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-semibold tabular-nums">#{ticket.id}</span>
+        <Badge variant={ticket.estado}>{ticket.estado}</Badge>
+      </span>
+      {ticket.respuestaPendiente === true && <span><Badge variant="En Espera">Te pidieron una respuesta</Badge></span>}
+      <span className="line-clamp-2 break-words font-semibold text-text [overflow-wrap:anywhere]">{ticket.descripcion}</span>
+      <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-subtle">
+        <time>{formatDate(ticket.fechaCreacion || ticket.fecha)}</time>
+        <span className="break-words">{formatBranch(ticket.sucursal)}</span>
+      </span>
+      {ticket.ultimoComentario && <span className="line-clamp-2 break-words text-sm [overflow-wrap:anywhere]">Último comentario: {ticket.ultimoComentario}</span>}
+    </Button>
+  );
+}
+
+export function MyTicketsView({ tickets, onOpenTicketModal, onLoadTicketDetail, formatTicketBranch, detailProps, ticketFormModal }: MyTicketsViewProps) {
+  const publicTickets = useMemo(() => sortMyTickets(tickets.map(publicTicket)), [tickets]);
+  const inProgress = publicTickets.filter((ticket) => !isTicketClosed(ticket));
+  const closed = publicTickets.filter(isTicketClosed);
+  const [closedLimit, setClosedLimit] = useState(10);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [detailResult, setDetailResult] = useState<{ key: string; ticket?: TicketItem; error?: string } | null>(null);
+  const [retry, setRetry] = useState(0);
+  const selected = publicTickets.find((ticket) => ticket.id === selectedId);
+  const revision = selected ? JSON.stringify([selected.historialCount, selected.attachmentCount, selected.ultimoComentario, selected.respuestaPendiente, selected.estado]) : '';
+  const requestKey = `${selectedId}:${revision}:${retry}`;
+  const detail = detailResult?.key === requestKey ? detailResult.ticket : undefined;
+  const error = detailResult?.key === requestKey ? detailResult.error : undefined;
+  const loading = Boolean(selected && detailResult?.key !== requestKey);
+
+  useEffect(() => {
+    if (selectedId === null || !revision) return;
+    let cancelled = false;
+    void onLoadTicketDetail(selectedId).then((ticket) => {
+      if (!cancelled) setDetailResult({ key: requestKey, ticket: publicTicket(ticket) });
+    }).catch(() => {
+      if (!cancelled) setDetailResult({ key: requestKey, error: 'No se pudo cargar el detalle. Inténtalo de nuevo.' });
+    });
+    return () => { cancelled = true; };
+  }, [onLoadTicketDetail, revision, selectedId, requestKey]);
+
+  const reportButton = (
+    <Button variant="primary" size="md" onClick={onOpenTicketModal} className="w-full sm:w-auto">
+      <Plus size={18} aria-hidden="true" /> Reportar un problema
+    </Button>
+  );
+  const cards = (items: TicketItem[]) => items.map((ticket) => (
+    <TicketCard key={ticket.id} ticket={ticket} onOpen={() => setSelectedId(ticket.id)}
+      formatBranch={formatTicketBranch} formatDate={detailProps.formatDateTime} />
+  ));
+
+  return (
+    <div className="min-w-0 space-y-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div><h1 className="text-2xl font-semibold text-text">Mis tickets</h1><p className="mt-1 text-sm text-text-muted">Consulta tus reportes y conversa con el equipo de IT.</p></div>
+        {publicTickets.length > 0 && reportButton}
+      </header>
+      {publicTickets.length === 0 ? (
+        <div className="space-y-3">
+          <EmptyState title="Aún no has reportado nada" description="Cuando necesites ayuda, cuéntanos qué está pasando. Aquí podrás darle seguimiento." icon={<Inbox size={22} />} />
+          {reportButton}
+        </div>
+      ) : (
+        <>
+          <section aria-label="En curso" className="space-y-3">
+            <h2 className="text-lg font-semibold text-text">En curso <Badge>{inProgress.length}</Badge></h2>
+            {inProgress.length ? <div className="grid min-w-0 gap-3 md:grid-cols-2">{cards(inProgress)}</div> : <EmptyState compact title="No tienes reportes en curso" />}
+          </section>
+          <section aria-label="Cerrados" className="space-y-3">
+            <h2 className="text-lg font-semibold text-text">Cerrados <Badge>{closed.length}</Badge></h2>
+            {closed.length ? <div className="grid min-w-0 gap-3 md:grid-cols-2">{cards(closed.slice(0, closedLimit))}</div> : <EmptyState compact title="Aún no hay reportes cerrados" />}
+            {closed.length > closedLimit && <Button onClick={() => setClosedLimit((limit) => limit + 10)} className="w-full sm:w-auto">Ver más</Button>}
+          </section>
+        </>
+      )}
+      <ModalLayout isOpen={Boolean(selected)} title={`Ticket #${selectedId}`} onClose={() => setSelectedId(null)} widthClassName="max-w-5xl max-h-[calc(100dvh-3rem)] overflow-y-auto">
+        <div className="space-y-4 p-4 text-text sm:p-6">
+          <p className="break-words font-semibold [overflow-wrap:anywhere]">{selected?.descripcion}</p>
+          {loading && <p role="status">Cargando detalle completo...</p>}
+          {error && <div role="alert"><p>{error}</p><Button onClick={() => setRetry((value) => value + 1)}>Reintentar</Button></div>}
+          {detail && detail.id === selectedId && <TicketDetail key={detail.id} {...detailProps} ticket={detail} />}
+        </div>
+      </ModalLayout>
+      {ticketFormModal}
+    </div>
+  );
+}

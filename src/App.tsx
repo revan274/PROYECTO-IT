@@ -53,6 +53,8 @@ import { ConfirmDialog } from './components/modals/ConfirmDialog';
 import { PromptDialog } from './components/modals/PromptDialog';
 import { LoginView } from './components/views/LoginView';
 import { TicketsView } from './components/views/TicketsView';
+import { MyTicketsView } from './components/views/MyTicketsView';
+import { TicketFormModal } from './components/modals/TicketFormModal';
 import {
   AUTHOR_BRAND,
   AUTHOR_SIGNATURE,
@@ -1916,6 +1918,26 @@ export default function App() {
       : 100,
     [activos],
   );
+  const ticketFormModalConfig = {
+    isOpen: isTicketModalOpen,
+    title: getModalTitle('ticket', editingAssetId, editingInsumoId),
+    submitLabel: getModalSubmitLabel('ticket', isModalSaving, editingAssetId, editingInsumoId),
+    formData,
+    isSaving: isModalSaving,
+    canSubmit: canCreateTickets && !isModalSaving,
+    activeTicketBranches,
+    ticketAreas: activeTicketAreas,
+    ticketCategories: activeTicketCategories,
+    ticketAssetOptions,
+    selectedIssueArea,
+    issueOptionsForSelectedArea,
+    selectedTicketAssetContext,
+    sessionUser,
+    onClose: closeModal,
+    onSubmit: handleSave,
+    onChange: updateFormData,
+  };
+
   const protectedViewOptions = { canManageUsers, isRequesterOnlyUser, defaultViewPath };
 
   const closeSidebar = useCallback(() => setSidebarOpen(false), [setSidebarOpen]);
@@ -2498,7 +2520,7 @@ export default function App() {
               />
               <Route
                 path={VIEW_PATHS.tickets}
-                element={(
+                element={isRequesterOnlyUser ? <Navigate to={VIEW_PATHS.myTickets} replace /> : (
                   <TicketsView
                     canCreateTickets={canCreateTickets}
                     canCreateComments={canCreateTickets}
@@ -2580,28 +2602,27 @@ export default function App() {
                     onInternalNoteChange={handleInternalNoteChange}
                     onSaveComment={handleSaveComment}
                     onLoadTicketDetail={fetchTicketDetail}
-                    ticketFormModal={{
-                      isOpen: isTicketModalOpen,
-                      title: getModalTitle('ticket', editingAssetId, editingInsumoId),
-                      submitLabel: getModalSubmitLabel('ticket', isModalSaving, editingAssetId, editingInsumoId),
-                      formData,
-                      isSaving: isModalSaving,
-                      canSubmit: canCreateTickets && !isModalSaving,
-                      activeTicketBranches,
-                      ticketAreas: activeTicketAreas,
-                      ticketCategories: activeTicketCategories,
-                      ticketAssetOptions,
-                      selectedIssueArea,
-                      issueOptionsForSelectedArea,
-                      selectedTicketAssetContext,
-                      sessionUser,
-                      onClose: closeModal,
-                      onSubmit: handleSave,
-                      onChange: updateFormData,
-                    }}
+                    ticketFormModal={ticketFormModalConfig}
                   />
                 )}
               />
+              <Route path={VIEW_PATHS.myTickets} element={isRequesterOnlyUser ? (
+                <MyTicketsView tickets={scopedTickets} onOpenTicketModal={openTicketModal}
+                  onLoadTicketDetail={fetchTicketDetail} formatTicketBranch={formatTicketBranchFromCatalog}
+                  detailProps={{
+                    sessionUser, canCreateTickets, canCreateComments: canCreateTickets, canEdit,
+                    ticketAttachmentLoadingId, ticketCommentDrafts, ticketCommentResponseRequests, ticketInternalNotes,
+                    formatDateTime, formatBytes,
+                    onUploadAttachment: handleUploadAttachment, onDownloadAttachment: handleDownloadAttachment,
+                    onDeleteAttachment: handleDeleteAttachment, onCommentDraftChange: handleCommentDraftChange,
+                    onCommentResponseRequestChange: handleCommentResponseRequestChange,
+                    onInternalNoteChange: handleInternalNoteChange, onSaveComment: handleSaveComment,
+                  }}
+                  ticketFormModal={<TicketFormModal {...ticketFormModalConfig} canEdit={canEdit} users={users}
+                    formatTicketBranchFromCatalog={formatTicketBranchFromCatalog} formatCargoFromCatalog={formatCargoFromCatalog}
+                    normalizeTicketAttentionType={normalizeTicketAttentionType} formatTicketAttentionType={formatTicketAttentionType} />}
+                />
+              ) : <Navigate to={defaultViewPath} replace />} />
               <Route path="*" element={<Navigate to={defaultViewPath} replace />} />
             </Routes>
           </div>

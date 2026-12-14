@@ -12,7 +12,7 @@ export type TicketAttentionType =
 export type UserRole = 'admin' | 'tecnico' | 'consulta' | 'solicitante';
 export type ToastType = 'success' | 'error' | 'warning';
 export type ModalType = 'activo' | 'insumo' | 'ticket' | null;
-export type ViewType = 'dashboard' | 'reports' | 'inventory' | 'supplies' | 'tickets' | 'history' | 'users';
+export type ViewType = 'dashboard' | 'reports' | 'inventory' | 'supplies' | 'tickets' | 'myTickets' | 'history' | 'users';
 export type SupplyStatusFilter = 'TODOS' | 'AGOTADO' | 'BAJO' | 'OK';
 export type InventoryRiskFilter = 'TODOS' | 'SIN_IP' | 'SIN_MAC' | 'SIN_RESP' | 'DUP_RED' | 'VIDA_ALTA';
 export type InventorySortField = 'tag' | 'tipo' | 'estado' | 'responsable' | 'ubicacion' | 'aniosVida';
@@ -319,6 +319,7 @@ export interface TicketItem {
   attachmentCount?: number;
   ultimoComentario?: string;
   ultimoComentarioInterno?: boolean;
+  respuestaPendiente?: boolean;
   insumosUsados?: Array<{
     insumoId: number;
     cantidad: number;

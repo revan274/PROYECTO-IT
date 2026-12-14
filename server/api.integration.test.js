@@ -2877,3 +2877,29 @@ test('sucursal opcional del usuario: catálogo activo, auditoría y sesión vige
   assert.equal((await me()).data.user.sucursal, '');
   assert.equal((await requestJson('/api/catalogos', { method: 'PATCH', token: admin.token, body: { sucursales: originalBranches } })).response.status, 200);
 });
+
+test('el resumen marca la petición pública de IT hasta que responde el solicitante, ignorando notas internas', async () => {
+  const technician = await login(TECH_USER.username, TECH_PASSWORD);
+  const requester = await login(REQUESTER_USER.username, REQUESTER_PASSWORD);
+  const created = await requestJson('/api/tickets', {
+    method: 'POST', token: requester.token,
+    body: { tipoSolicitud: 'SOLICITUD_SERVICIO', descripcion: 'Seguimiento de respuesta pendiente', sucursal: 'TJ01' },
+  });
+  assert.equal(created.response.status, 201, JSON.stringify(created.data));
+  const id = created.data.id;
+  const add = (token, body) => requestJson(`/api/tickets/${id}/comments`, { method: 'POST', token, body });
+  const summary = async () => {
+    const result = await requestJson('/api/tickets', { token: requester.token });
+    assert.equal(result.response.status, 200);
+    return result.data.find((ticket) => ticket.id === id);
+  };
+  assert.equal((await summary()).respuestaPendiente, false);
+  assert.equal((await add(technician.token, { comentario: '¿Puedes adjuntar una foto?', requiereRespuesta: true })).response.status, 201);
+  assert.equal((await summary()).respuestaPendiente, true);
+  assert.equal((await add(technician.token, { comentario: 'NOTA-SOLO-IT-PENDIENTE', interna: true })).response.status, 201);
+  const pending = await summary();
+  assert.equal(pending.respuestaPendiente, true);
+  assert.equal(JSON.stringify(pending).includes('NOTA-SOLO-IT-PENDIENTE'), false);
+  assert.equal((await add(requester.token, { comentario: 'Adjunto la información solicitada.' })).response.status, 201);
+  assert.equal((await summary()).respuestaPendiente, false);
+});
