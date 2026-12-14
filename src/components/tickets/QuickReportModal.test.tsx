@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { RETAIL_TICKET_AREAS, RETAIL_TICKET_CATEGORIES } from '../../../shared/ticket-classification.js';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { QuickReportModal, type QuickReportModalProps } from './QuickReportModal';
 import { compressImage, PHOTO_PROCESSING_ERROR } from '../../utils/imageCompression';
@@ -91,4 +92,24 @@ test('no crea una vista previa si la compresión termina después de cerrar', as
   finish(new Blob(['jpeg']));
   await Promise.resolve();
   expect(create).not.toHaveBeenCalled();
+});
+
+test('las siete áreas y treinta categorías (retail más tres propias) se pueden seleccionar sin truncar opciones', () => {
+  const areas = RETAIL_TICKET_AREAS.map((area) => ({ ...area }));
+  const categories = [...RETAIL_TICKET_CATEGORIES, ...[1, 2, 3].map((number) => ({
+    id: `CAT_PROPIA_${number}`, areaId: 'AREA_CAJAS', nombre: `Categoría propia ${number}`, activo: true,
+  }))];
+  render(<QuickReportModal {...props()} areas={areas} categories={categories} />);
+  expect(within(screen.getByRole('group', { name: 'Área' })).getAllByRole('button')).toHaveLength(7);
+  for (const area of areas) {
+    fireEvent.click(screen.getByRole('button', { name: area.nombre }));
+    const categoryGroup = within(screen.getByRole('group', { name: 'Categoría' }));
+    const expected = categories.filter((category) => category.areaId === area.id);
+    expect(categoryGroup.queryAllByRole('button')).toHaveLength(expected.length);
+    for (const category of expected) {
+      const button = categoryGroup.getByRole('button', { name: category.nombre });
+      fireEvent.click(button);
+      expect(button.getAttribute('aria-pressed')).toBe('true');
+    }
+  }
 });

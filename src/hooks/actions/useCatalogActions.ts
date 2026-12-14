@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { updateTicketClassificationCatalogs } from '../../api/catalogs';
+import { applyRetailTicketCatalogs, updateTicketClassificationCatalogs } from '../../api/catalogs';
 import type { TicketAreaCatalogItem, TicketCategoryCatalogItem } from '../../types/app';
 import type { RefreshAppData, ShowToast } from '../../types/actionDependencies';
 import { getApiErrorMessage } from '../../utils/api';
@@ -41,5 +41,27 @@ export function useCatalogActions({
     }
   }, [backendConnected, canManageCatalogs, refreshAppData, showToast]);
 
-  return { saveTicketClassificationCatalogs };
+  const applyRetailClassificationCatalogs = useCallback(async (): Promise<boolean> => {
+    if (!canManageCatalogs) {
+      showToast('Solo administradores pueden gestionar catálogos', 'warning');
+      return false;
+    }
+    if (!backendConnected) {
+      showToast('Agregar catálogo retail requiere conexión con el backend', 'warning');
+      return false;
+    }
+    try {
+      const { agregadas } = await applyRetailTicketCatalogs();
+      await refreshAppData?.({ silent: true, force: true });
+      const areas = agregadas.areas.length;
+      const categories = agregadas.categorias.length;
+      showToast(areas || categories ? `Se agregaron ${areas} áreas y ${categories} categorías` : 'El catálogo ya tenía todo', 'success');
+      return true;
+    } catch (error) {
+      showToast(getApiErrorMessage(error) || 'No se pudo agregar el catálogo retail', 'error');
+      return false;
+    }
+  }, [backendConnected, canManageCatalogs, refreshAppData, showToast]);
+
+  return { saveTicketClassificationCatalogs, applyRetailClassificationCatalogs };
 }

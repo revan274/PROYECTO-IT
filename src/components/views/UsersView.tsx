@@ -54,6 +54,7 @@ interface UsersViewProps {
   ticketAreas: TicketAreaCatalogItem[];
   ticketCategories: TicketCategoryCatalogItem[];
   saveTicketClassificationCatalogs: (areas: TicketAreaCatalogItem[], categories: TicketCategoryCatalogItem[]) => Promise<boolean>;
+  applyRetailClassificationCatalogs: () => Promise<boolean>;
 }
 
 export const UsersView: React.FC<UsersViewProps> = ({
@@ -92,6 +93,7 @@ export const UsersView: React.FC<UsersViewProps> = ({
   ticketAreas,
   ticketCategories,
   saveTicketClassificationCatalogs,
+  applyRetailClassificationCatalogs,
 }) => {
   const cardClass = 'bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card)';
   const kicker = 'text-xs font-medium tracking-wide text-text-subtle';
@@ -112,6 +114,7 @@ export const UsersView: React.FC<UsersViewProps> = ({
             areas={ticketAreas}
             categorias={ticketCategories}
             onSave={saveTicketClassificationCatalogs}
+            onApplyRetail={applyRetailClassificationCatalogs}
           />
           <div className={`${cardClass} overflow-hidden`}>
             <div className="p-4 sm:p-6 border-b border-border flex flex-col md:flex-row md:items-center md:justify-between gap-4">

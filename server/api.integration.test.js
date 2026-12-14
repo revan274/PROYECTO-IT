@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -10,6 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import { createUserPasswordHash } from './store.js';
 import { addBusinessHours } from '../shared/business-calendar.js';
+import { RETAIL_TICKET_AREAS, RETAIL_TICKET_CATEGORIES } from '../shared/ticket-classification.js';
 
 const ADMIN_PASSWORD = 'Admin.Integration.123';
 const REQUESTER_PASSWORD = 'Solicitante.Integration.123';
@@ -134,6 +135,9 @@ function buildFixtureDb() {
       sucursales: BRANCH_CATALOG,
       cargos: CARGO_CATALOG,
       roles: ROLE_CATALOG,
+      // Producción conserva un catálogo guardado de cinco áreas y diez categorías.
+      areas: RETAIL_TICKET_AREAS.slice(0, 5),
+      categorias: RETAIL_TICKET_CATEGORIES.slice(0, 10),
     },
     users: [ADMIN_USER, TECH_USER, REQUESTER_USER, READONLY_USER],
     activos: [
@@ -2902,4 +2906,52 @@ test('el resumen marca la petición pública de IT hasta que responde el solicit
   assert.equal(JSON.stringify(pending).includes('NOTA-SOLO-IT-PENDIENTE'), false);
   assert.equal((await add(requester.token, { comentario: 'Adjunto la información solicitada.' })).response.status, 201);
   assert.equal((await summary()).respuestaPendiente, false);
+});
+
+test('retail agrega solo ids faltantes, conserva personalizaciones y tickets; repetir no escribe estado ni auditoría', { concurrency: false }, async () => {
+  for (const [user, password] of [[TECH_USER, TECH_PASSWORD], [READONLY_USER, READONLY_PASSWORD], [REQUESTER_USER, REQUESTER_PASSWORD]]) {
+    const session = await login(user.username, password);
+    const denied = await requestJson('/api/catalogos/clasificacion/retail', { method: 'POST', token: session.token });
+    assert.equal(denied.response.status, 403, user.rol);
+  }
+  const admin = await login(ADMIN_USER.username, ADMIN_PASSWORD);
+  const current = (await requestJson('/api/catalogos', { token: admin.token })).data;
+  assert.equal(current.areas.some((area) => area.id === 'AREA_CEDIS'), false, 'no se amplió el catálogo guardado al arrancar');
+  const customized = {
+    areas: current.areas.map((area) => area.id === 'AREA_CAJAS' ? { ...area, nombre: 'Cajas de mi tienda' }
+      : area.id === 'AREA_RECIBOS' ? { ...area, activo: false } : area),
+    categorias: current.categorias.map((category) => category.id === 'CAT_POS'
+      ? { ...category, nombre: 'POS personalizado', activo: false, areaId: 'AREA_TIENDA' } : category),
+  };
+  assert.equal((await requestJson('/api/catalogos', { method: 'PATCH', token: admin.token, body: customized })).response.status, 200);
+  const before = await readPersistedDb();
+  const applied = await requestJson('/api/catalogos/clasificacion/retail', { method: 'POST', token: admin.token });
+  assert.equal(applied.response.status, 200);
+  assert.deepEqual(applied.data.agregadas, {
+    areas: ['AREA_PERECEDEROS', 'AREA_CEDIS'],
+    categorias: RETAIL_TICKET_CATEGORIES.slice(10).map((category) => category.id),
+  });
+  for (const key of ['areas', 'categorias']) {
+    for (const item of before.catalogos[key]) {
+      assert.deepEqual(applied.data.catalogos[key].find((row) => row.id === item.id), item);
+    }
+  }
+  for (const category of RETAIL_TICKET_CATEGORIES.slice(10)) {
+    const added = applied.data.catalogos.categorias.find((row) => row.id === category.id);
+    assert.equal(added.activo, category.areaId !== 'AREA_RECIBOS');
+  }
+  const after = await readPersistedDb();
+  assert.deepEqual(after.tickets, before.tickets);
+  const audit = after.auditoria.filter((event) => event.accion === 'Catálogo Retail Aplicado');
+  assert.equal(audit.length, 1);
+  assert.deepEqual(audit[0].meta, applied.data.agregadas);
+  assert.deepEqual(after.catalogos, applied.data.catalogos);
+  const bytes = await readFile(dbFilePath, 'utf8');
+  const modifiedAt = (await stat(dbFilePath)).mtimeMs;
+  const repeated = await requestJson('/api/catalogos/clasificacion/retail', { method: 'POST', token: admin.token });
+  assert.equal(repeated.response.status, 200);
+  assert.deepEqual(repeated.data.agregadas, { areas: [], categorias: [] });
+  assert.deepEqual(repeated.data.catalogos, after.catalogos);
+  assert.equal(await readFile(dbFilePath, 'utf8'), bytes, 'no cambia estado, revisión ni auditoría');
+  assert.equal((await stat(dbFilePath)).mtimeMs, modifiedAt, 'no reescribe el archivo');
 });
