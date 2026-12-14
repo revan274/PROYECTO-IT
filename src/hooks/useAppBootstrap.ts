@@ -4,6 +4,7 @@ import { useAppStore } from '../store/useAppStore';
 import { apiRequest, getApiErrorMessage } from '../utils/api';
 import { normalizeCatalogState } from '../utils/assets';
 import { isSessionRejectedApiError } from '../utils/format';
+import { getStoredSessionToken } from '../utils/app';
 
 interface UseAppBootstrapOptions {
   pollingMs?: number;
@@ -21,6 +22,7 @@ export function useAppBootstrap({
   onSessionRejected,
 }: UseAppBootstrapOptions) {
   const sessionUser = useAppStore((state) => state.sessionUser);
+  const refreshSessionUser = useAppStore((state) => state.refreshSessionUser);
   const setCoreData = useAppStore((state) => state.setCoreData);
   const setIsSyncing = useAppStore((state) => state.setIsSyncing);
   const isSyncing = useAppStore((state) => state.isSyncing);
@@ -140,10 +142,15 @@ export function useAppBootstrap({
       return;
     }
 
-    const sessionKey = `${sessionUser.id}:${sessionUser.username}`;
+    const token = getStoredSessionToken();
+    const sessionKey = `${sessionUser.id}:${sessionUser.username}:${token}`;
     if (initializedSessionKeyRef.current !== sessionKey) {
       initializedSessionKeyRef.current = sessionKey;
-      void refreshData({ silent: true, force: true });
+      void (async () => {
+        await refreshSessionUser();
+        if (getStoredSessionToken() !== token) return;
+        await refreshData({ silent: true, force: true });
+      })();
     }
 
     const refreshIfVisible = () => {
@@ -162,7 +169,7 @@ export function useAppBootstrap({
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('focus', refreshIfVisible);
     };
-  }, [pollingMs, refreshData, sessionUser]);
+  }, [pollingMs, refreshData, refreshSessionUser, sessionUser]);
 
   const ensureBackendConnected = useCallback(
     (action: string) => {

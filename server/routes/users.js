@@ -237,7 +237,13 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
       const user = db.users.find((item) => Number(item.id) === Number(id));
       if (!user) return { ok: false, code: 'NOT_FOUND' };
       const catalogs = getCatalogsFromDb(db);
-      if (hasSucursal && !isValidBranch(catalogs, req.body?.sucursal)) {
+      // Reenviar la sucursal que el usuario ya tiene no es un cambio: se conserva aunque se
+      // haya desactivado en el catálogo. Si no, el formulario de edición (que siempre la
+      // envía) dejaría de poder guardar a cualquier usuario de una sucursal desactivada.
+      const keepsCurrentBranch = typeof req.body?.sucursal === 'string'
+        && Boolean(sucursal)
+        && sucursal === asNonEmptyString(user.sucursal).toUpperCase();
+      if (hasSucursal && !keepsCurrentBranch && !isValidBranch(catalogs, req.body?.sucursal)) {
         return { ok: false, code: 'INVALID_BRANCH' };
       }
       const nextCargo = hasCargo ? normalizeUserCargo(cargoInput, catalogs.cargos) : user.departamento;

@@ -275,6 +275,8 @@ async function startTestServer(dbFile, attachmentsDir) {
       ATTACHMENTS_DIR: attachmentsDir,
       DB_BACKUP_ENABLE: 'false',
       AUTH_RATE_LIMIT_MAX: '10000',
+      // La suite completa envía ráfagas de peticiones; el límite de producción no cambia.
+      RATE_LIMIT_MAX: '10000',
       AUTH_DISALLOW_DEMO_PASSWORDS: 'false',
     },
     stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
@@ -2601,7 +2603,7 @@ test('el sitio del activo valida incidentes y bloquea eliminar una sucursal sin 
     method: 'PATCH', token, body: { sucursales: originalBranches },
   });
   assert.equal(removedBranch.response.status, 409, JSON.stringify(removedBranch.data));
-  assert.match(removedBranch.data.error, /activos o tickets asociados/);
+  assert.equal(removedBranch.data.error, 'La sucursal tiene activos, tickets o usuarios asociados. Desactívela en lugar de eliminarla.');
   const ticketPayload = { activoTag: asset.data.tag, descripcion: 'Incidente validado por sitio', sucursal: 'TJ01', prioridad: 'MEDIA', atencionTipo: 'REMOTO' };
   for (const endpoint of ['/api/tickets', '/api/tickets/historical']) {
     const historical = { estado: 'Abierto', fechaCreacion: '2025-01-02T12:00:00.000Z' };
@@ -2822,10 +2824,33 @@ test('sucursal opcional del usuario: catálogo activo, auditoría y sesión vige
     assert.deepEqual(await persistedUser(), before);
   }
 
+  const disabledBranches = branches.map((branch) => ({ ...branch, activo: branch.code === 'SU06' ? false : branch.activo }));
+  assert.equal((await requestJson('/api/catalogos', { method: 'PATCH', token: admin.token, body: { sucursales: disabledBranches } })).response.status, 200);
+  const kept = await requestJson(`/api/users/${id}`, {
+    method: 'PATCH', token: admin.token, body: { nombre: 'Usuario de sucursal desactivada', sucursal: ' su06 ' },
+  });
+  assert.equal(kept.response.status, 200, JSON.stringify(kept.data));
+  assert.equal(kept.data.nombre, 'Usuario de sucursal desactivada');
+  assert.equal(kept.data.sucursal, 'SU06');
+  assert.equal((await persistedUser()).sucursal, 'SU06');
+  const beforeInactiveChange = await persistedUser();
+  const inactiveChange = await requestJson(`/api/users/${id}`, { method: 'PATCH', token: admin.token, body: { sucursal: 'SD06' } });
+  assert.equal(inactiveChange.response.status, 400, JSON.stringify(inactiveChange.data));
+  assert.equal(inactiveChange.data.error, 'Sucursal inválida.');
+  assert.deepEqual(await persistedUser(), beforeInactiveChange);
+  const clearedInactive = await requestJson(`/api/users/${id}`, { method: 'PATCH', token: admin.token, body: { sucursal: '' } });
+  assert.equal(clearedInactive.response.status, 200);
+  assert.equal(clearedInactive.data.sucursal, '');
+  assert.equal((await persistedUser()).sucursal, '');
+  assert.equal((await persistedUser()).authVersion, authVersion);
+  assert.equal((await me()).response.status, 200);
+  assert.equal((await requestJson('/api/catalogos', { method: 'PATCH', token: admin.token, body: { sucursales: branches } })).response.status, 200);
+  assert.equal((await requestJson(`/api/users/${id}`, { method: 'PATCH', token: admin.token, body: { sucursal: 'SU06' } })).response.status, 200);
   const removedBranch = await requestJson('/api/catalogos', {
     method: 'PATCH', token: admin.token, body: { sucursales: branches.filter((branch) => branch.code !== 'SU06') },
   });
   assert.equal(removedBranch.response.status, 409, JSON.stringify(removedBranch.data));
+  assert.equal(removedBranch.data.error, 'La sucursal tiene activos, tickets o usuarios asociados. Desactívela en lugar de eliminarla.');
   const changed = await requestJson(`/api/users/${id}`, { method: 'PATCH', token: admin.token, body: { sucursal: ' tj01 ' } });
   assert.equal(changed.response.status, 200, JSON.stringify(changed.data));
   assert.equal(changed.data.sucursal, 'TJ01');

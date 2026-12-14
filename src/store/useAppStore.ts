@@ -14,6 +14,7 @@ import type {
 import { DEFAULT_CATALOGS } from '../constants/app';
 import {
   applyThemeToDocument,
+  fetchCurrentSessionUser,
   readStoredSession,
   readStoredTheme,
   writeStoredSession,
@@ -32,6 +33,7 @@ interface AppStore {
   sessionUser: UserSession | null;
   setStoredSession: (session: StoredSession | null) => void;
   setSessionUser: (user: UserSession | null) => void;
+  refreshSessionUser: () => Promise<void>;
   logout: () => void;
   globalSearchTerm: string;
   setGlobalSearchTerm: (term: string) => void;
@@ -104,6 +106,20 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }
 
     set({ sessionUser: user });
+  },
+  refreshSessionUser: async () => {
+    const storedSession = readStoredSession();
+    const currentUser = get().sessionUser;
+    if (!storedSession?.token || !currentUser) return;
+
+    const user = await fetchCurrentSessionUser();
+    const activeUser = get().sessionUser;
+    if (!user || readStoredSession()?.token !== storedSession.token
+      || activeUser?.id !== currentUser.id || activeUser.username !== currentUser.username
+      || user.id !== currentUser.id || user.username !== currentUser.username) return;
+
+    const keys = Object.keys({ ...activeUser, ...user }) as Array<keyof UserSession>;
+    if (keys.some((key) => activeUser[key] !== user[key])) get().setSessionUser(user);
   },
   logout: () => {
     get().setStoredSession(null);
