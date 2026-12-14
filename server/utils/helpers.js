@@ -715,6 +715,13 @@ export function sanitizeUploadFileName(fileName) {
   const base = asNonEmptyString(fileName) || 'archivo';
   // eslint-disable-next-line no-control-regex -- Los controles ASCII no son seguros en nombres de archivo.
   const normalized = base.replace(/[<>:"/\\|?*\x00-\x1F]/g, '_').replace(/\s+/g, ' ').trim();
+  const extensionIndex = normalized.lastIndexOf('.');
+  if (normalized.length > 150 && extensionIndex > 0 && extensionIndex < normalized.length - 1) {
+    const extension = normalized.slice(extensionIndex);
+    // Una extensión que no cabe no debe ocultarse y dejar otra extensión aparente.
+    if (extension.length >= 150) return 'archivo';
+    return `${normalized.slice(0, 150 - extension.length)}${extension}`;
+  }
   return normalized.slice(0, 150) || 'archivo';
 }
 
