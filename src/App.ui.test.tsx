@@ -1,10 +1,16 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import App from './App';
 import { useAppStore } from './store/useAppStore';
 import { readStoredSession } from './utils/app';
+import { compressImage } from './utils/imageCompression';
+
+vi.mock('./utils/imageCompression', async (importOriginal) => ({
+  ...await importOriginal<typeof import('./utils/imageCompression')>(),
+  compressImage: vi.fn(),
+}));
 
 const ADMIN_USER = {
   id: 501,
@@ -79,7 +85,7 @@ function installFetchMock(routes: Array<{
     }
 
     const body = typeof match.response === 'function'
-      ? match.response(input, init)
+      ? await match.response(input, init)
       : match.response;
 
     if (body instanceof Response) return body;
@@ -256,6 +262,101 @@ describe('App UI flow', () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     resetUiState();
+    vi.mocked(compressImage).mockResolvedValue(new Blob(['jpeg'], { type: 'image/jpeg' }));
+  });
+
+  function quickReportApi(failFirstPhoto = false, creationGate: Promise<void> = Promise.resolve(), firstPhotoGate: Promise<void> = Promise.resolve()) {
+    const user = { ...REQUESTER_USER, sucursal: 'TC01' };
+    useAppStore.getState().setStoredSession({ user, token: 'quick-report-token', loggedAt: new Date().toISOString() });
+    const initial = buildRequesterBootstrap();
+    const ticket = { ...initial.tickets[0], id: 990, descripcion: 'La caja no imprime los recibos', sucursal: 'TC01', historial: [], attachments: [] };
+    let created = false;
+    const payloads: Array<{ kind: string; body: Record<string, unknown> }> = [];
+    const fetchMock = installFetchMock([
+      { method: 'GET', path: '/api/auth/me', response: { user } },
+      { method: 'GET', path: '/api/bootstrap', response: () => ({
+        ...initial, tickets: created ? [ticket, ...initial.tickets] : initial.tickets,
+        catalogos: { ...BASE_CATALOGS, sucursales: [...BASE_CATALOGS.sucursales, { code: 'TC01', name: 'Camargo', activo: true }] },
+      }) },
+      { method: 'GET', path: '/api/tickets/990', response: ticket },
+      { method: 'POST', path: '/api/tickets', response: async (_input: string | URL | Request, init?: RequestInit) => {
+        payloads.push({ kind: 'ticket', body: JSON.parse(String(init?.body)) });
+        await creationGate;
+        created = true;
+        return createJsonResponse(ticket, 201);
+      } },
+      { method: 'POST', path: '/api/tickets/990/attachments', response: async (_input: string | URL | Request, init?: RequestInit) => {
+        payloads.push({ kind: 'photo', body: JSON.parse(String(init?.body)) });
+        const first = payloads.filter((item) => item.kind === 'photo').length === 1;
+        if (first) await firstPhotoGate;
+        return first && failFirstPhoto ? createJsonResponse({ error: 'Falló la subida' }, 500) : createJsonResponse({ ticket }, 201);
+      } },
+    ]);
+    let urlId = 0;
+    const revoke = vi.fn();
+    vi.stubGlobal('URL', class extends URL {
+      static createObjectURL = vi.fn(() => `blob:quick-${++urlId}`);
+      static revokeObjectURL = revoke;
+    });
+    return { fetchMock, payloads, revoke };
+  }
+
+  async function prepareQuickReport() {
+    renderApp();
+    await screen.findByRole('button', { name: /Ver detalle del ticket #801/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Reportar un problema' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Reportar un problema' }));
+    expect((dialog.getByLabelText('Sucursal del ticket') as HTMLSelectElement).value).toBe('TC01');
+    fireEvent.change(dialog.getByLabelText('¿Qué está pasando?'), { target: { value: '  La caja no imprime los recibos  ' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Línea de cajas' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Punto de venta' }));
+    fireEvent.change(dialog.getByLabelText('Fotos desde la galería'), { target: { files: [
+      new File(['one'], 'original.heic', { type: 'image/heic' }),
+      new File(['two'], 'otra.png', { type: 'image/png' }),
+    ] } });
+    await dialog.findByAltText('Foto 2');
+    await waitFor(() => expect((dialog.getByRole('button', { name: 'Enviar' }) as HTMLButtonElement).disabled).toBe(false));
+    return dialog;
+  }
+
+  test('reporte rápido crea una sola vez y sube JPEG secuencialmente después del ticket', async () => {
+    let releaseCreation!: () => void;
+    let releasePhoto!: () => void;
+    const creation = new Promise<void>((resolve) => { releaseCreation = resolve; });
+    const photo = new Promise<void>((resolve) => { releasePhoto = resolve; });
+    const { payloads, revoke } = quickReportApi(false, creation, photo);
+    const dialog = await prepareQuickReport();
+    const send = dialog.getByRole('button', { name: 'Enviar' });
+    fireEvent.click(send);
+    fireEvent.click(send);
+    expect((dialog.getByRole('button', { name: 'Enviando…' }) as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() => expect(payloads).toHaveLength(1));
+    expect(payloads[0]).toEqual({ kind: 'ticket', body: {
+      descripcion: 'La caja no imprime los recibos', areaId: 'AREA_CAJAS', categoriaId: 'CAT_POS',
+      sucursal: 'TC01', tipoSolicitud: 'SOLICITUD_SERVICIO',
+    } });
+    await act(async () => { releaseCreation(); });
+    await waitFor(() => expect(payloads).toHaveLength(2));
+    expect(payloads[1].body.fileName).toBe('foto-1.jpg');
+    await act(async () => { releasePhoto(); });
+    await screen.findByText('Reporte #990 enviado');
+    expect(payloads.map((item) => item.kind)).toEqual(['ticket', 'photo', 'photo']);
+    expect(payloads.slice(1).map((item) => item.body)).toEqual([1, 2].map((number) => ({
+      fileName: `foto-${number}.jpg`, mimeType: 'image/jpeg', contentBase64: 'anBlZw==',
+    })));
+    expect(screen.queryByRole('dialog', { name: 'Reportar un problema' })).toBeNull();
+    await waitFor(() => expect(revoke.mock.calls.flat()).toEqual(['blob:quick-1', 'blob:quick-2']));
+  });
+
+  test('una foto fallida conserva el ticket, avisa y abre su detalle sin borrar nada', async () => {
+    const { payloads, fetchMock } = quickReportApi(true);
+    const dialog = await prepareQuickReport();
+    fireEvent.click(dialog.getByRole('button', { name: 'Enviar' }));
+    await screen.findByText('Tu reporte #990 se creó, pero 1 foto(s) no se pudieron subir. Puedes adjuntarlas desde el detalle.');
+    expect(await screen.findByRole('dialog', { name: /990/ })).toBeTruthy();
+    expect(payloads.map((item) => item.kind)).toEqual(['ticket', 'photo', 'photo']);
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
+    expect(useAppStore.getState().tickets.some((ticket) => ticket.id === 990)).toBe(true);
   });
 
   test('permite login admin, persiste token y muestra tickets cargados desde bootstrap', async () => {
@@ -808,8 +909,10 @@ describe('App UI flow', () => {
     await screen.findByText('Conectado');
     expect(screen.getByText('Aún no has reportado nada')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Reportar un problema' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Ticket' });
+    const dialog = await screen.findByRole('dialog', { name: 'Reportar un problema' });
     expect((within(dialog).getByLabelText('Sucursal del ticket') as HTMLSelectElement).value).toBe('TJ01');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Usar el formulario completo' }));
+    expect(await screen.findByRole('dialog', { name: 'Ticket' })).toBeTruthy();
   });
 
   test('permite filtrar usuarios por rol y busqueda', async () => {

@@ -14,6 +14,7 @@ function mount(tickets: TicketItem[]) {
   const save = vi.fn();
   const load = vi.fn(async (id: number) => tickets.find((ticket) => ticket.id === id)!);
   render(<MyTicketsView tickets={tickets} onOpenTicketModal={report} onLoadTicketDetail={load}
+    quickReport={{ branches: [{ code: 'TJ01', name: 'Tienda', activo: true }], areas: [], categories: [], isSending: false, onSubmit: vi.fn() }}
     formatTicketBranch={(code) => `${code} - Tienda`} ticketFormModal={null}
     detailProps={{
       sessionUser: { id: 1, username: 'solicitante', nombre: 'Solicitante', rol: 'solicitante' },
@@ -64,6 +65,8 @@ test('el estado vacío permite reportar', () => {
   const { report } = mount([]);
   expect(screen.getByText('Aún no has reportado nada')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Reportar un problema' }));
+  expect(screen.getByRole('dialog', { name: 'Reportar un problema' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Usar el formulario completo' }));
   expect(report).toHaveBeenCalledOnce();
 });
 

@@ -6,6 +6,8 @@ import { isTicketClosed } from '../../utils/tickets';
 import { publicTicket, sortMyTickets } from '../../utils/myTickets';
 import { ModalLayout } from '../modals/ModalLayout';
 import { TicketDetail } from '../tickets/TicketDetail';
+import { QuickReportModal } from '../tickets/QuickReportModal';
+import type { QuickReportModalProps } from '../tickets/QuickReportModal';
 import type { TicketDetailProps } from '../tickets/TicketDetail';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -18,6 +20,7 @@ interface MyTicketsViewProps {
   formatTicketBranch: (value?: string) => string;
   detailProps: Omit<TicketDetailProps, 'ticket'>;
   ticketFormModal: ReactNode;
+  quickReport: Omit<QuickReportModalProps, 'onClose' | 'onUseFullForm' | 'onComplete'>;
 }
 
 function TicketCard({ ticket, onOpen, formatBranch, formatDate }: {
@@ -46,12 +49,13 @@ function TicketCard({ ticket, onOpen, formatBranch, formatDate }: {
   );
 }
 
-export function MyTicketsView({ tickets, onOpenTicketModal, onLoadTicketDetail, formatTicketBranch, detailProps, ticketFormModal }: MyTicketsViewProps) {
+export function MyTicketsView({ tickets, onOpenTicketModal, onLoadTicketDetail, formatTicketBranch, detailProps, ticketFormModal, quickReport }: MyTicketsViewProps) {
   const publicTickets = useMemo(() => sortMyTickets(tickets.map(publicTicket)), [tickets]);
   const inProgress = publicTickets.filter((ticket) => !isTicketClosed(ticket));
   const closed = publicTickets.filter(isTicketClosed);
   const [closedLimit, setClosedLimit] = useState(10);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [quickReportOpen, setQuickReportOpen] = useState(false);
   const [detailResult, setDetailResult] = useState<{ key: string; ticket?: TicketItem; error?: string } | null>(null);
   const [retry, setRetry] = useState(0);
   const selected = publicTickets.find((ticket) => ticket.id === selectedId);
@@ -73,7 +77,7 @@ export function MyTicketsView({ tickets, onOpenTicketModal, onLoadTicketDetail, 
   }, [onLoadTicketDetail, revision, selectedId, requestKey]);
 
   const reportButton = (
-    <Button variant="primary" size="md" onClick={onOpenTicketModal} className="w-full sm:w-auto">
+    <Button variant="primary" size="md" onClick={() => setQuickReportOpen(true)} className="w-full min-h-11 sm:w-auto">
       <Plus size={18} aria-hidden="true" /> Reportar un problema
     </Button>
   );
@@ -115,6 +119,9 @@ export function MyTicketsView({ tickets, onOpenTicketModal, onLoadTicketDetail, 
         </div>
       </ModalLayout>
       {ticketFormModal}
+      {quickReportOpen && <QuickReportModal {...quickReport} onClose={() => setQuickReportOpen(false)}
+        onUseFullForm={() => { setQuickReportOpen(false); onOpenTicketModal(); }}
+        onComplete={(result) => { setQuickReportOpen(false); if (result.failedPhotos > 0) setSelectedId(result.ticket.id); }} />}
     </div>
   );
 }
