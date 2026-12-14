@@ -110,7 +110,25 @@ export function TicketClassificationCatalogManager({
         {!retailComplete && hasUnsavedChanges && <p className="text-xs text-text-muted">Termina y guarda tus cambios antes de agregar el catálogo sugerido.</p>}
       </div>
       {confirmRetail && <ConfirmDialog title="Agregar catálogo retail sugerido" confirmLabel="Agregar"
-        message={`Se agregarán ${missingRetail.areas.length} áreas y ${missingRetail.categorias.length} categorías. No se cambiarán los nombres ni el estado activo de lo existente, ni se eliminará nada.`}
+        className="max-h-[calc(100dvh-3rem)] overflow-y-auto"
+        message={<div className="space-y-3">
+          <p>Se agregarán {missingRetail.areas.length} áreas y {missingRetail.categorias.length} categorías. No se cambiarán los nombres ni el estado activo de lo existente, ni se eliminará nada.</p>
+          <div role="region" aria-label="Elementos del catálogo que se agregarán" className="max-h-[35dvh] space-y-3 overflow-y-auto">
+            <section aria-label="Áreas nuevas">
+              <h5 className="font-semibold">Áreas nuevas</h5>
+              {missingRetail.areas.length ? <ul className="list-inside list-disc">{missingRetail.areas.map((area) => <li key={area.id}>{area.nombre}</li>)}</ul>
+                : <p>No faltan áreas.</p>}
+            </section>
+            {[...areas, ...missingRetail.areas].map((area) => {
+              const categories = missingRetail.categorias.filter((category) => category.areaId === area.id);
+              return categories.length ? <section key={area.id} aria-label={`Categorías de ${area.nombre}`}>
+                <h5 className="font-semibold">{area.nombre}</h5>
+                <ul className="list-inside list-disc">{categories.map((category) => <li key={category.id}>{category.nombre}</li>)}</ul>
+              </section> : null;
+            })}
+          </div>
+          <p>Si eliminaste antes alguna de estas categorías, se volverá a agregar; puedes desactivarla después.</p>
+        </div>}
         onCancel={() => setConfirmRetail(false)} onConfirm={() => {
           setConfirmRetail(false);
           setIsApplyingRetail(true);
