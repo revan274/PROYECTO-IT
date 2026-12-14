@@ -20,6 +20,7 @@ import { resolveAssetBranchCode } from '../../shared/asset-relations.js';
 import { resolveTicketClassification } from '../../shared/ticket-classification.js';
 import { ticketMatchesSearch } from '../../shared/ticket-search.js';
 import { randomUUID } from 'node:crypto';
+import { decodeStrictBase64, validateAttachment } from '../modules/attachment-policy.js';
 import path from 'node:path';
 import express from 'express';
 import { updateDb, now, nextId } from '../store.js';
@@ -1259,8 +1260,7 @@ router.post('/:id/attachments', requireAuth, async (req, res, next) => {
     if (!ensurePermission(req, res, 'tickets.attach')) return;
     const id = toInt(req.params.id);
     const fileName = sanitizeUploadFileName(req.body?.fileName);
-    const mimeType = asNonEmptyString(req.body?.mimeType || req.body?.contentType) || 'application/octet-stream';
-    const contentBase64 = asNonEmptyString(req.body?.contentBase64);
+    const contentBase64 = req.body?.contentBase64;
     const { usuario } = getRequestActor(req);
 
     if (id === null) return res.status(400).json({ error: 'ID inválido.' });
@@ -1268,10 +1268,8 @@ router.post('/:id/attachments', requireAuth, async (req, res, next) => {
       return res.status(400).json({ error: 'fileName y contentBase64 son requeridos.' });
     }
 
-    let contentBuffer;
-    try {
-      contentBuffer = Buffer.from(contentBase64, 'base64');
-    } catch {
+    const contentBuffer = decodeStrictBase64(contentBase64);
+    if (!contentBuffer) {
       return res.status(400).json({ error: 'Adjunto en base64 inválido.' });
     }
     if (!contentBuffer || contentBuffer.length === 0) {
@@ -1279,6 +1277,17 @@ router.post('/:id/attachments', requireAuth, async (req, res, next) => {
     }
     if (contentBuffer.length > TICKET_ATTACHMENT_MAX_BYTES) {
       return res.status(413).json({ error: `Adjunto excede limite de ${Math.round(TICKET_ATTACHMENT_MAX_BYTES / (1024 * 1024))}MB.` });
+    }
+
+    const validation = validateAttachment({ fileName: req.body?.fileName, buffer: contentBuffer });
+    if (!validation.ok) return res.status(415).json({ error: validation.error });
+    const { mimeType } = validation;
+
+    const db = await getRequestDb(req);
+    const ticket = db.tickets.find((item) => Number(item.id) === Number(id));
+    if (!ticket) return res.status(404).json({ error: 'Ticket no encontrado.' });
+    if (!canAccessTicketByAuthUser(req, ticket)) {
+      return res.status(403).json({ error: 'No autorizado para acceder a este ticket.' });
     }
 
     const storedName = `tk_${id}_${Date.now()}_${randomUUID()}_${fileName}`;

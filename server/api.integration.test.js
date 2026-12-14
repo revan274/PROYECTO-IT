@@ -1585,6 +1585,40 @@ test('adjuntos: ciclo completo subir/descargar con ATTACHMENTS_DIR fuera del ár
   assert.equal(await descarga.text(), contenido.toString('utf8'));
 });
 
+test('adjuntos: valida tipo y base64, deriva MIME y rechaza acceso antes de guardar', { concurrency: false }, async () => {
+  const admin = await login(ADMIN_USER.username, ADMIN_PASSWORD);
+  const requester = await login(REQUESTER_USER.username, REQUESTER_PASSWORD);
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=', 'base64');
+  const body = { fileName: 'evidencia.png', mimeType: 'text/html', contentBase64: png.toString('base64') };
+  const uploaded = await requestJson('/api/tickets/701/attachments', { method: 'POST', token: admin.token, body });
+  assert.equal(uploaded.response.status, 201, JSON.stringify(uploaded.data));
+  assert.equal(uploaded.data.attachment.mimeType, 'image/png');
+  const persisted = await readPersistedDb();
+  assert.equal(persisted.tickets.find((ticket) => ticket.id === 701).attachments[0].mimeType, 'image/png');
+  const files = (await readdir(attachmentsDirPath)).sort();
+  for (const [url, token, upload, status, error] of [
+    ['/api/tickets/701/attachments', admin.token, { ...body, fileName: 'pagina.html' }, 415, 'Tipo de archivo no permitido. Usa JPG, PNG, WEBP, GIF, PDF, TXT, CSV, XLSX o DOCX.'],
+    ['/api/tickets/701/attachments', admin.token, { ...body, contentBase64: 'Zg==!' }, 400, 'Adjunto en base64 inválido.'],
+    ['/api/tickets/701/attachments', admin.token, { ...body, contentBase64: ` ${body.contentBase64}` }, 400, 'Adjunto en base64 inválido.'],
+    ['/api/tickets/702/attachments', requester.token, body, 403, 'No autorizado para acceder a este ticket.'],
+    ['/api/tickets/999999/attachments', admin.token, body, 404, 'Ticket no encontrado.'],
+  ]) {
+    const rejected = await requestJson(url, { method: 'POST', token, body: upload });
+    assert.equal(rejected.response.status, status, JSON.stringify(rejected.data));
+    assert.equal(rejected.data.error, error);
+    assert.deepEqual((await readPersistedDb()).tickets, persisted.tickets);
+    assert.deepEqual((await readdir(attachmentsDirPath)).sort(), files);
+  }
+  const download = await fetch(`${serverRuntime.baseUrl}/api/tickets/701/attachments/${uploaded.data.attachment.id}/download`, {
+    headers: { Authorization: `Bearer ${admin.token}` },
+  });
+  assert.equal(download.status, 200);
+  assert.equal(download.headers.get('content-type'), 'image/png');
+  assert.equal(download.headers.get('x-content-type-options'), 'nosniff');
+  assert.match(download.headers.get('content-disposition'), /^attachment;/);
+  assert.deepEqual(Buffer.from(await download.arrayBuffer()), png);
+});
+
 test('adjuntos: un ticket ajeno no puede descargar el adjunto de otro', { concurrency: false }, async () => {
   const session = await login(ADMIN_USER.username, ADMIN_PASSWORD);
   const inexistente = await fetch(
