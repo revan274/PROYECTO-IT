@@ -21,6 +21,7 @@ import {
   roleHasPermission,
 } from '../../shared/permissions.js';
 import { normalizeTicketClassificationCatalogs } from '../../shared/ticket-classification.js';
+import { isCommentHistoryEntry } from '../../shared/ticket-history.js';
 
 export { DEFAULT_ROLE_CATALOG, USER_ROLES };
 export { TICKET_STATES };
@@ -322,7 +323,7 @@ export function serializeTicketSummary(ticket, user) {
   const serialized = serializeTicket(ticket, user);
   const history = Array.isArray(serialized.historial) ? serialized.historial : [];
   const attachments = Array.isArray(serialized.attachments) ? serialized.attachments : [];
-  const latestComment = history.find((entry) => asNonEmptyString(entry?.comentario));
+  const latestComment = history.find((entry) => isCommentHistoryEntry(entry) && asNonEmptyString(entry?.comentario));
   // El historial se guarda del más reciente al más antiguo. Cambios de estado y
   // notas internas no son respuestas, incluso cuando incluyen un texto de auditoría.
   const latestPublicComment = (Array.isArray(ticket.historial) ? ticket.historial : []).find((entry) => (

@@ -472,7 +472,7 @@ test('GET /api/bootstrap limita el payload para solicitantes', async () => {
   assert.equal(Object.hasOwn(data.tickets[0], 'attachments'), false);
   assert.equal(data.tickets[0].historialCount, 1);
   assert.equal(data.tickets[0].attachmentCount, 0);
-  assert.equal(data.tickets[0].ultimoComentario, 'Generado para prueba de integracion');
+  assert.equal(data.tickets[0].ultimoComentario, '');
   assert.equal(data.riskSummary, undefined);
   assert.equal(Array.isArray(data.ticketStates), true);
   assert.equal(typeof data.meta.generatedAt, 'string');

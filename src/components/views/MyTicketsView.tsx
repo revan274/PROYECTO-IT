@@ -5,7 +5,7 @@ import type { TicketItem } from '../../types/app';
 import { isTicketClosed } from '../../utils/tickets';
 import { publicTicket, sortMyTickets } from '../../utils/myTickets';
 import { ModalLayout } from '../modals/ModalLayout';
-import { TicketDetail } from '../tickets/TicketDetail';
+import { RequesterTicketDetail } from '../tickets/RequesterTicketDetail';
 import { QuickReportModal } from '../tickets/QuickReportModal';
 import type { QuickReportModalProps } from '../tickets/QuickReportModal';
 import type { TicketDetailProps } from '../tickets/TicketDetail';
@@ -110,12 +110,13 @@ export function MyTicketsView({ tickets, onOpenTicketModal, onLoadTicketDetail, 
           </section>
         </>
       )}
-      <ModalLayout isOpen={Boolean(selected)} title={`Ticket #${selectedId}`} onClose={() => setSelectedId(null)} widthClassName="max-w-5xl max-h-[calc(100dvh-3rem)] overflow-y-auto">
+      <ModalLayout isOpen={Boolean(selected)} title={`Ticket #${selectedId}`} onClose={() => setSelectedId(null)} widthClassName="max-w-5xl max-h-[calc(100dvh-3rem)] overflow-y-auto" closeButtonClassName="min-h-11 min-w-11">
         <div className="space-y-4 p-4 text-text sm:p-6">
           <p className="break-words font-semibold [overflow-wrap:anywhere]">{selected?.descripcion}</p>
           {loading && <p role="status">Cargando detalle completo...</p>}
           {error && <div role="alert"><p>{error}</p><Button onClick={() => setRetry((value) => value + 1)}>Reintentar</Button></div>}
-          {detail && detail.id === selectedId && <TicketDetail key={detail.id} {...detailProps} ticket={detail} />}
+          {detail && detail.id === selectedId && <RequesterTicketDetail key={detail.id} {...detailProps}
+            ticket={{ ...detail, respuestaPendiente: selected?.respuestaPendiente }} formatTicketBranch={formatTicketBranch} />}
         </div>
       </ModalLayout>
       {ticketFormModal}

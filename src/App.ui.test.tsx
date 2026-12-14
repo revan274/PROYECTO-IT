@@ -575,11 +575,9 @@ describe('App UI flow', () => {
     const draft = await screen.findByPlaceholderText('Agregar comentario...') as HTMLInputElement;
     expect(draft.value).toBe('');
     expect(screen.queryByLabelText('Nota interna (solo la ve el equipo de IT)')).toBeNull();
-    const response = screen.getByLabelText('Este comentario requiere respuesta y debe notificar al otro participante') as HTMLInputElement;
-    expect(response.checked).toBe(false);
-    expect(response.disabled).toBe(false);
+    expect(screen.queryByLabelText('Este comentario requiere respuesta y debe notificar al otro participante')).toBeNull();
     fireEvent.change(draft, { target: { value: 'Comentario público del solicitante' } });
-    fireEvent.click(screen.getByRole('button', { name: /^Guardar$/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Enviar$/ }));
     await screen.findByText('Comentario agregado');
     expect(sent).toEqual([{ comentario: 'Comentario público del solicitante', requiereRespuesta: false }]);
   });
@@ -652,7 +650,7 @@ describe('App UI flow', () => {
     expect(screen.getByText(/Terminal sin conexión al servidor/i)).toBeTruthy();
     expect(screen.queryByText(/BAS-010\s+\|/i)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Ver detalle/i }));
-    await screen.findByText(/Cronología completa/);
+    await screen.findByRole('heading', { name: 'Conversación' });
     expect(screen.queryByLabelText('Nota interna (solo la ve el equipo de IT)')).toBeNull();
   });
 
