@@ -1279,7 +1279,7 @@ router.post('/:id/attachments', requireAuth, async (req, res, next) => {
       return res.status(413).json({ error: `Adjunto excede limite de ${Math.round(TICKET_ATTACHMENT_MAX_BYTES / (1024 * 1024))}MB.` });
     }
 
-    const validation = validateAttachment({ fileName: req.body?.fileName, buffer: contentBuffer });
+    const validation = validateAttachment({ fileName, buffer: contentBuffer });
     if (!validation.ok) return res.status(415).json({ error: validation.error });
     const { mimeType } = validation;
 

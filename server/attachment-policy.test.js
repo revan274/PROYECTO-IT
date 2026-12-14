@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { decodeStrictBase64, validateAttachment } from './modules/attachment-policy.js';
 import { ATTACHMENT_MIME_TYPES, ATTACHMENT_TYPE_ERROR } from '../shared/attachment-types.js';
+import { sanitizeUploadFileName } from './utils/helpers.js';
 
 const signatures = {
   jpg: Buffer.from('ffd8ffe000104a464946', 'hex'),
@@ -62,4 +63,18 @@ test('base64 estricto acepta datos canónicos y rechaza caracteres, espacios, lo
 test('base64 estricto admite adjuntos grandes sin desbordar la evaluación de la expresión regular', () => {
   const buffer = Buffer.alloc(2 * 1024 * 1024, 65);
   assert.deepEqual(decodeStrictBase64(buffer.toString('base64')), buffer);
+});
+
+test('el saneamiento recorta el nombre conservando la última extensión y la política valida ese resultado', () => {
+  assert.equal(sanitizeUploadFileName(`${'a'.repeat(200)}.png`), `${'a'.repeat(146)}.png`);
+  assert.equal(sanitizeUploadFileName(`${'a'.repeat(200)}.PNG`), `${'a'.repeat(146)}.PNG`);
+  assert.equal(sanitizeUploadFileName('a'.repeat(200)), 'a'.repeat(150));
+  assert.equal(sanitizeUploadFileName(`${'a'.repeat(146)}.png`), `${'a'.repeat(146)}.png`);
+  assert.equal(sanitizeUploadFileName(' reporte<1>.png '), 'reporte_1_.png');
+  assert.equal(sanitizeUploadFileName(''), 'archivo');
+  for (const name of ['foto.jpg.exe', `${'a'.repeat(200)}.jpg.exe`, `${'a'.repeat(146)}.png.${'x'.repeat(200)}`]) {
+    const fileName = sanitizeUploadFileName(name);
+    assert.ok(fileName.length <= 150);
+    assert.equal(validateAttachment({ fileName, buffer: signatures.png }).ok, false);
+  }
 });

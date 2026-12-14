@@ -1593,11 +1593,21 @@ test('adjuntos: valida tipo y base64, deriva MIME y rechaza acceso antes de guar
   const uploaded = await requestJson('/api/tickets/701/attachments', { method: 'POST', token: admin.token, body });
   assert.equal(uploaded.response.status, 201, JSON.stringify(uploaded.data));
   assert.equal(uploaded.data.attachment.mimeType, 'image/png');
+  const longName = await requestJson('/api/tickets/701/attachments', {
+    method: 'POST', token: admin.token, body: { ...body, fileName: `${'a'.repeat(200)}.png` },
+  });
+  assert.equal(longName.response.status, 201, JSON.stringify(longName.data));
+  assert.equal(longName.data.attachment.fileName, `${'a'.repeat(146)}.png`);
+  assert.equal(longName.data.attachment.fileName.length, 150);
   const persisted = await readPersistedDb();
   assert.equal(persisted.tickets.find((ticket) => ticket.id === 701).attachments[0].mimeType, 'image/png');
+  const storedLongName = persisted.tickets.find((ticket) => ticket.id === 701).attachments[0].fileName;
+  assert.equal(storedLongName, longName.data.attachment.fileName);
+  assert.ok(storedLongName.endsWith('.png') && storedLongName.length <= 150);
   const files = (await readdir(attachmentsDirPath)).sort();
   for (const [url, token, upload, status, error] of [
     ['/api/tickets/701/attachments', admin.token, { ...body, fileName: 'pagina.html' }, 415, 'Tipo de archivo no permitido. Usa JPG, PNG, WEBP, GIF, PDF, TXT, CSV, XLSX o DOCX.'],
+    ['/api/tickets/701/attachments', admin.token, { ...body, fileName: 'foto.jpg.exe' }, 415, 'Tipo de archivo no permitido. Usa JPG, PNG, WEBP, GIF, PDF, TXT, CSV, XLSX o DOCX.'],
     ['/api/tickets/701/attachments', admin.token, { ...body, contentBase64: 'Zg==!' }, 400, 'Adjunto en base64 inválido.'],
     ['/api/tickets/701/attachments', admin.token, { ...body, contentBase64: ` ${body.contentBase64}` }, 400, 'Adjunto en base64 inválido.'],
     ['/api/tickets/702/attachments', requester.token, body, 403, 'No autorizado para acceder a este ticket.'],
