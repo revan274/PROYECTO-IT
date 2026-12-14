@@ -23,10 +23,12 @@ test('sanitizeUser removes password and preserves public fields', () => {
     username: 'operador',
     rol: 'tecnico',
     departamento: 'IT',
+    sucursal: '',
     email: 'operador@ejemplo.com',
     activo: true,
   });
   assert.equal(Object.prototype.hasOwnProperty.call(result, 'password'), false);
+  assert.equal(sanitizeUser({ ...source, sucursal: ' tj01 ' }).sucursal, 'TJ01');
 });
 
 test('pushAudit prepends an entry and increments id from meta.nextId', () => {

@@ -854,8 +854,8 @@ function normalizeAsset(item) {
 function normalizeDbShape(db) {
   const normalized = { ...db };
   normalized.catalogos = normalizeCatalogs(db.catalogos);
-  normalized.users = Array.isArray(db.users) && db.users.length > 0
-    ? db.users.map((user) => {
+  normalized.users = (Array.isArray(db.users) && db.users.length > 0 ? db.users : DEFAULT_USERS)
+    .map((user) => {
       const copy = { ...user };
       const rawPassword = String(copy.password || '').trim();
       const hashedPassword = String(copy.passwordHash || '').trim();
@@ -867,13 +867,13 @@ function normalizeDbShape(db) {
       copy.username = String(copy.username || '').trim().toLowerCase();
       copy.nombre = String(copy.nombre || '').trim();
       copy.departamento = String(copy.departamento || '').trim().toUpperCase();
+      copy.sucursal = typeof copy.sucursal === 'string' ? copy.sucursal.trim().toUpperCase() : '';
       copy.email = normalizeUserEmail(copy.email);
       copy.rol = normalizeUserRole(copy.rol);
       copy.activo = copy.activo !== false;
       copy.authVersion = Math.max(0, Math.trunc(Number(copy.authVersion) || 0));
       return copy;
-    })
-    : DEFAULT_USERS;
+    });
   // Las suscripciones son por dispositivo y no forman parte del perfil público de
   // usuario. Se descarta cualquier registro incompleto al cargar datos antiguos.
   const subscriptionsByEndpoint = new Map();
@@ -1271,6 +1271,7 @@ export function sanitizeUser(user) {
     username: user.username,
     rol: user.rol,
     departamento: text(user.departamento).toUpperCase(),
+    sucursal: typeof user.sucursal === 'string' ? user.sucursal.trim().toUpperCase() : '',
     email: normalizeUserEmail(user.email),
     activo: user.activo !== false,
   };

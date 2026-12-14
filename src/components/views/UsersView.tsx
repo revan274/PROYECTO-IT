@@ -8,6 +8,7 @@ import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
 import { TicketClassificationCatalogManager } from '../catalogs/TicketClassificationCatalogManager';
 import type {
+  CatalogBranch,
   TicketAreaCatalogItem,
   TicketCategoryCatalogItem,
   UserFormState,
@@ -27,6 +28,8 @@ interface UsersViewProps {
   newUserForm: UserFormState;
   setNewUserForm: React.Dispatch<React.SetStateAction<UserFormState>>;
   userCargoOptions: Array<{ value: string; label: string }>;
+  activeBranches: CatalogBranch[];
+  formatBranch: (value?: string) => string;
   roleCatalogOptions: Array<{ value: string; label: string }>;
   roleFilterOptions: Array<{ value: string; label: string }>;
   isCreatingUser: boolean;
@@ -63,6 +66,8 @@ export const UsersView: React.FC<UsersViewProps> = ({
   newUserForm,
   setNewUserForm,
   userCargoOptions,
+  activeBranches,
+  formatBranch,
   roleCatalogOptions,
   roleFilterOptions,
   isCreatingUser,
@@ -191,6 +196,22 @@ export const UsersView: React.FC<UsersViewProps> = ({
                   ))}
                 </Select>
               </Field>
+              <Field label="Sucursal" htmlFor="user-form-sucursal">
+                <Select
+                  id="user-form-sucursal"
+                  value={newUserForm.sucursal}
+                  className="w-full"
+                  onChange={(e) => setNewUserForm((prev) => ({ ...prev, sucursal: e.target.value }))}
+                >
+                  <option value="">Sin sucursal</option>
+                  {newUserForm.sucursal && !activeBranches.some((branch) => branch.code === newUserForm.sucursal) && (
+                    <option value={newUserForm.sucursal} disabled>{formatBranch(newUserForm.sucursal)} (no disponible)</option>
+                  )}
+                  {activeBranches.map((branch) => (
+                    <option key={branch.code} value={branch.code}>{formatBranch(branch.code)}</option>
+                  ))}
+                </Select>
+              </Field>
               <Field label="Rol" htmlFor="user-form-rol">
                 <Select
                   id="user-form-rol"
@@ -296,6 +317,7 @@ export const UsersView: React.FC<UsersViewProps> = ({
                       <th className="px-4 py-3">Usuario</th>
                       <th className="px-4 py-3">Correo</th>
                       <th className="px-4 py-3">Cargo</th>
+                      <th className="px-4 py-3">Sucursal</th>
                       <th className="px-4 py-3">Rol</th>
                       <th className="px-4 py-3">Permisos</th>
                       <th className="px-4 py-3">Estado</th>
@@ -315,6 +337,7 @@ export const UsersView: React.FC<UsersViewProps> = ({
                             : <span className="text-xs normal-case text-warning">Sin correo</span>}
                         </td>
                         <td className="px-4 py-3 text-sm text-text-muted">{formatCargoFromCatalog(user.departamento)}</td>
+                        <td className="px-4 py-3"><Badge variant="neutral">{formatBranch(user.sucursal)}</Badge></td>
                         <td className="px-4 py-3">
                           <Badge variant="neutral">{roleLabelByValue[user.rol] || USER_ROLE_LABEL[user.rol]}</Badge>
                         </td>
@@ -359,7 +382,7 @@ export const UsersView: React.FC<UsersViewProps> = ({
                     ))}
                     {sortedUsers.length === 0 && (
                       <tr>
-                        <td colSpan={8}>
+                        <td colSpan={9}>
                           <EmptyState
                             title="Sin resultados"
                             description="No se encontraron usuarios para los filtros actuales."

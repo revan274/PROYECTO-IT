@@ -671,6 +671,7 @@ export default function App() {
     openInsumoEditModal,
   } = useModalState({
     activeTicketBranches,
+    userBranchCode: sessionUser?.sucursal,
     canEdit,
     setShowModal,
     setFormData,
@@ -984,6 +985,7 @@ export default function App() {
       password: '',
       departamento: '',
       email: '',
+      sucursal: '',
       rol: fallbackRole,
     });
     setEditingUserId(null);
@@ -2459,6 +2461,8 @@ export default function App() {
                       newUserForm={newUserForm}
                       setNewUserForm={setNewUserForm}
                       userCargoOptions={userCargoOptions}
+                      activeBranches={activeTicketBranches}
+                      formatBranch={formatTicketBranchFromCatalog}
                       roleCatalogOptions={roleCatalogOptions}
                       roleFilterOptions={roleFilterOptions}
                       isCreatingUser={isCreatingUser}

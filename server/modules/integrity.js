@@ -58,6 +58,14 @@ export function auditIntegrity(db, options = {}) {
   const userNames = new Set(users.map((user) => nameKey(user?.nombre)).filter(Boolean));
   const branchCodes = new Set(sucursales.map((branch) => text(branch?.code).toUpperCase()).filter(Boolean));
 
+  for (const user of users) {
+    const sucursal = text(user?.sucursal).toUpperCase();
+    if (sucursal && !branchCodes.has(sucursal)) {
+      add('USUARIO_SUCURSAL_FUERA_CATALOGO', SEVERITY.MEDIA, null,
+        `El usuario #${user.id} usa la sucursal "${sucursal}", ausente del catálogo.`);
+    }
+  }
+
   for (const ticket of tickets) {
     const ticketId = Number(ticket?.id) || null;
 

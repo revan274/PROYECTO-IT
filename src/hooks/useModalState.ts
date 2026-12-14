@@ -14,6 +14,7 @@ import { buildInitialFormDataForModal } from '../utils/appHelpers';
 
 interface UseModalStateOptions {
   activeTicketBranches: CatalogBranch[];
+  userBranchCode?: string;
   canEdit: boolean;
   setShowModal: Dispatch<SetStateAction<ModalType>>;
   setFormData: Dispatch<SetStateAction<FormDataState>>;
@@ -27,6 +28,7 @@ interface UseModalStateOptions {
 
 export function useModalState({
   activeTicketBranches,
+  userBranchCode,
   canEdit,
   setShowModal,
   setFormData,
@@ -46,10 +48,12 @@ export function useModalState({
     setEditingInsumoId(null);
     setIsModalSaving(false);
     setInsumoTouched(createEmptyInsumoTouched());
-    setFormData(buildInitialFormDataForModal(modal, activeTicketBranches[0]?.code || ''));
+    const assignedBranch = activeTicketBranches.find((branch) => branch.code === userBranchCode?.trim().toUpperCase());
+    setFormData(buildInitialFormDataForModal(modal, assignedBranch?.code || activeTicketBranches[0]?.code || ''));
     setShowModal(modal);
   }, [
     activeTicketBranches,
+    userBranchCode,
     setEditingAssetId,
     setEditingInsumoId,
     setFormData,

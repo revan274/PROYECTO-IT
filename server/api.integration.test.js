@@ -2773,3 +2773,72 @@ test('la auditoría conserva todos los activos de lotes mayores de 30 sin trunca
     }
   }
 });
+
+test('sucursal opcional del usuario: catálogo activo, auditoría y sesión vigente sin cambiar authVersion', { concurrency: false }, async () => {
+  const admin = await login(ADMIN_USER.username, ADMIN_PASSWORD);
+  const originalBranches = (await readPersistedDb()).catalogos.sucursales;
+  const branches = [...originalBranches,
+    { code: 'SU06', name: 'Sucursal de usuarios', activo: true },
+    { code: 'SD06', name: 'Sucursal inactiva', activo: false },
+  ];
+  assert.equal((await requestJson('/api/catalogos', { method: 'PATCH', token: admin.token, body: { sucursales: branches } })).response.status, 200);
+  const body = { nombre: 'Usuario con sucursal', username: 'sucursal.integration', password: 'Sucursal.Integration.123', cargo: 'Auxiliar de Sistemas', rol: 'solicitante', sucursal: ' su06 ' };
+  const created = await requestJson('/api/users', { method: 'POST', token: admin.token, body });
+  assert.equal(created.response.status, 201, JSON.stringify(created.data));
+  assert.equal(created.data.sucursal, 'SU06');
+  const { id } = created.data;
+  const session = await login(body.username, body.password);
+  assert.equal(session.user.sucursal, 'SU06');
+  const persistedUser = async () => (await readPersistedDb()).users.find((user) => user.id === id);
+  assert.equal((await persistedUser()).sucursal, 'SU06');
+  const authVersion = (await persistedUser()).authVersion;
+  const me = () => requestJson('/api/auth/me', { token: session.token });
+  assert.equal((await me()).data.user.sucursal, 'SU06');
+  assert.equal((await requestJson('/api/auth/me')).response.status, 401);
+  const listed = await requestJson('/api/users', { token: admin.token });
+  assert.equal(listed.data.find((user) => user.id === id).sucursal, 'SU06');
+  assert.equal(listed.data.find((user) => user.id === ADMIN_USER.id).sucursal, '');
+
+  for (const sucursal of ['NOPE', 'SD06']) {
+    const before = await persistedUser();
+    for (const [url, method, payload] of [
+      ['/api/users', 'POST', { ...body, username: `invalid.${sucursal.toLowerCase()}`, sucursal }],
+      [`/api/users/${id}`, 'PATCH', { sucursal }],
+    ]) {
+      const invalid = await requestJson(url, { method, token: admin.token, body: payload });
+      assert.equal(invalid.response.status, 400, JSON.stringify(invalid.data));
+      assert.equal(invalid.data.error, 'Sucursal inválida.');
+    }
+    assert.deepEqual(await persistedUser(), before);
+  }
+
+  const removedBranch = await requestJson('/api/catalogos', {
+    method: 'PATCH', token: admin.token, body: { sucursales: branches.filter((branch) => branch.code !== 'SU06') },
+  });
+  assert.equal(removedBranch.response.status, 409, JSON.stringify(removedBranch.data));
+  const changed = await requestJson(`/api/users/${id}`, { method: 'PATCH', token: admin.token, body: { sucursal: ' tj01 ' } });
+  assert.equal(changed.response.status, 200, JSON.stringify(changed.data));
+  assert.equal(changed.data.sucursal, 'TJ01');
+  assert.equal((await persistedUser()).authVersion, authVersion);
+  const stillValid = await me();
+  assert.equal(stillValid.response.status, 200);
+  assert.equal(stillValid.data.user.sucursal, 'TJ01');
+  const audit = (await readPersistedDb()).auditoria.find((entry) => entry.accion === 'Edición Usuario' && entry.entidadId === id);
+  assert.equal(audit.before.sucursal, 'SU06');
+  assert.equal(audit.after.sucursal, 'TJ01');
+  assert.equal(Object.hasOwn(audit.before, 'passwordHash'), false);
+  assert.equal(Object.hasOwn(audit.after, 'passwordHash'), false);
+  assert.equal((await requestJson(`/api/users/${id}`, { method: 'PATCH', token: admin.token, body: { nombre: 'Usuario actualizado' } })).data.sucursal, 'TJ01');
+  for (const sucursal of ['', null]) {
+    const cleared = await requestJson(`/api/users/${id}`, { method: 'PATCH', token: admin.token, body: { sucursal } });
+    assert.equal(cleared.response.status, 200);
+    assert.equal(cleared.data.sucursal, '');
+    assert.equal((await persistedUser()).authVersion, authVersion);
+    assert.equal((await me()).response.status, 200);
+    if (sucursal === '') {
+      assert.equal((await requestJson(`/api/users/${id}`, { method: 'PATCH', token: admin.token, body: { sucursal: 'SU06' } })).response.status, 200);
+    }
+  }
+  assert.equal((await me()).data.user.sucursal, '');
+  assert.equal((await requestJson('/api/catalogos', { method: 'PATCH', token: admin.token, body: { sucursales: originalBranches } })).response.status, 200);
+});

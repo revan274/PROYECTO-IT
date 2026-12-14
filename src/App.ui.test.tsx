@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -654,6 +654,77 @@ describe('App UI flow', () => {
     // firmado, el tag exacto o la serie exacta.
     await screen.findByText(/Código no registrado/i);
     expect(screen.queryByText(/resuelto por QR/i)).toBeNull();
+  });
+
+  test('el admin crea y edita usuarios enviando la sucursal y la ve en la lista', async () => {
+    const bootstrap = buildAdminBootstrap();
+    const catalogos = { ...BASE_CATALOGS, sucursales: [...BASE_CATALOGS.sucursales,
+      { code: 'TJ02', name: 'Sucursal Sur', activo: true },
+      { code: 'TJ03', name: 'Sucursal inactiva', activo: false },
+    ] };
+    const saved = { id: 802, nombre: 'Usuario Sucursal', username: 'nuevo.sucursal', rol: 'solicitante', departamento: 'COORDINADOR DE SISTEMAS', sucursal: '', activo: true, email: '' };
+    let created = false;
+    const sent: Array<{ method: string; payload: Record<string, unknown> }> = [];
+    installFetchMock([
+      { method: 'POST', path: '/api/auth/login', response: { user: ADMIN_USER, token: 'token-admin-sucursal', loggedAt: '2026-12-14T12:00:00.000Z' } },
+      { method: 'GET', path: '/api/bootstrap', response: () => ({ ...bootstrap, catalogos, users: created ? [...bootstrap.users, saved] : bootstrap.users }) },
+      ...(['POST', 'PATCH'] as const).map((method) => ({
+        method, path: method === 'POST' ? '/api/users' : '/api/users/802',
+        response: (_input: string | URL | Request, init?: RequestInit) => {
+          const payload = JSON.parse(String(init?.body));
+          sent.push({ method, payload });
+          Object.assign(saved, payload);
+          created = true;
+          return saved;
+        },
+      })),
+    ]);
+    renderApp();
+    fillLoginForm(ADMIN_USER.username, 'Admin.Ui.123');
+    await screen.findByText('Conectado');
+    fireEvent.click(screen.getByRole('link', { name: /^Usuarios$/i }));
+    const branch = await screen.findByLabelText('Sucursal', { exact: true }) as HTMLSelectElement;
+    expect([...branch.options].map((option) => option.value)).toEqual(['', 'TJ01', 'TJ02']);
+    fireEvent.change(screen.getByLabelText('Nombre completo'), { target: { value: saved.nombre } });
+    fireEvent.change(screen.getByLabelText('Usuario', { exact: true }), { target: { value: saved.username } });
+    fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'Usuario.Sucursal.123' } });
+    fireEvent.change(screen.getByLabelText('Cargo', { selector: '#user-form-departamento' }), { target: { value: saved.departamento } });
+    fireEvent.change(branch, { target: { value: 'TJ02' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Crear usuario' }));
+    await screen.findByText('Usuario nuevo.sucursal creado');
+    expect(sent[0].payload.sucursal).toBe('TJ02');
+    const row = screen.getByText(saved.username).closest('tr')!;
+    expect(within(row).getByText('TJ02 - Sucursal Sur')).toBeTruthy();
+    fireEvent.click(within(row).getByRole('button', { name: 'Editar' }));
+    expect(branch.value).toBe('TJ02');
+    fireEvent.change(branch, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await screen.findByText('Usuario nuevo.sucursal actualizado');
+    expect(sent[1]).toMatchObject({ method: 'PATCH', payload: { sucursal: '' } });
+    expect(within(screen.getByText(saved.username).closest('tr')!).getByText('Sin sucursal')).toBeTruthy();
+  });
+
+  test.each([
+    ['TJ02', 'TJ02'], ['', 'TJ01'], [undefined, 'TJ01'], ['TJ03', 'TJ01'], ['NOPE', 'TJ01'],
+  ])('el ticket usa la sucursal de sesión %s o la predeterminada y permite cambiarla', async (assigned, expected) => {
+    const catalogos = { ...BASE_CATALOGS, sucursales: [...BASE_CATALOGS.sucursales,
+      { code: 'TJ02', name: 'Sucursal Sur', activo: true },
+      { code: 'TJ03', name: 'Sucursal inactiva', activo: false },
+    ] };
+    installFetchMock([
+      { method: 'POST', path: '/api/auth/login', response: { user: { ...REQUESTER_USER, sucursal: assigned }, token: 'token-ticket-sucursal', loggedAt: '2026-12-14T12:00:00.000Z' } },
+      { method: 'GET', path: '/api/bootstrap', response: { ...buildRequesterBootstrap(), catalogos } },
+    ]);
+    renderApp();
+    fillLoginForm(REQUESTER_USER.username, 'Solicitante.Ui.123');
+    await screen.findByText('Tickets IT');
+    fireEvent.click(screen.getByRole('button', { name: /Nuevo Ticket/i }));
+    const branch = await screen.findByLabelText('Sucursal del ticket') as HTMLSelectElement;
+    expect(branch.value).toBe(expected);
+    expect(branch.disabled).toBe(false);
+    const next = expected === 'TJ02' ? 'TJ01' : 'TJ02';
+    fireEvent.change(branch, { target: { value: next } });
+    expect(branch.value).toBe(next);
   });
 
   test('permite filtrar usuarios por rol y busqueda', async () => {

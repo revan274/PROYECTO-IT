@@ -26,6 +26,13 @@ export function createUsersRouter({
 }) {
   const router = express.Router();
 
+  function isValidBranch(catalogs, value) {
+    if (value === undefined || value === null) return true;
+    if (typeof value !== 'string') return false;
+    const code = value.trim().toUpperCase();
+    return !code || catalogs.sucursales.some((branch) => branch.code === code && branch.activo !== false);
+  }
+
   function hasTicketHistory(db, user) {
     const userId = Number(user?.id);
     const username = asNonEmptyString(user?.username).toLowerCase();
@@ -97,6 +104,7 @@ router.post('/', requireAuth, async (req, res, next) => {
     const cargoInput = req.body?.cargo ?? req.body?.departamento;
     const rol = normalizeUserRole(req.body?.rol) || 'solicitante';
     const emailInput = asNonEmptyString(req.body?.email).toLowerCase();
+    const sucursal = asNonEmptyString(req.body?.sucursal).toUpperCase();
     const { usuario } = getRequestActor(req);
 
     if (!nombre || !username || !password || !asNonEmptyString(cargoInput)) {
@@ -114,6 +122,9 @@ router.post('/', requireAuth, async (req, res, next) => {
 
     const created = await updateDb((db) => {
       const catalogs = getCatalogsFromDb(db);
+      if (!isValidBranch(catalogs, req.body?.sucursal)) {
+        return { ok: false, code: 'INVALID_BRANCH' };
+      }
       const cargo = normalizeUserCargo(cargoInput, catalogs.cargos);
       if (!cargo) return { ok: false, code: 'INVALID_CARGO' };
       if (!roleIsEnabledByCatalog(db, rol)) return { ok: false, code: 'ROLE_DISABLED' };
@@ -129,6 +140,7 @@ router.post('/', requireAuth, async (req, res, next) => {
         rol,
         departamento: cargo,
         email: emailInput,
+        sucursal,
         activo: true,
       };
       db.users.push(user);
@@ -147,6 +159,9 @@ router.post('/', requireAuth, async (req, res, next) => {
 
     if (!created?.ok && created?.code === 'DUPLICATE') {
       return res.status(409).json({ error: 'El usuario ya existe.' });
+    }
+    if (!created?.ok && created?.code === 'INVALID_BRANCH') {
+      return res.status(400).json({ error: 'Sucursal inválida.' });
     }
     if (!created?.ok && created?.code === 'INVALID_CARGO') {
       return res.status(400).json({ error: 'Cargo inválido.' });
@@ -177,8 +192,9 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
     const hasRol = req.body?.rol !== undefined;
     const hasActivo = req.body?.activo !== undefined;
     const hasEmail = req.body?.email !== undefined;
+    const hasSucursal = req.body?.sucursal !== undefined;
 
-    if (!hasNombre && !hasUsername && !hasPassword && !hasCargo && !hasRol && !hasActivo && !hasEmail) {
+    if (!hasNombre && !hasUsername && !hasPassword && !hasCargo && !hasRol && !hasActivo && !hasEmail && !hasSucursal) {
       return res.status(400).json({ error: 'No hay cambios para aplicar.' });
     }
 
@@ -189,6 +205,7 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
     const rol = hasRol ? normalizeUserRole(req.body?.rol) : undefined;
     const activo = hasActivo ? req.body?.activo : undefined;
     const email = hasEmail ? asNonEmptyString(req.body?.email).toLowerCase() : undefined;
+    const sucursal = hasSucursal ? asNonEmptyString(req.body?.sucursal).toUpperCase() : undefined;
     const { usuario } = getRequestActor(req);
 
     if (hasNombre && !nombre) {
@@ -220,6 +237,9 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
       const user = db.users.find((item) => Number(item.id) === Number(id));
       if (!user) return { ok: false, code: 'NOT_FOUND' };
       const catalogs = getCatalogsFromDb(db);
+      if (hasSucursal && !isValidBranch(catalogs, req.body?.sucursal)) {
+        return { ok: false, code: 'INVALID_BRANCH' };
+      }
       const nextCargo = hasCargo ? normalizeUserCargo(cargoInput, catalogs.cargos) : user.departamento;
       if (hasCargo && !nextCargo) return { ok: false, code: 'INVALID_CARGO' };
 
@@ -255,6 +275,7 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
       }
 
       const previousName = user.nombre;
+      const before = sanitizeUser(user);
       const previousUsername = user.username;
       const previousRole = user.rol;
       if (nombre) user.nombre = nombre;
@@ -263,6 +284,7 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
       if (rol) user.rol = rol;
       if (hasActivo) user.activo = activo;
       if (hasEmail) user.email = email;
+      if (hasSucursal) user.sucursal = sucursal;
       if (password) {
         user.passwordHash = createUserPasswordHash(password);
       }
@@ -287,6 +309,7 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
         modulo: 'otros',
         entidad: 'usuario',
         entidadId: user.id,
+        before,
         after: sanitizeUser(user),
         meta: ticketAssignmentsRenamed > 0 ? { ticketAssignmentsRenamed } : undefined,
       });
@@ -298,6 +321,9 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
     }
     if (!updated?.ok && updated?.code === 'DUPLICATE') {
       return res.status(409).json({ error: 'El usuario ya existe.' });
+    }
+    if (!updated?.ok && updated?.code === 'INVALID_BRANCH') {
+      return res.status(400).json({ error: 'Sucursal inválida.' });
     }
     if (!updated?.ok && updated?.code === 'INVALID_CARGO') {
       return res.status(400).json({ error: 'Cargo inválido.' });
