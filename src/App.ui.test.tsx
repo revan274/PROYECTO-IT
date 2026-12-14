@@ -265,6 +265,66 @@ describe('App UI flow', () => {
     vi.mocked(compressImage).mockResolvedValue(new Blob(['jpeg'], { type: 'image/jpeg' }));
   });
 
+  async function openRequesterCancellation(status = 200) {
+    useAppStore.getState().setStoredSession({
+      user: REQUESTER_USER, token: 'requester-cancellation-token', loggedAt: new Date().toISOString(),
+    });
+    const bootstrap = buildRequesterBootstrap();
+    let ticket = { ...bootstrap.tickets[0], historial: [], attachments: [] };
+    const requests: Array<{ path: string; body: unknown }> = [];
+    installFetchMock([
+      { method: 'GET', path: '/api/auth/me', response: { user: REQUESTER_USER } },
+      { method: 'GET', path: '/api/bootstrap', response: () => ({ ...bootstrap, tickets: [ticket] }) },
+      { method: 'GET', path: '/api/tickets/801', response: () => ticket },
+      { method: 'POST', path: '/api/tickets/801/retention', response: (input: string | URL | Request, init?: RequestInit) => {
+        requests.push({ path: getRequestPath(input), body: JSON.parse(String(init?.body)) });
+        if (status === 403) return createJsonResponse({ error: 'Solo puedes cancelar tus tickets abiertos.' }, 403);
+        ticket = { ...ticket, estado: 'Cancelado' };
+        return createJsonResponse(ticket);
+      } },
+    ]);
+    renderApp();
+    fireEvent.click(await screen.findByRole('button', { name: /Ver detalle del ticket #801/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar reporte' }));
+    const prompt = within(await screen.findByRole('dialog', { name: 'Cancelar ticket' }));
+    expect(prompt.getByText('Cuéntanos por qué cancelas este reporte. Se conservará el historial.')).toBeTruthy();
+    return { prompt, requests };
+  }
+
+  test('el solicitante cancela con motivo usando el handler existente, cierra el detalle y pasa a Cerrados', async () => {
+    const { prompt, requests } = await openRequesterCancellation();
+    fireEvent.change(prompt.getByRole('textbox', { name: 'Cancelar ticket' }), { target: { value: '  Ya envié otro reporte  ' } });
+    fireEvent.click(prompt.getByRole('button', { name: 'Aceptar' }));
+    await screen.findByText('Ticket cancelado; expediente conservado');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ticket #801' })).toBeNull());
+    expect(requests).toEqual([{ path: '/api/tickets/801/retention', body: { accion: 'cancelar', motivo: 'Ya envié otro reporte' } }]);
+    const closed = within(screen.getByRole('region', { name: 'Cerrados' }));
+    expect(closed.getByRole('button', { name: /Ver detalle del ticket #801/ })).toBeTruthy();
+    expect(closed.getByText('Cancelado')).toBeTruthy();
+  });
+
+  test.each(['botón', 'Escape'])('cancelar el diálogo con %s devuelve null y mantiene el detalle sin peticiones', async (method) => {
+    const { prompt, requests } = await openRequesterCancellation();
+    if (method === 'Escape') fireEvent.keyDown(document, { key: 'Escape' });
+    else fireEvent.click(prompt.getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Cancelar ticket' })).toBeNull());
+    expect(screen.getByRole('dialog', { name: 'Ticket #801' })).toBeTruthy();
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Cancelar reporte' }) as HTMLButtonElement).disabled).toBe(false));
+    expect(requests).toEqual([]);
+    expect(useAppStore.getState().tickets[0].estado).toBe('Abierto');
+  });
+
+  test('si la cancelación recibe 403 muestra el toast existente y conserva abierto el detalle', async () => {
+    const { prompt, requests } = await openRequesterCancellation(403);
+    fireEvent.change(prompt.getByRole('textbox', { name: 'Cancelar ticket' }), { target: { value: 'Reporte duplicado' } });
+    fireEvent.click(prompt.getByRole('button', { name: 'Aceptar' }));
+    await screen.findByText('Solo puedes cancelar tus tickets abiertos.');
+    expect(screen.getByRole('dialog', { name: 'Ticket #801' })).toBeTruthy();
+    expect(requests).toHaveLength(1);
+    expect(useAppStore.getState().tickets[0].estado).toBe('Abierto');
+    expect(screen.queryByText('Ticket cancelado; expediente conservado')).toBeNull();
+  });
+
   function quickReportApi(failFirstPhoto = false, creationGate: Promise<void> = Promise.resolve(), firstPhotoGate: Promise<void> = Promise.resolve()) {
     const user = { ...REQUESTER_USER, sucursal: 'TC01' };
     useAppStore.getState().setStoredSession({ user, token: 'quick-report-token', loggedAt: new Date().toISOString() });

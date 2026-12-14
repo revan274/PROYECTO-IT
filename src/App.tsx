@@ -2001,7 +2001,7 @@ export default function App() {
     [resolverTicket],
   );
   const handleDeleteTicket = useCallback(
-    (ticketId: number) => { void eliminarTicket(ticketId); },
+    (ticketId: number) => eliminarTicket(ticketId),
     [eliminarTicket],
   );
   const handleUploadAttachment = useCallback(
@@ -2611,6 +2611,7 @@ export default function App() {
               />
               <Route path={VIEW_PATHS.myTickets} element={isRequesterOnlyUser ? (
                 <MyTicketsView tickets={scopedTickets} onOpenTicketModal={openTicketModal}
+                  onCancelTicket={handleDeleteTicket}
                   quickReport={{ branches: activeTicketBranches, areas: activeTicketAreas, categories: catalogos.categorias,
                     userBranch: sessionUser?.sucursal, isSending: quickReport.isSending, onSubmit: quickReport.submitQuickReport }}
                   onLoadTicketDetail={fetchTicketDetail} formatTicketBranch={formatTicketBranchFromCatalog}

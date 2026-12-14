@@ -17,6 +17,7 @@ interface MyTicketsViewProps {
   tickets: TicketItem[];
   onOpenTicketModal: () => void;
   onLoadTicketDetail: (ticketId: number) => Promise<TicketItem>;
+  onCancelTicket?: (ticketId: number) => Promise<boolean>;
   formatTicketBranch: (value?: string) => string;
   detailProps: Omit<TicketDetailProps, 'ticket'>;
   ticketFormModal: ReactNode;
@@ -49,12 +50,13 @@ function TicketCard({ ticket, onOpen, formatBranch, formatDate }: {
   );
 }
 
-export function MyTicketsView({ tickets, onOpenTicketModal, onLoadTicketDetail, formatTicketBranch, detailProps, ticketFormModal, quickReport }: MyTicketsViewProps) {
+export function MyTicketsView({ tickets, onOpenTicketModal, onLoadTicketDetail, onCancelTicket, formatTicketBranch, detailProps, ticketFormModal, quickReport }: MyTicketsViewProps) {
   const publicTickets = useMemo(() => sortMyTickets(tickets.map(publicTicket)), [tickets]);
   const inProgress = publicTickets.filter((ticket) => !isTicketClosed(ticket));
   const closed = publicTickets.filter(isTicketClosed);
   const [closedLimit, setClosedLimit] = useState(10);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [cancellingId, setCancellingId] = useState<number | null>(null);
   const [quickReportOpen, setQuickReportOpen] = useState(false);
   const [detailResult, setDetailResult] = useState<{ key: string; ticket?: TicketItem; error?: string } | null>(null);
   const [retry, setRetry] = useState(0);
@@ -110,12 +112,23 @@ export function MyTicketsView({ tickets, onOpenTicketModal, onLoadTicketDetail, 
           </section>
         </>
       )}
-      <ModalLayout isOpen={Boolean(selected)} title={`Ticket #${selectedId}`} onClose={() => setSelectedId(null)} widthClassName="max-w-5xl max-h-[calc(100dvh-3rem)] overflow-y-auto" closeButtonClassName="min-h-11 min-w-11">
+      <ModalLayout isOpen={Boolean(selected)} title={`Ticket #${selectedId}`} onClose={() => setSelectedId(null)} isBusy={cancellingId !== null} widthClassName="max-w-5xl max-h-[calc(100dvh-3rem)] overflow-y-auto" closeButtonClassName="min-h-11 min-w-11">
         <div className="space-y-4 p-4 text-text sm:p-6">
           <p className="break-words font-semibold [overflow-wrap:anywhere]">{selected?.descripcion}</p>
           {loading && <p role="status">Cargando detalle completo...</p>}
           {error && <div role="alert"><p>{error}</p><Button onClick={() => setRetry((value) => value + 1)}>Reintentar</Button></div>}
           {detail && detail.id === selectedId && <RequesterTicketDetail key={detail.id} {...detailProps}
+            isCancelling={cancellingId === detail.id} onCancelTicket={onCancelTicket ? async (ticketId) => {
+              if (cancellingId !== null) return false;
+              setCancellingId(ticketId);
+              try {
+                const cancelled = await onCancelTicket(ticketId);
+                if (cancelled) setSelectedId(null);
+                return cancelled;
+              } finally {
+                setCancellingId(null);
+              }
+            } : undefined}
             ticket={{ ...detail, respuestaPendiente: selected?.respuestaPendiente }} formatTicketBranch={formatTicketBranch} />}
         </div>
       </ModalLayout>

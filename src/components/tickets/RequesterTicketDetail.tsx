@@ -14,7 +14,11 @@ export type RequesterTicketDetailProps = Pick<TicketDetailProps,
   'ticket' | 'sessionUser' | 'canCreateTickets' | 'canCreateComments' | 'ticketAttachmentLoadingId'
   | 'ticketCommentDrafts' | 'formatDateTime' | 'formatBytes' | 'onUploadAttachment'
   | 'onDownloadAttachment' | 'onCommentDraftChange' | 'onSaveComment'
-> & { formatTicketBranch: (value?: string) => string };
+> & {
+  formatTicketBranch: (value?: string) => string;
+  onCancelTicket?: (ticketId: number) => Promise<boolean>;
+  isCancelling?: boolean;
+};
 
 function isOwnComment(entry: TicketHistoryEntry, user: UserSession | null) {
   if (!user) return false;
@@ -44,6 +48,7 @@ function systemMessage(entry: TicketHistoryEntry, author: string): string | null
 export function RequesterTicketDetail({
   ticket, sessionUser, canCreateTickets, canCreateComments, ticketAttachmentLoadingId, ticketCommentDrafts,
   formatDateTime, formatBytes, formatTicketBranch, onUploadAttachment, onDownloadAttachment, onCommentDraftChange, onSaveComment,
+  onCancelTicket, isCancelling = false,
 }: RequesterTicketDetailProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   // Defensa adicional de presentación, incluso si una nota interna llega por error.
@@ -67,9 +72,11 @@ export function RequesterTicketDetail({
     const message = systemMessage(entry, author);
     if (!message) return [];
     const resolution = ['solucion', 'cierre'].includes(entry.tipo || '') || ['Ticket Resuelto', 'Ticket Cerrado'].includes(entry.accion);
+    const cancellation = entry.tipo === 'cancelacion' || entry.accion === 'Ticket Cancelado';
+    const explanation = cancellation ? entry.comentario || entry.motivo : resolution ? entry.solucionAplicada || entry.comentario : null;
     return [<li key={index} className="space-y-1 text-center text-sm text-text-muted">
       <p className="break-words [overflow-wrap:anywhere]">{message}</p>
-      {resolution && (entry.solucionAplicada || entry.comentario) && <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{entry.solucionAplicada || entry.comentario}</p>}
+      {explanation && <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{explanation}</p>}
       <p className="text-xs text-text-subtle">{date}</p>
     </li>];
   });
@@ -113,5 +120,10 @@ export function RequesterTicketDetail({
         <Button type="submit" variant="primary" className="min-h-11 w-full sm:w-auto" disabled={!canCreateComments}>Enviar</Button>
       </form>
     </section>
+    {ticket.estado === 'Abierto' && !ticket.archivo && onCancelTicket && <section aria-label="Cancelar reporte" className="space-y-3">
+      <p className="text-sm text-text-muted">Solo puedes cancelarlo mientras nadie lo haya empezado a atender.</p>
+      <Button variant="danger" className="min-h-11 w-full sm:w-auto" disabled={isCancelling}
+        onClick={() => { void onCancelTicket(ticket.id); }}>Cancelar reporte</Button>
+    </section>}
   </div>;
 }
