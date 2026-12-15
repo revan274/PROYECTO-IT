@@ -449,7 +449,7 @@ describe('App UI flow', () => {
     expect(payloads.slice(1).map((item) => item.body)).toEqual([1, 2].map((number) => ({
       fileName: `foto-${number}.jpg`, mimeType: 'image/jpeg', contentBase64: 'anBlZw==',
     })));
-    expect(screen.queryByRole('dialog', { name: 'Reportar un problema' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Reportar un problema' })).toBeNull());
     await waitFor(() => expect(revoke.mock.calls.flat()).toEqual(['blob:quick-1', 'blob:quick-2']));
   });
 
