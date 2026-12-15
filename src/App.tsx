@@ -1017,7 +1017,7 @@ export default function App() {
     setUserActionLoadingId,
     resetNewUserForm,
   });
-  const { saveTicketClassificationCatalogs } = useCatalogActions({
+  const { saveTicketClassificationCatalogs, applyRetailClassificationCatalogs } = useCatalogActions({
     backendConnected,
     canManageCatalogs: canManageUsers,
     refreshAppData: refreshData,
@@ -2516,6 +2516,7 @@ export default function App() {
                       ticketAreas={catalogos.areas}
                       ticketCategories={catalogos.categorias}
                       saveTicketClassificationCatalogs={saveTicketClassificationCatalogs}
+                      applyRetailClassificationCatalogs={applyRetailClassificationCatalogs}
                     />,
                   ),
                   { ...protectedViewOptions, requiresUserManagement: true },

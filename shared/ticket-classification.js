@@ -1,12 +1,14 @@
-export const DEFAULT_TICKET_AREAS = Object.freeze([
+export const RETAIL_TICKET_AREAS = Object.freeze([
   { id: 'AREA_RECIBOS', nombre: 'Recibos', activo: true },
   { id: 'AREA_GERENCIA', nombre: 'Gerencia', activo: true },
   { id: 'AREA_CAJAS', nombre: 'Línea de cajas', activo: true },
   { id: 'AREA_TIENDA', nombre: 'Tienda', activo: true },
   { id: 'AREA_MANTENIMIENTO', nombre: 'Mantenimiento', activo: true },
-]);
+  { id: 'AREA_PERECEDEROS', nombre: 'Perecederos', activo: true },
+  { id: 'AREA_CEDIS', nombre: 'CEDIS y almacén', activo: true },
+].map((area) => Object.freeze(area)));
 
-export const DEFAULT_TICKET_CATEGORIES = Object.freeze([
+export const RETAIL_TICKET_CATEGORIES = Object.freeze([
   { id: 'CAT_IMPRESION', areaId: 'AREA_RECIBOS', nombre: 'Impresión y recibos', activo: true },
   { id: 'CAT_ACCESO_RECIBOS', areaId: 'AREA_RECIBOS', nombre: 'Acceso a sistema de recibos', activo: true },
   { id: 'CAT_REPORTES', areaId: 'AREA_GERENCIA', nombre: 'Reportes e indicadores', activo: true },
@@ -17,7 +19,40 @@ export const DEFAULT_TICKET_CATEGORIES = Object.freeze([
   { id: 'CAT_OPERACION_TIENDA', areaId: 'AREA_TIENDA', nombre: 'Operación de tienda', activo: true },
   { id: 'CAT_INFRAESTRUCTURA', areaId: 'AREA_MANTENIMIENTO', nombre: 'Infraestructura', activo: true },
   { id: 'CAT_COMUNICACIONES', areaId: 'AREA_MANTENIMIENTO', nombre: 'Redes y comunicaciones', activo: true },
-]);
+  { id: 'CAT_TERMINAL_PAGO', areaId: 'AREA_CAJAS', nombre: 'Terminal bancaria', activo: true },
+  { id: 'CAT_ESCANER', areaId: 'AREA_CAJAS', nombre: 'Escáner de caja', activo: true },
+  { id: 'CAT_IMPRESORA_TICKETS', areaId: 'AREA_CAJAS', nombre: 'Impresora de tickets', activo: true },
+  { id: 'CAT_CAJON', areaId: 'AREA_CAJAS', nombre: 'Cajón de dinero', activo: true },
+  { id: 'CAT_FACTURACION', areaId: 'AREA_CAJAS', nombre: 'Facturación', activo: true },
+  { id: 'CAT_HANDHELD_RECIBO', areaId: 'AREA_RECIBOS', nombre: 'Lector portátil de recibo', activo: true },
+  { id: 'CAT_ETIQUETAS_PRECIO', areaId: 'AREA_RECIBOS', nombre: 'Etiquetas de precio', activo: true },
+  { id: 'CAT_VERIFICADOR', areaId: 'AREA_TIENDA', nombre: 'Verificador de precios', activo: true },
+  { id: 'CAT_CCTV', areaId: 'AREA_TIENDA', nombre: 'Cámaras (CCTV)', activo: true },
+  { id: 'CAT_VOCEO', areaId: 'AREA_TIENDA', nombre: 'Sonido y voceo', activo: true },
+  { id: 'CAT_BASCULA', areaId: 'AREA_PERECEDEROS', nombre: 'Báscula etiquetadora', activo: true },
+  { id: 'CAT_SENSOR_TEMPERATURA', areaId: 'AREA_PERECEDEROS', nombre: 'Sensor de temperatura', activo: true },
+  { id: 'CAT_CORREO_CUENTAS', areaId: 'AREA_GERENCIA', nombre: 'Correo y cuentas', activo: true },
+  { id: 'CAT_EQUIPO_OFICINA', areaId: 'AREA_GERENCIA', nombre: 'Equipo e impresora de oficina', activo: true },
+  { id: 'CAT_TERMINAL_RF', areaId: 'AREA_CEDIS', nombre: 'Terminal portátil (RF)', activo: true },
+  { id: 'CAT_IMPRESORA_ETIQUETAS', areaId: 'AREA_CEDIS', nombre: 'Impresora de etiquetas', activo: true },
+  { id: 'CAT_SISTEMA_ALMACEN', areaId: 'AREA_CEDIS', nombre: 'Sistema de almacén', activo: true },
+].map((category) => Object.freeze(category)));
+
+// Solo instalaciones sin catálogo usan los defaults. Un catálogo guardado no se amplía al arrancar.
+export const DEFAULT_TICKET_AREAS = RETAIL_TICKET_AREAS;
+export const DEFAULT_TICKET_CATEGORIES = RETAIL_TICKET_CATEGORIES;
+
+/** Calcula únicamente altas por id, sin modificar ni normalizar los registros del administrador. */
+export function getMissingRetailTicketClassification({ areas = [], categorias = [] } = {}) {
+  const areaById = new Map(areas.map((area) => [area.id, area]));
+  const categoryIds = new Set(categorias.map((category) => category.id));
+  const missingAreas = RETAIL_TICKET_AREAS.filter((area) => !areaById.has(area.id)).map((area) => ({ ...area }));
+  return {
+    areas: missingAreas,
+    categorias: RETAIL_TICKET_CATEGORIES.filter((category) => !categoryIds.has(category.id))
+      .map((category) => ({ ...category, activo: areaById.get(category.areaId)?.activo !== false })),
+  };
+}
 
 const text = (value) => String(value || '').trim();
 const key = (value) => text(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

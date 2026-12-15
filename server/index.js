@@ -1,5 +1,6 @@
 import { linkTicketAssets, resolveAssetBranchCode } from '../shared/asset-relations.js';
 import { normalizeAssetArea } from '../shared/asset-identity.js';
+import { getMissingRetailTicketClassification } from '../shared/ticket-classification.js';
 import { existsSync, readdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
@@ -987,6 +988,40 @@ app.get('/api/catalogos', requireAuth, async (req, res, next) => {
       ...getCatalogsFromDb(db),
       updatedAt: new Date().toISOString(),
     });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post('/api/catalogos/clasificacion/retail', requireAuth, async (req, res, next) => {
+  try {
+    if (!ensurePermission(req, res, 'catalogos.manage')) return;
+    const result = await updateDb((db) => {
+      const current = getCatalogsFromDb(db);
+      const missing = getMissingRetailTicketClassification(current);
+      const agregadas = {
+        areas: missing.areas.map((area) => area.id),
+        categorias: missing.categorias.map((category) => category.id),
+      };
+      if (!agregadas.areas.length && !agregadas.categorias.length) return { agregadas, catalogos: current };
+      const catalogos = {
+        ...current,
+        areas: [...current.areas, ...missing.areas],
+        categorias: [...current.categorias, ...missing.categorias],
+      };
+      db.catalogos = catalogos;
+      pushAuditWithContext(db, req, {
+        accion: 'Catálogo Retail Aplicado',
+        item: `Áreas: ${agregadas.areas.length} | Categorías: ${agregadas.categorias.length}`,
+        cantidad: 1,
+        usuario: getRequestActor(req).usuario,
+        modulo: 'otros',
+        entidad: 'catálogo',
+        meta: agregadas,
+      });
+      return { agregadas, catalogos };
+    });
+    res.json(result);
   } catch (error) {
     next(error);
   }

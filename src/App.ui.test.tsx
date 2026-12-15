@@ -6,6 +6,7 @@ import App from './App';
 import { useAppStore } from './store/useAppStore';
 import { readStoredSession } from './utils/app';
 import { compressImage } from './utils/imageCompression';
+import { RETAIL_TICKET_AREAS, RETAIL_TICKET_CATEGORIES } from '../shared/ticket-classification.js';
 
 vi.mock('./utils/imageCompression', async (importOriginal) => ({
   ...await importOriginal<typeof import('./utils/imageCompression')>(),
@@ -39,6 +40,16 @@ const CONSULTA_USER = {
 const TICKET_STATES = ['Abierto', 'En Proceso', 'En Espera', 'Resuelto', 'Cerrado'];
 
 const BASE_CATALOGS = {
+  // Fixture pequeño y estable: los defaults retail se prueban de forma explícita.
+  areas: [
+    { id: 'AREA_CAJAS', nombre: 'Línea de cajas', activo: true },
+    { id: 'AREA_GERENCIA', nombre: 'Gerencia', activo: true },
+  ],
+  categorias: [
+    { id: 'CAT_POS', areaId: 'AREA_CAJAS', nombre: 'Punto de venta', activo: true },
+    { id: 'CAT_PERIFERICOS', areaId: 'AREA_CAJAS', nombre: 'Periféricos de caja', activo: true },
+    { id: 'CAT_REPORTES', areaId: 'AREA_GERENCIA', nombre: 'Reportes e indicadores', activo: true },
+  ],
   sucursales: [
     { code: 'TJ01', name: 'Sucursal Norte', activo: true },
   ],
@@ -265,6 +276,40 @@ describe('App UI flow', () => {
     vi.mocked(compressImage).mockResolvedValue(new Blob(['jpeg'], { type: 'image/jpeg' }));
   });
 
+  test.each([false, true])('admin adopta retail, refresca y muestra cantidades reales del servidor (sin altas: %s)', async (noAdditions) => {
+    const user = { ...ADMIN_USER, rol: 'admin' as const };
+    useAppStore.getState().setStoredSession({ user, token: 'admin-retail-token', loggedAt: new Date().toISOString() });
+    const bootstrap = buildAdminBootstrap();
+    let applied = false;
+    const catalogos = (complete: boolean) => ({
+      ...BASE_CATALOGS,
+      areas: (complete ? RETAIL_TICKET_AREAS : RETAIL_TICKET_AREAS.slice(0, 5)).map((area) => ({ ...area })),
+      categorias: (complete ? RETAIL_TICKET_CATEGORIES : RETAIL_TICKET_CATEGORIES.slice(0, 10)).map((category) => ({ ...category })),
+    });
+    const fetchMock = installFetchMock([
+      { method: 'GET', path: '/api/auth/me', response: { user } },
+      { method: 'GET', path: '/api/bootstrap', response: () => ({ ...bootstrap, catalogos: catalogos(applied) }) },
+      { method: 'POST', path: '/api/catalogos/clasificacion/retail', response: () => {
+        applied = true;
+        return { agregadas: noAdditions ? { areas: [], categorias: [] } : {
+          areas: RETAIL_TICKET_AREAS.slice(5).map((area) => area.id),
+          categorias: RETAIL_TICKET_CATEGORIES.slice(10).map((category) => category.id),
+        }, catalogos: catalogos(true) };
+      } },
+    ]);
+    renderApp('/users');
+    const button = await screen.findByRole('button', { name: 'Agregar catálogo retail sugerido' });
+    fireEvent.click(button);
+    const confirmation = within(await screen.findByRole('dialog', { name: 'Agregar catálogo retail sugerido' }));
+    expect(confirmation.getByText(/Se agregarán 2 áreas y 17 categorías/)).toBeTruthy();
+    fireEvent.click(confirmation.getByRole('button', { name: 'Agregar' }));
+    await screen.findByText(noAdditions ? 'El catálogo ya tenía todo' : 'Se agregaron 2 áreas y 17 categorías');
+    expect((screen.getByRole('button', { name: 'Catálogo retail completo' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(useAppStore.getState().catalogos.areas).toHaveLength(7);
+    expect(useAppStore.getState().catalogos.categorias).toHaveLength(27);
+    expect(fetchMock.mock.calls.filter(([input, init]) => getRequestPath(input) === '/api/catalogos/clasificacion/retail' && init?.method === 'POST')).toHaveLength(1);
+  });
+
   async function openRequesterCancellation(status = 200) {
     useAppStore.getState().setStoredSession({
       user: REQUESTER_USER, token: 'requester-cancellation-token', loggedAt: new Date().toISOString(),
@@ -404,7 +449,7 @@ describe('App UI flow', () => {
     expect(payloads.slice(1).map((item) => item.body)).toEqual([1, 2].map((number) => ({
       fileName: `foto-${number}.jpg`, mimeType: 'image/jpeg', contentBase64: 'anBlZw==',
     })));
-    expect(screen.queryByRole('dialog', { name: 'Reportar un problema' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Reportar un problema' })).toBeNull());
     await waitFor(() => expect(revoke.mock.calls.flat()).toEqual(['blob:quick-1', 'blob:quick-2']));
   });
 
@@ -853,14 +898,15 @@ describe('App UI flow', () => {
     fillLoginForm(ADMIN_USER.username, 'Admin.Ui.123');
     await screen.findByText('Conectado');
     fireEvent.click(screen.getByRole('link', { name: /^Usuarios$/i }));
-    const branch = await screen.findByLabelText('Sucursal', { exact: true }) as HTMLSelectElement;
+    const userForm = within((await screen.findByLabelText('Nombre completo')).closest('form')!);
+    const branch = userForm.getByLabelText('Sucursal', { exact: true }) as HTMLSelectElement;
     expect([...branch.options].map((option) => option.value)).toEqual(['', 'TJ01', 'TJ02']);
-    fireEvent.change(screen.getByLabelText('Nombre completo'), { target: { value: saved.nombre } });
-    fireEvent.change(screen.getByLabelText('Usuario', { exact: true }), { target: { value: saved.username } });
-    fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'Usuario.Sucursal.123' } });
-    fireEvent.change(screen.getByLabelText('Cargo', { selector: '#user-form-departamento' }), { target: { value: saved.departamento } });
+    fireEvent.change(userForm.getByLabelText('Nombre completo'), { target: { value: saved.nombre } });
+    fireEvent.change(userForm.getByLabelText('Usuario', { exact: true }), { target: { value: saved.username } });
+    fireEvent.change(userForm.getByLabelText('Contraseña'), { target: { value: 'Usuario.Sucursal.123' } });
+    fireEvent.change(userForm.getByLabelText('Cargo'), { target: { value: saved.departamento } });
     fireEvent.change(branch, { target: { value: 'TJ02' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Crear usuario' }));
+    fireEvent.click(userForm.getByRole('button', { name: 'Crear usuario' }));
     await screen.findByText('Usuario nuevo.sucursal creado');
     expect(sent[0].payload.sucursal).toBe('TJ02');
     const row = screen.getByText(saved.username).closest('tr')!;
@@ -868,7 +914,7 @@ describe('App UI flow', () => {
     fireEvent.click(within(row).getByRole('button', { name: 'Editar' }));
     expect(branch.value).toBe('TJ02');
     fireEvent.change(branch, { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    fireEvent.click(userForm.getByRole('button', { name: 'Guardar cambios' }));
     await screen.findByText('Usuario nuevo.sucursal actualizado');
     expect(sent[1]).toMatchObject({ method: 'PATCH', payload: { sucursal: '' } });
     expect(within(screen.getByText(saved.username).closest('tr')!).getByText('Sin sucursal')).toBeTruthy();

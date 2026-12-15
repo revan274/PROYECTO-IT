@@ -1,15 +1,18 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Plus, Save, Trash2 } from 'lucide-react';
+import { getMissingRetailTicketClassification } from '../../../shared/ticket-classification.js';
 import type { TicketAreaCatalogItem, TicketCategoryCatalogItem } from '../../types/app';
 import { Button } from '../ui/Button';
 import { Field } from '../ui/Field';
 import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
+import { ConfirmDialog } from '../modals/ConfirmDialog';
 
 interface TicketClassificationCatalogManagerProps {
   areas: TicketAreaCatalogItem[];
   categorias: TicketCategoryCatalogItem[];
   onSave: (areas: TicketAreaCatalogItem[], categorias: TicketCategoryCatalogItem[]) => Promise<boolean>;
+  onApplyRetail: () => Promise<boolean>;
 }
 
 function catalogId(prefix: 'AREA' | 'CAT', name: string, usedIds: Set<string>): string {
@@ -29,6 +32,7 @@ export function TicketClassificationCatalogManager({
   areas,
   categorias,
   onSave,
+  onApplyRetail,
 }: TicketClassificationCatalogManagerProps) {
   const [areaDrafts, setAreaDrafts] = useState(areas);
   const [categoryDrafts, setCategoryDrafts] = useState(categorias);
@@ -36,9 +40,16 @@ export function TicketClassificationCatalogManager({
   const [newCategoryName, setNewCategoryName] = useState('');
   const [newCategoryAreaId, setNewCategoryAreaId] = useState(areas[0]?.id || '');
   const [isSaving, setIsSaving] = useState(false);
+  const [isApplyingRetail, setIsApplyingRetail] = useState(false);
+  const [confirmRetail, setConfirmRetail] = useState(false);
   const newAreaId = useId();
   const newCategoryId = useId();
   const newCategoryAreaSelectId = useId();
+  const missingRetail = getMissingRetailTicketClassification({ areas, categorias });
+  const retailComplete = !missingRetail.areas.length && !missingRetail.categorias.length;
+  const hasUnsavedChanges = JSON.stringify(areaDrafts) !== JSON.stringify(areas)
+    || JSON.stringify(categoryDrafts) !== JSON.stringify(categorias)
+    || Boolean(newAreaName.trim() || newCategoryName.trim());
 
   useEffect(() => {
     setAreaDrafts(areas);
@@ -91,6 +102,39 @@ export function TicketClassificationCatalogManager({
         <p className="mt-1 text-xs text-text-muted">Desactiva valores históricos; elimínalos solo cuando ningún ticket los use.</p>
       </div>
 
+      <div className="mb-6 space-y-2">
+        <Button className="min-h-11 w-full sm:w-auto" disabled={retailComplete || hasUnsavedChanges || isSaving || isApplyingRetail || confirmRetail}
+          onClick={() => setConfirmRetail(true)}>
+          {retailComplete ? 'Catálogo retail completo' : isApplyingRetail ? 'Agregando catálogo…' : 'Agregar catálogo retail sugerido'}
+        </Button>
+        {!retailComplete && hasUnsavedChanges && <p className="text-xs text-text-muted">Termina y guarda tus cambios antes de agregar el catálogo sugerido.</p>}
+      </div>
+      {confirmRetail && <ConfirmDialog title="Agregar catálogo retail sugerido" confirmLabel="Agregar"
+        className="max-h-[calc(100dvh-3rem)] overflow-y-auto"
+        message={<div className="space-y-3">
+          <p>Se agregarán {missingRetail.areas.length} áreas y {missingRetail.categorias.length} categorías. No se cambiarán los nombres ni el estado activo de lo existente, ni se eliminará nada.</p>
+          <div role="region" aria-label="Elementos del catálogo que se agregarán" className="max-h-[35dvh] space-y-3 overflow-y-auto">
+            <section aria-label="Áreas nuevas">
+              <h5 className="font-semibold">Áreas nuevas</h5>
+              {missingRetail.areas.length ? <ul className="list-inside list-disc">{missingRetail.areas.map((area) => <li key={area.id}>{area.nombre}</li>)}</ul>
+                : <p>No faltan áreas.</p>}
+            </section>
+            {[...areas, ...missingRetail.areas].map((area) => {
+              const categories = missingRetail.categorias.filter((category) => category.areaId === area.id);
+              return categories.length ? <section key={area.id} aria-label={`Categorías de ${area.nombre}`}>
+                <h5 className="font-semibold">{area.nombre}</h5>
+                <ul className="list-inside list-disc">{categories.map((category) => <li key={category.id}>{category.nombre}</li>)}</ul>
+              </section> : null;
+            })}
+          </div>
+          <p>Si eliminaste antes alguna de estas categorías, se volverá a agregar; puedes desactivarla después.</p>
+        </div>}
+        onCancel={() => setConfirmRetail(false)} onConfirm={() => {
+          setConfirmRetail(false);
+          setIsApplyingRetail(true);
+          void onApplyRetail().finally(() => setIsApplyingRetail(false));
+        }} />}
+      <fieldset disabled={isSaving || isApplyingRetail || confirmRetail}>
       <div className="grid gap-6 xl:grid-cols-2">
         <div className="space-y-3">
           <Field htmlFor={newAreaId} label="Nueva área">
@@ -185,6 +229,7 @@ export function TicketClassificationCatalogManager({
       <Button variant="primary" size="md" className="mt-6" disabled={isSaving} onClick={() => void save()}>
         <Save size={16} /> {isSaving ? 'Guardando...' : 'Guardar catálogos'}
       </Button>
+      </fieldset>
     </section>
   );
 }

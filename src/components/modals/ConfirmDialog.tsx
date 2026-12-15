@@ -1,11 +1,13 @@
 import { useId } from 'react';
+import type { ReactNode } from 'react';
 import { Button } from '../ui/Button';
 import { ModalDialog } from '../ui/ModalDialog';
 
 interface ConfirmDialogProps {
-  message: string;
+  message: ReactNode;
   title?: string;
   confirmLabel?: string;
+  className?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -14,6 +16,7 @@ export function ConfirmDialog({
   message,
   title = 'Confirmar',
   confirmLabel = 'Confirmar',
+  className,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -25,7 +28,7 @@ export function ConfirmDialog({
       open
       onClose={onCancel}
       overlayClassName="z-[100]"
-      className="bg-surface w-full max-w-sm rounded-(--radius-card) border border-border shadow-(--shadow-raised) overflow-hidden"
+      className={`bg-surface w-full max-w-sm rounded-(--radius-card) border border-border shadow-(--shadow-raised) overflow-hidden ${className || ''}`}
       aria-labelledby={titleId}
       aria-describedby={messageId}
     >
