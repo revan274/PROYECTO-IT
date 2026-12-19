@@ -1,6 +1,7 @@
 import { linkTicketAssets, resolveAssetBranchCode } from '../shared/asset-relations.js';
 import { normalizeAssetArea } from '../shared/asset-identity.js';
 import { getMissingRetailTicketClassification } from '../shared/ticket-classification.js';
+import { isRestrictedViewer } from './domain/roles.js';
 import { existsSync, readdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
@@ -1296,7 +1297,7 @@ app.get('/api/bootstrap', requireAuth, async (req, res, next) => {
 
     const db = await getRequestDb(req);
     const rol = req.authUser?.rol || '';
-    const requesterOnly = rol === 'solicitante';
+    const requesterOnly = isRestrictedViewer(rol);
     const users = buildBootstrapUsers(db.users, rol);
     const riskSummary = summarizeAssetRisks(db.activos);
     const visibleTickets = filterTicketsForUser(db.tickets, req.authUser);
@@ -1413,7 +1414,7 @@ app.put('/api/travel-adjustments', requireAuth, async (req, res, next) => {
 app.get('/api/summary', requireAuth, async (req, res, next) => {
   try {
     const db = await getRequestDb(req);
-    const requesterOnly = req.authUser?.rol === 'solicitante';
+    const requesterOnly = isRestrictedViewer(req.authUser?.rol);
     const ticketsSource = requesterOnly ? filterTicketsForUser(db.tickets, req.authUser) : db.tickets;
     const activosOperativos = db.activos.filter((a) => a.estado === 'Operativo').length;
     const stockBajo = db.insumos.filter((i) => isLowStock(i)).length;
@@ -1495,7 +1496,7 @@ app.get('/api/qr/resolve/:token', requireAuth, async (req, res, next) => {
 
 app.get('/api/auditoria', requireAuth, async (req, res, next) => {
   try {
-    if (req.authUser?.rol === 'solicitante') {
+    if (isRestrictedViewer(req.authUser?.rol)) {
       return res.status(403).json({ error: 'No autorizado para consultar auditoría.' });
     }
 

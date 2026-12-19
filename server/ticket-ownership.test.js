@@ -26,6 +26,23 @@ const SOLICITANTE = {
   rol: 'solicitante',
 };
 
+test('el gerente ve su sucursal actual más sus tickets de otras sucursales, sin heredar su propiedad', () => {
+  const gerente = { ...SOLICITANTE, rol: 'gerente', sucursal: ' tj01 ' };
+  const tickets = [
+    { id: 1, requesterUserId: 78, sucursal: 'TJ01' },
+    { id: 2, requesterUserId: 77, sucursal: 'TJ02' },
+    { id: 3, requesterUserId: 78, sucursal: 'TJ02' },
+    { id: 4, requesterUserId: 78, sucursal: '' },
+  ];
+  assert.deepEqual(filterTicketsForUser(tickets, gerente).map((ticket) => ticket.id), [1, 2]);
+  assert.equal(canAccessTicketByAuthUser({ authUser: gerente }, tickets[0]), true);
+  assert.equal(ticketBelongsToUser(tickets[0], gerente), false);
+  assert.equal(canAccessTicketByAuthUser({ authUser: gerente }, tickets[2]), false);
+  assert.deepEqual(filterTicketsForUser(tickets, { ...gerente, sucursal: '' }).map((ticket) => ticket.id), [2]);
+  assert.deepEqual(filterTicketsForUser(tickets, { ...gerente, sucursal: 'TJ02' }).map((ticket) => ticket.id), [2, 3]);
+  assert.deepEqual(filterTicketsForUser(tickets, { ...gerente, rol: 'inventado' }).map((ticket) => ticket.id), [2]);
+});
+
 function ticket(overrides = {}) {
   return { id: 1, estado: 'Abierto', activoTag: 'PC-001', ...overrides };
 }

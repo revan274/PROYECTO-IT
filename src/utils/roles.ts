@@ -1,7 +1,8 @@
 import type { UserRole } from '../types/app';
 import { roleHasPermission } from '../../shared/permissions.js';
+export { getTicketScope, isRestrictedViewer } from '../../shared/ticket-scope.js';
 
-export const USER_ROLE_ORDER: UserRole[] = ['admin', 'tecnico', 'consulta', 'solicitante'];
+export const USER_ROLE_ORDER: UserRole[] = ['admin', 'tecnico', 'consulta', 'solicitante', 'gerente'];
 
 export function isUserRole(value: string): value is UserRole {
   return USER_ROLE_ORDER.includes(value as UserRole);
@@ -35,7 +36,7 @@ export function canManageUsersByRole(role?: string | null): boolean {
 }
 
 export function isRequesterOnlyRole(role?: string | null): boolean {
-  return canCreateTicketsByRole(role) && !canEditByRole(role);
+  return String(role || '').trim().toLowerCase() === 'solicitante';
 }
 
 export function roleCanGenerateTickets(role?: string | null): boolean {

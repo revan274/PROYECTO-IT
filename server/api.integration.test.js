@@ -2955,3 +2955,145 @@ test('retail agrega solo ids faltantes, conserva personalizaciones y tickets; re
   assert.equal(await readFile(dbFilePath, 'utf8'), bytes, 'no cambia estado, revisión ni auditoría');
   assert.equal((await stat(dbFilePath)).mtimeMs, modifiedAt, 'no reescribe el archivo');
 });
+
+// Usuarios y expedientes independientes: no dependen de estados cambiados por pruebas previas.
+async function withManagerFixture(run) {
+  const original = await readPersistedDb();
+  const db = structuredClone(original);
+  const password = 'Gerente.Integration.123';
+  const manager = { id: ++db.meta.nextId, nombre: 'Gerente de prueba', username: 'gerente.integration',
+    rol: 'gerente', sucursal: 'TJ01', departamento: CARGO_CATALOG[0], activo: true, authVersion: 1,
+    passwordHash: createUserPasswordHash(password) };
+  db.users.push(manager);
+  db.catalogos.sucursales.push({ code: 'MG11', name: 'Segunda sucursal gerente', activo: true },
+    { code: 'MI11', name: 'Sucursal inactiva gerente', activo: false });
+  const template = buildFixtureDb().tickets[0];
+  const branchOther = { ...structuredClone(template), id: ++db.meta.nextId, descripcion: 'Reporte de otro en mi sucursal' };
+  const ownElse = { ...structuredClone(template), id: ++db.meta.nextId, sucursal: 'MG11', solicitadoPorId: manager.id,
+    solicitadoPorUsername: manager.username, solicitadoPor: manager.nombre };
+  const elseOther = { ...structuredClone(template), id: ++db.meta.nextId, sucursal: 'MG11', descripcion: 'AJENO-OTRA-SUCURSAL-NO-VISIBLE' };
+  const ownHere = { ...structuredClone(ownElse), id: ++db.meta.nextId, sucursal: 'TJ01' };
+  const secret = 'NOTA-INTERNA-GERENTE-NUNCA-VISIBLE';
+  branchOther.historial.unshift({ tipo: 'nota-interna', interna: true, accion: 'Nota interna',
+    comentario: secret, usuario: TECH_USER.nombre, estado: 'Abierto', fecha: '2026-04-01T12:00:00Z' });
+  db.tickets.push(branchOther, ownElse, elseOther, ownHere);
+  await writeFile(dbFilePath, JSON.stringify(db), 'utf8');
+  try { await run({ db, manager, password, branchOther, ownElse, elseOther, ownHere, secret }); }
+  finally { await writeFile(dbFilePath, JSON.stringify(original), 'utf8'); }
+}
+
+test('gerente: alcance de sucursal más propios, datos reducidos y matriz HTTP sin permisos técnicos', { concurrency: false }, async () => {
+  await withManagerFixture(async ({ db, manager, password, branchOther, ownElse, elseOther, ownHere, secret }) => {
+    const session = await login(manager.username, password);
+    const bootstrap = await requestJson('/api/bootstrap', { token: session.token });
+    assert.equal(bootstrap.response.status, 200);
+    assert.deepEqual(bootstrap.data.catalogos.roles.find((role) => role.value === 'gerente'), {
+      value: 'gerente', label: 'Gerente de sucursal', permissions: 'Seguimiento de tickets de su sucursal', activo: true,
+    });
+    const expected = db.tickets.filter((ticket) => ticket.sucursal === manager.sucursal || ticket.solicitadoPorId === manager.id).map((ticket) => ticket.id).sort((a, b) => a - b);
+    assert.deepEqual(bootstrap.data.tickets.map((ticket) => ticket.id).sort((a, b) => a - b), expected);
+    for (const key of ['users', 'auditoria', 'insumos', 'travelAdjustments']) assert.deepEqual(bootstrap.data[key], [], key);
+    assert.equal('riskSummary' in bootstrap.data, false);
+    assert.ok(bootstrap.data.activos.length > 0);
+    for (const asset of bootstrap.data.activos) {
+      assert.ok(Object.keys(asset).every((key) => ['id', 'tag', 'tipo', 'ubicacion', 'departamento', 'nombreVisible'].includes(key)));
+    }
+    assert.equal(JSON.stringify(bootstrap.data).includes(secret), false);
+    assert.equal(JSON.stringify(bootstrap.data).includes(elseOther.descripcion), false);
+    const list = await requestJson('/api/tickets', { token: session.token });
+    assert.equal(list.response.status, 200);
+    assert.equal(JSON.stringify(list.data).includes(secret), false);
+    const detail = await requestJson(`/api/tickets/${branchOther.id}`, { token: session.token });
+    assert.equal(detail.response.status, 200);
+    assert.equal(JSON.stringify(detail.data).includes(secret), false);
+    assert.equal((await requestJson(`/api/tickets/${ownElse.id}`, { token: session.token })).response.status, 200);
+    assert.equal((await requestJson(`/api/tickets/${elseOther.id}`, { token: session.token })).response.status, 404);
+    for (const url of ['/api/activos', '/api/activos/riesgos', '/api/activos/1/qr-token', '/api/users', '/api/auditoria']) {
+      assert.equal((await requestJson(url, { token: session.token })).response.status, 403, url);
+    }
+    for (const [method, url, body] of [...ESCRITURAS, ['POST', '/api/activos/qr-tokens', { ids: [1] }], ['POST', '/api/catalogos/clasificacion/retail', {}]]) {
+      assert.equal((await requestJson(url, { method, token: session.token, body })).response.status, 403, `${method} ${url}`);
+    }
+    const summary = await requestJson('/api/summary', { token: session.token });
+    assert.equal(summary.data.totalActivos, 0);
+    assert.equal(summary.data.stockBajo, 0);
+    const before = (await readPersistedDb()).tickets.find((ticket) => ticket.id === branchOther.id);
+    const internal = await requestJson(`/api/tickets/${branchOther.id}/comments`, { method: 'POST', token: session.token, body: { comentario: 'No autorizado', interna: true } });
+    assert.equal(internal.response.status, 403);
+    const deniedCancel = await requestJson(`/api/tickets/${branchOther.id}/retention`, { method: 'POST', token: session.token, body: { accion: 'cancelar', motivo: 'No soy el dueño' } });
+    assert.equal(deniedCancel.response.status, 403);
+    assert.deepEqual((await readPersistedDb()).tickets.find((ticket) => ticket.id === branchOther.id), before);
+    const comment = await requestJson(`/api/tickets/${branchOther.id}/comments`, { method: 'POST', token: session.token, body: { comentario: 'Doy seguimiento desde gerencia.' } });
+    assert.equal(comment.response.status, 201, JSON.stringify(comment.data));
+    assert.equal(JSON.stringify(comment.data).includes(secret), false);
+    assert.ok((await readPersistedDb()).tickets.find((ticket) => ticket.id === branchOther.id).historial.some((entry) => entry.comentario === secret));
+    const attachment = await requestJson(`/api/tickets/${branchOther.id}/attachments`, { method: 'POST', token: session.token,
+      body: { fileName: 'seguimiento.txt', contentBase64: Buffer.from('Seguimiento de gerencia').toString('base64') } });
+    assert.equal(attachment.response.status, 201, JSON.stringify(attachment.data));
+    const category = db.catalogos.categorias.find((item) => item.activo !== false && db.catalogos.areas.some((area) => area.id === item.areaId && area.activo !== false));
+    const created = await requestJson('/api/tickets', { method: 'POST', token: session.token, body: {
+      tipoSolicitud: 'SOLICITUD_SERVICIO', sucursal: 'TJ01', descripcion: 'Reporte nuevo del gerente', prioridad: 'CRITICA', areaId: category.areaId, categoriaId: category.id,
+    } });
+    assert.equal(created.response.status, 201, JSON.stringify(created.data));
+    assert.equal(created.data.prioridad, 'MEDIA');
+    const ownCancel = await requestJson(`/api/tickets/${ownHere.id}/retention`, { method: 'POST', token: session.token, body: { accion: 'cancelar', motivo: 'Reporte duplicado' } });
+    assert.equal(ownCancel.response.status, 200);
+    assert.equal(ownCancel.data.estado, 'Cancelado');
+  });
+});
+
+test('gerente sin sucursal y rol inventado guardado: bootstrap falla cerrado, sin datos ni tickets ajenos', { concurrency: false }, async () => {
+  await withManagerFixture(async ({ manager, password, ownElse, ownHere, branchOther, elseOther }) => {
+    for (const rol of ['gerente', 'inventado']) {
+      const db = await readPersistedDb();
+      Object.assign(db.users.find((user) => user.id === manager.id), { rol, sucursal: rol === 'gerente' ? '' : 'TJ01' });
+      await writeFile(dbFilePath, JSON.stringify(db), 'utf8');
+      const session = await login(manager.username, password);
+      assert.equal(session.user.rol, rol, 'la normalización no lo convierte en consulta');
+      const bootstrap = await requestJson('/api/bootstrap', { token: session.token });
+      assert.equal(bootstrap.response.status, 200);
+      assert.deepEqual(bootstrap.data.tickets.map((ticket) => ticket.id).sort((a, b) => a - b), [ownElse.id, ownHere.id]);
+      for (const key of ['users', 'auditoria', 'insumos', 'travelAdjustments']) assert.deepEqual(bootstrap.data[key], [], `${rol}: ${key}`);
+      assert.equal('riskSummary' in bootstrap.data, false);
+      for (const ticket of [branchOther, elseOther]) {
+        assert.equal((await requestJson(`/api/tickets/${ticket.id}`, { token: session.token })).response.status, 404);
+      }
+      assert.equal((await requestJson('/api/activos', { token: session.token })).response.status, 403);
+      assert.equal((await requestJson('/api/auditoria', { token: session.token })).response.status, 403);
+    }
+  });
+});
+
+test('usuarios gerente: sucursal activa obligatoria y cambio de sucursal revoca sesiones', { concurrency: false }, async () => {
+  await withManagerFixture(async ({ manager, password }) => {
+    const admin = await login(ADMIN_USER.username, ADMIN_PASSWORD);
+    const body = { nombre: 'Nueva gerente', username: 'gerente.nueva', password, rol: 'gerente', cargo: CARGO_CATALOG[0] };
+    for (const sucursal of [undefined, '', null, 'MI11', 'NOEXISTE']) {
+      const created = await requestJson('/api/users', { method: 'POST', token: admin.token, body: { ...body, sucursal } });
+      assert.equal(created.response.status, 400);
+      assert.equal(created.data.error, 'Un gerente necesita una sucursal activa.');
+      const edited = await requestJson(`/api/users/${manager.id}`, { method: 'PATCH', token: admin.token, body: { sucursal: sucursal === undefined ? '' : sucursal } });
+      assert.equal(edited.response.status, 400);
+      assert.equal(edited.data.error, 'Un gerente necesita una sucursal activa.');
+    }
+    const promote = await requestJson(`/api/users/${REQUESTER_USER.id}`, { method: 'PATCH', token: admin.token, body: { rol: 'gerente', sucursal: '' } });
+    assert.equal(promote.response.status, 400);
+    const created = await requestJson('/api/users', { method: 'POST', token: admin.token, body: { ...body, sucursal: ' tj01 ' } });
+    assert.equal(created.response.status, 201, JSON.stringify(created.data));
+    assert.equal(created.data.sucursal, 'TJ01');
+    const session = await login(manager.username, password);
+    const before = (await readPersistedDb()).users.find((user) => user.id === manager.id);
+    const unchanged = await requestJson(`/api/users/${manager.id}`, { method: 'PATCH', token: admin.token, body: { sucursal: 'TJ01' } });
+    assert.equal(unchanged.response.status, 200);
+    assert.equal((await requestJson('/api/auth/me', { token: session.token })).response.status, 200);
+    const moved = await requestJson(`/api/users/${manager.id}`, { method: 'PATCH', token: admin.token, body: { sucursal: 'MG11' } });
+    assert.equal(moved.response.status, 200);
+    assert.equal((await readPersistedDb()).users.find((user) => user.id === manager.id).authVersion, before.authVersion + 1);
+    assert.equal((await requestJson('/api/auth/me', { token: session.token })).response.status, 401);
+    const fresh = await login(manager.username, password);
+    assert.equal(fresh.user.sucursal, 'MG11');
+    const demoted = await requestJson(`/api/users/${manager.id}`, { method: 'PATCH', token: admin.token, body: { rol: 'solicitante' } });
+    assert.equal(demoted.response.status, 200);
+    assert.equal((await requestJson('/api/auth/me', { token: fresh.token })).response.status, 401);
+  });
+});

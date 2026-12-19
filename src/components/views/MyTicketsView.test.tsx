@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
-import type { TicketItem } from '../../types/app';
+import type { TicketItem, UserSession } from '../../types/app';
 import { MyTicketsView } from './MyTicketsView';
 
 const base: TicketItem = {
@@ -9,23 +9,24 @@ const base: TicketItem = {
 };
 const secret = 'NOTA-INTERNA-QUE-NUNCA-SE-MUESTRA';
 
-function mount(tickets: TicketItem[]) {
+function mount(tickets: TicketItem[], sessionUser: UserSession = { id: 1, username: 'solicitante', nombre: 'Solicitante', rol: 'solicitante' }) {
   const report = vi.fn();
   const save = vi.fn();
+  const cancel = vi.fn(async () => true);
   // El endpoint de detalle no calcula respuestaPendiente: llega en el resumen.
   const load = vi.fn(async (id: number) => ({ ...tickets.find((ticket) => ticket.id === id)!, respuestaPendiente: undefined }));
-  render(<MyTicketsView tickets={tickets} onOpenTicketModal={report} onLoadTicketDetail={load}
+  render(<MyTicketsView tickets={tickets} onOpenTicketModal={report} onLoadTicketDetail={load} onCancelTicket={cancel}
     quickReport={{ branches: [{ code: 'TJ01', name: 'Tienda', activo: true }], areas: [], categories: [], isSending: false, onSubmit: vi.fn() }}
     formatTicketBranch={(code) => `${code} - Tienda`} ticketFormModal={null}
     detailProps={{
-      sessionUser: { id: 1, username: 'solicitante', nombre: 'Solicitante', rol: 'solicitante' },
+      sessionUser,
       canCreateTickets: true, canCreateComments: true, canEdit: false,
       ticketAttachmentLoadingId: null, ticketCommentDrafts: {}, ticketCommentResponseRequests: {}, ticketInternalNotes: {},
       formatDateTime: (date) => date || 'N/D', formatBytes: (bytes) => `${bytes} B`,
       onUploadAttachment: vi.fn(), onDownloadAttachment: vi.fn(), onDeleteAttachment: vi.fn(),
       onCommentDraftChange: vi.fn(), onCommentResponseRequestChange: vi.fn(), onInternalNoteChange: vi.fn(), onSaveComment: save,
     }} />);
-  return { report, save, load };
+  return { report, save, load, cancel };
 }
 
 test('separa estados, prioriza respuestas pendientes y limita cerrados con Ver más', () => {
@@ -92,4 +93,45 @@ test('sin comentarios reales no hay Último comentario en la tarjeta', () => {
     { tipo: 'creacion', accion: 'Ticket Creado', comentario: 'Registro inicial', usuario: 'IT', estado: 'Abierto', fecha: null },
   ] }]);
   expect(screen.queryByText(/Último comentario:/)).toBeNull();
+});
+
+const manager: UserSession = { id: 1, username: 'gerente', nombre: 'Gerente', rol: 'gerente', sucursal: 'TJ01' };
+const managerTickets = [
+  { ...base, id: 11, solicitadoPorId: 2, solicitadoPor: 'Cajera Norte', descripcion: 'Reporte de otra persona' },
+  { ...base, id: 12, solicitadoPorId: 1, solicitadoPor: 'Gerente', sucursal: 'TC01', descripcion: 'Reporte propio fuera de la sucursal' },
+];
+
+test('gerente: Toda la sucursal es el filtro inicial, muestra autores y Mis reportes conserva solo los propios', () => {
+  mount(managerTickets, manager);
+  expect(screen.getByRole('button', { name: 'Toda la sucursal' }).getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getAllByRole('button', { name: /Ver detalle/ })).toHaveLength(2);
+  expect(screen.getByText('Reportó: Cajera Norte')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Mis reportes' }));
+  expect(screen.getAllByRole('button', { name: /Ver detalle/ })).toHaveLength(1);
+  expect(screen.getByText('Reporte propio fuera de la sucursal')).toBeTruthy();
+  expect(screen.queryByText('Reportó: Cajera Norte')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Toda la sucursal' }));
+  expect(screen.getByText('Reportó: Cajera Norte')).toBeTruthy();
+});
+
+test('gerente: puede responder al ajeno, sin casillas técnicas ni cancelación; solo cancela el propio', async () => {
+  const { save, cancel } = mount(managerTickets, manager);
+  fireEvent.click(screen.getByRole('button', { name: /Ver detalle del ticket #11:/ }));
+  const other = await screen.findByRole('dialog', { name: 'Ticket #11' });
+  await within(other).findByRole('heading', { name: 'Conversación' });
+  expect(within(other).queryByRole('button', { name: 'Cancelar reporte' })).toBeNull();
+  expect(within(other).queryByRole('checkbox')).toBeNull();
+  fireEvent.click(within(other).getByRole('button', { name: 'Enviar' }));
+  expect(save).toHaveBeenCalledWith(11);
+  fireEvent.click(within(other).getByRole('button', { name: 'Cerrar Ticket #11' }));
+  fireEvent.click(screen.getByRole('button', { name: /Ver detalle del ticket #12:/ }));
+  const own = await screen.findByRole('dialog', { name: 'Ticket #12' });
+  fireEvent.click(await within(own).findByRole('button', { name: 'Cancelar reporte' }));
+  expect(cancel).toHaveBeenCalledWith(12);
+  await screen.findByText('Reporte de otra persona');
+});
+
+test('el solicitante no recibe filtros de gerente', () => {
+  mount([base]);
+  expect(screen.queryByRole('group', { name: 'Alcance de los reportes' })).toBeNull();
 });

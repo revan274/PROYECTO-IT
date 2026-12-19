@@ -117,7 +117,7 @@ const BASE_OPTIONS = {
   activos: ASSETS,
   users: USERS,
   sessionUser: REQUESTER,
-  isRequesterOnlyUser: true,
+  isRestrictedUser: true,
   canEdit: false,
   liveNow: NOW,
   searchTokens: [],
@@ -165,7 +165,7 @@ describe('deriveTicketDirectoryData', () => {
   test('combina filtros y búsqueda usando etiquetas de sucursal y atención', () => {
     const byBranchAndAttention = deriveTicketDirectoryData({
       ...BASE_OPTIONS,
-      isRequesterOnlyUser: false,
+      isRestrictedUser: false,
       searchTokens: ['tijuana', 'remoto'],
       lifecycleFilter: 'ABIERTOS',
       priorityFilter: 'CRITICA',
@@ -179,7 +179,7 @@ describe('deriveTicketDirectoryData', () => {
   test('comparte búsqueda AND parcial y sin acentos por folio, solicitante, activo y categoría', () => {
     const result = deriveTicketDirectoryData({
       ...BASE_OPTIONS,
-      isRequesterOnlyUser: false,
+      isRestrictedUser: false,
       searchTokens: ['#1', 'solici', 'aguila', 'impres', 'norte'],
     });
 
@@ -189,7 +189,7 @@ describe('deriveTicketDirectoryData', () => {
   test('combina técnico, sucursal, área, categoría, solicitante, activo, fecha y SLA', () => {
     const result = deriveTicketDirectoryData({
       ...BASE_OPTIONS,
-      isRequesterOnlyUser: false,
+      isRestrictedUser: false,
       stateFilter: 'En Proceso',
       priorityFilter: 'MEDIA',
       technicianFilter: '201',
@@ -209,7 +209,7 @@ describe('deriveTicketDirectoryData', () => {
   test('ordena primero los vencidos y después por fecha descendente', () => {
     const result = deriveTicketDirectoryData({
       ...BASE_OPTIONS,
-      isRequesterOnlyUser: false,
+      isRestrictedUser: false,
     });
 
     expect(result.filteredTickets.map((ticket) => ticket.id)).toEqual([1, 3, 2, 4]);

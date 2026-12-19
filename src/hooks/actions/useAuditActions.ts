@@ -24,7 +24,7 @@ export type AuditRowsResult =
 export interface UseAuditActionsParams {
   hasSession: boolean;
   backendConnected: boolean;
-  isRequesterOnlyUser: boolean;
+  isRestrictedUser: boolean;
   view: string;
   auditFilters: AuditFiltersState;
   auditPage: number;
@@ -47,7 +47,7 @@ export interface UseAuditActionsParams {
 export function useAuditActions({
   hasSession,
   backendConnected,
-  isRequesterOnlyUser,
+  isRestrictedUser,
   view,
   auditFilters,
   auditPage,
@@ -84,7 +84,7 @@ export function useAuditActions({
     const force = options?.force ?? false;
     if (!hasSession) return;
     if (!backendConnected && !force) return;
-    if (isRequesterOnlyUser) return;
+    if (isRestrictedUser) return;
     if (view !== 'history') return;
 
     const requestId = ++historyRequestIdRef.current;
@@ -143,7 +143,7 @@ export function useAuditActions({
     filterUser,
     handleSessionRejected,
     hasSession,
-    isRequesterOnlyUser,
+    isRestrictedUser,
     setAuditAlerts,
     setAuditIntegrity,
     setAuditPagination,

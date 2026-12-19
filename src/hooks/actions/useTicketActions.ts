@@ -22,8 +22,8 @@ import type {
 } from '../../types/actionDependencies';
 import { ApiError, apiRequest, getApiErrorMessage } from '../../utils/api';
 import { buildApiUrl, getStoredSessionToken } from '../../utils/app';
-import { ticketBelongsToSessionUser } from '../../utils/appHelpers';
-import { isRequesterOnlyRole } from '../../utils/roles';
+import { ticketBelongsToSessionUser, ticketVisibleToSessionUser } from '../../utils/appHelpers';
+import { can, isRestrictedViewer } from '../../utils/roles';
 import {
   buildTicketHistoryEntry,
   normalizeTicketAttentionType,
@@ -117,7 +117,7 @@ export function useTicketActions({
   }, [refreshAppData]);
 
   const canAccessTicketBySession = useCallback(
-    (ticket: TicketItem) => ticketBelongsToSessionUser(ticket, sessionUser),
+    (ticket: TicketItem) => ticketVisibleToSessionUser(ticket, sessionUser),
     [sessionUser],
   );
 
@@ -125,11 +125,10 @@ export function useTicketActions({
     (ticket: TicketItem) => {
       if (ticket.archivo) return false;
       if (canEdit) return true;
-      if (!isRequesterOnlyRole(sessionUser?.rol)) return false;
-      if (!canAccessTicketBySession(ticket)) return false;
+      if (!can(sessionUser?.rol, 'tickets.create') || !ticketBelongsToSessionUser(ticket, sessionUser)) return false;
       return ticket.estado === 'Abierto';
     },
-    [canAccessTicketBySession, canEdit, sessionUser?.rol],
+    [canEdit, sessionUser],
   );
 
   const handleCreateTicket = async (formData: Partial<FormDataState>): Promise<boolean> => {
@@ -377,7 +376,7 @@ export function useTicketActions({
     }
 
     const accion = ['Resuelto', 'Cerrado', 'Cancelado'].includes(ticketToDelete.estado) ? 'archivar' : 'cancelar';
-    const requesterCancellation = isRequesterOnlyRole(sessionUser?.rol) && accion === 'cancelar';
+    const requesterCancellation = isRestrictedViewer(sessionUser?.rol) && accion === 'cancelar';
     const promptMessage = requesterCancellation
       ? 'Cuéntanos por qué cancelas este reporte. Se conservará el historial.'
       : 'Motivo obligatorio. Se conservaran el historial y las evidencias.';

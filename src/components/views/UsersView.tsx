@@ -202,6 +202,7 @@ export const UsersView: React.FC<UsersViewProps> = ({
               <Field label="Sucursal" htmlFor="user-form-sucursal">
                 <Select
                   id="user-form-sucursal"
+                  required={newUserForm.rol === 'gerente'}
                   value={newUserForm.sucursal}
                   className="w-full"
                   onChange={(e) => setNewUserForm((prev) => ({ ...prev, sucursal: e.target.value }))}

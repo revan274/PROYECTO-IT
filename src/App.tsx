@@ -99,7 +99,7 @@ import {
   canCreateTicketsByRole,
   canEditByRole,
   canManageUsersByRole,
-  isRequesterOnlyRole,
+  isRestrictedViewer,
   isUserRole,
 } from './utils/roles';
 import {
@@ -156,7 +156,7 @@ function renderProtectedView(
   content: React.ReactNode,
   options: {
     canManageUsers: boolean;
-    isRequesterOnlyUser: boolean;
+    isRestrictedUser: boolean;
     defaultViewPath: string;
     allowRequester?: boolean;
     requiresUserManagement?: boolean;
@@ -165,7 +165,7 @@ function renderProtectedView(
   if (options.requiresUserManagement && !options.canManageUsers) {
     return <Navigate to={options.defaultViewPath} replace />;
   }
-  if (!options.allowRequester && options.isRequesterOnlyUser) {
+  if (!options.allowRequester && options.isRestrictedUser) {
     return <Navigate to={options.defaultViewPath} replace />;
   }
   return content;
@@ -493,7 +493,7 @@ export default function App() {
   const isTicketModalOpen = showModal === 'ticket';
   const canManageUsers = canManageUsersByRole(sessionUser?.rol);
   const isReadOnly = !canEdit;
-  const isRequesterOnlyUser = isRequesterOnlyRole(sessionUser?.rol);
+  const isRestrictedUser = isRestrictedViewer(sessionUser?.rol);
   const {
     view,
     setView,
@@ -503,7 +503,7 @@ export default function App() {
     isReportsView,
   } = useAppNavigation({
     canManageUsers,
-    isRequesterOnlyUser,
+    isRestrictedUser,
   });
   const {
     activeTicketBranches,
@@ -852,7 +852,7 @@ export default function App() {
   const { fetchAuditHistory, loadAllAuditRows } = useAuditActions({
     hasSession: Boolean(sessionUser),
     backendConnected,
-    isRequesterOnlyUser,
+    isRestrictedUser,
     view,
     auditFilters,
     auditPage,
@@ -874,7 +874,7 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
 
-    if (view !== 'reports' || !sessionUser || !backendConnected || isRequesterOnlyUser) {
+    if (view !== 'reports' || !sessionUser || !backendConnected || isRestrictedUser) {
       setReportAuditRowsRemote(null);
       return () => {
         cancelled = true;
@@ -899,7 +899,7 @@ export default function App() {
     };
   }, [
     backendConnected,
-    isRequesterOnlyUser,
+    isRestrictedUser,
     loadAllAuditRows,
     reportDateFrom,
     reportDateTo,
@@ -923,7 +923,7 @@ export default function App() {
         cancelled = true;
       };
     }
-    if (!sessionUser || !backendConnected || isRequesterOnlyUser) {
+    if (!sessionUser || !backendConnected || isRestrictedUser) {
       setSelectedSupplyHistoryRemoteMovements(null);
       return () => {
         cancelled = true;
@@ -951,7 +951,7 @@ export default function App() {
   }, [
     backendConnected,
     insumos,
-    isRequesterOnlyUser,
+    isRestrictedUser,
     loadAllAuditRows,
     selectedSupplyHistoryItem,
     sessionUser,
@@ -1002,6 +1002,7 @@ export default function App() {
     handleToggleUserActive,
     handleDeleteUser,
   } = useUserActions({
+    isValidUserBranch: isValidTicketBranchValue,
     sessionUser,
     users,
     backendConnected,
@@ -1289,7 +1290,7 @@ export default function App() {
     activos,
     users,
     sessionUser,
-    isRequesterOnlyUser,
+    isRestrictedUser,
     canEdit,
     liveNow,
     searchTokens: headerSearchTokens,
@@ -1941,7 +1942,7 @@ export default function App() {
     onChange: updateFormData,
   };
 
-  const protectedViewOptions = { canManageUsers, isRequesterOnlyUser, defaultViewPath };
+  const protectedViewOptions = { canManageUsers, isRestrictedUser, defaultViewPath };
 
   const closeSidebar = useCallback(() => setSidebarOpen(false), [setSidebarOpen]);
   const openSidebar = useCallback(() => setSidebarOpen(true), [setSidebarOpen]);
@@ -2461,7 +2462,7 @@ export default function App() {
                       auditAlerts={auditAlerts}
                       auditByModule={auditByModule}
                       backendConnected={backendConnected}
-                      isRequesterOnlyUser={isRequesterOnlyUser}
+                      isRestrictedUser={isRestrictedUser}
                       setAuditPage={setAuditPage}
                       auditPagination={auditPagination}
                       auditPageSize={auditPageSize}
@@ -2524,12 +2525,12 @@ export default function App() {
               />
               <Route
                 path={VIEW_PATHS.tickets}
-                element={isRequesterOnlyUser ? <Navigate to={VIEW_PATHS.myTickets} replace /> : (
+                element={isRestrictedUser ? <Navigate to={VIEW_PATHS.myTickets} replace /> : (
                   <TicketsView
                     canCreateTickets={canCreateTickets}
                     canCreateComments={canCreateTickets}
                     canEdit={canEdit}
-                    canRequesterDelete={isRequesterOnlyUser}
+                    canRequesterDelete={isRestrictedUser}
                     openTicketsCount={openTicketsCount}
                     criticalTicketsCount={criticalTicketsCount}
                     unassignedTicketsCount={unassignedTicketsCount}
@@ -2610,7 +2611,7 @@ export default function App() {
                   />
                 )}
               />
-              <Route path={VIEW_PATHS.myTickets} element={isRequesterOnlyUser ? (
+              <Route path={VIEW_PATHS.myTickets} element={isRestrictedUser ? (
                 <MyTicketsView tickets={scopedTickets} onOpenTicketModal={openTicketModal}
                   onCancelTicket={handleDeleteTicket}
                   quickReport={{ branches: activeTicketBranches, areas: activeTicketAreas, categories: catalogos.categorias,

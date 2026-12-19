@@ -17,6 +17,7 @@ import type {
   UserSession,
 } from '../types/app';
 import { DASHBOARD_RANGES } from '../constants/app';
+import { getTicketScope } from './roles';
 import {
   normalizeForCompare,
   parseDateToTimestamp,
@@ -544,21 +545,22 @@ export function calculateMedian(values: number[]): number | null {
 
 export function ticketBelongsToSessionUser(ticket: TicketItem, user: UserSession | null): boolean {
   if (!user) return false;
-  if (user.rol !== 'solicitante') return true;
 
   const userId = Number(user.id);
   const ticketUserId = Number(ticket.requesterUserId ?? ticket.solicitadoPorId);
-  if (Number.isFinite(userId) && Number.isFinite(ticketUserId) && userId === ticketUserId) {
-    return true;
-  }
+  if (Number.isFinite(ticketUserId)) return Number.isFinite(userId) && userId === ticketUserId;
 
-  const userName = normalizeForCompare(user.nombre || '');
   const userUsername = normalizeForCompare(user.username || '');
-  const ticketName = normalizeForCompare(ticket.solicitadoPor || '');
   const ticketUsername = normalizeForCompare(ticket.solicitadoPorUsername || '');
-  if (userUsername && ticketUsername && userUsername === ticketUsername) return true;
-  if (userName && ticketName && userName === ticketName) return true;
-  return false;
+  return Boolean(userUsername && ticketUsername && userUsername === ticketUsername);
+}
+
+export function ticketVisibleToSessionUser(ticket: TicketItem, user: UserSession | null): boolean {
+  if (!user) return false;
+  const scope = getTicketScope(user.rol);
+  if (scope === 'all' || ticketBelongsToSessionUser(ticket, user)) return true;
+  const branch = String(user.sucursal || '').trim().toUpperCase();
+  return scope === 'branch' && Boolean(branch) && String(ticket.sucursal || '').trim().toUpperCase() === branch;
 }
 
 export function buildInitialFormDataForModal(

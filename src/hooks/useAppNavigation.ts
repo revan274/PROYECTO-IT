@@ -27,12 +27,12 @@ function getViewFromPathname(pathname: string): ViewType | null {
 
 interface UseAppNavigationOptions {
   canManageUsers: boolean;
-  isRequesterOnlyUser: boolean;
+  isRestrictedUser: boolean;
 }
 
 export function useAppNavigation({
   canManageUsers,
-  isRequesterOnlyUser,
+  isRestrictedUser,
 }: UseAppNavigationOptions) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -40,30 +40,30 @@ export function useAppNavigation({
     () => getViewFromPathname(location.pathname),
     [location.pathname],
   );
-  const defaultView: ViewType = isRequesterOnlyUser ? 'myTickets' : 'dashboard';
+  const defaultView: ViewType = isRestrictedUser ? 'myTickets' : 'dashboard';
   const accessibleRouteView = useMemo(() => {
     if (routeView === null) return null;
     if (routeView === 'users') return canManageUsers ? routeView : null;
-    if (isRequesterOnlyUser && routeView !== 'myTickets') return null;
-    if (!isRequesterOnlyUser && routeView === 'myTickets') return null;
+    if (isRestrictedUser && routeView !== 'myTickets') return null;
+    if (!isRestrictedUser && routeView === 'myTickets') return null;
     return routeView;
-  }, [canManageUsers, isRequesterOnlyUser, routeView]);
+  }, [canManageUsers, isRestrictedUser, routeView]);
   const view: ViewType = accessibleRouteView ?? defaultView;
 
   const setView = useCallback(
     (nextView: ViewType, options?: { replace?: boolean }) => {
-      const nextPath = getViewPath(isRequesterOnlyUser && nextView === 'tickets' ? 'myTickets' : nextView);
+      const nextPath = getViewPath(isRestrictedUser && nextView === 'tickets' ? 'myTickets' : nextView);
       if (location.pathname === nextPath && !options?.replace) return;
       navigate(nextPath, { replace: options?.replace ?? false });
     },
-    [isRequesterOnlyUser, location.pathname, navigate],
+    [isRestrictedUser, location.pathname, navigate],
   );
 
   const visibleNavItems = useMemo(() => {
-    if (isRequesterOnlyUser) return NAV_ITEMS.filter((item) => item.id === 'tickets')
+    if (isRestrictedUser) return NAV_ITEMS.filter((item) => item.id === 'tickets')
       .map((item) => ({ ...item, id: 'myTickets' as const, label: 'Mis tickets' }));
     return canManageUsers ? NAV_ITEMS : NAV_ITEMS.filter((item) => item.id !== 'users');
-  }, [canManageUsers, isRequesterOnlyUser]);
+  }, [canManageUsers, isRestrictedUser]);
 
   return {
     view,

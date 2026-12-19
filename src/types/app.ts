@@ -9,7 +9,7 @@ export type TicketAttentionType =
   | 'PRESENCIAL_FUERA_DE_HORARIO'
   | 'REMOTO'
   | 'REMOTO_FUERA_DE_HORARIO';
-export type UserRole = 'admin' | 'tecnico' | 'consulta' | 'solicitante';
+export type UserRole = 'admin' | 'tecnico' | 'consulta' | 'solicitante' | 'gerente';
 export type ToastType = 'success' | 'error' | 'warning';
 export type ModalType = 'activo' | 'insumo' | 'ticket' | null;
 export type ViewType = 'dashboard' | 'reports' | 'inventory' | 'supplies' | 'tickets' | 'myTickets' | 'history' | 'users';

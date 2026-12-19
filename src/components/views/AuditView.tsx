@@ -33,7 +33,7 @@ interface AuditViewProps {
     otros: RegistroAuditoria[];
   };
   backendConnected: boolean;
-  isRequesterOnlyUser?: boolean;
+  isRestrictedUser?: boolean;
   setAuditPage: React.Dispatch<React.SetStateAction<number>>;
   auditPagination: AuditPaginationState;
   auditPageSize: number;
@@ -54,7 +54,7 @@ export const AuditView: React.FC<AuditViewProps> = ({
   auditAlerts,
   auditByModule,
   backendConnected,
-  isRequesterOnlyUser,
+  isRestrictedUser,
   setAuditPage,
   auditPagination,
   auditPageSize,
@@ -259,7 +259,7 @@ export const AuditView: React.FC<AuditViewProps> = ({
         </div>
       ))}
 
-      {backendConnected && !isRequesterOnlyUser && (
+      {backendConnected && !isRestrictedUser && (
         <div className={`${CARD} p-4 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4`}>
           <div className="flex items-center gap-2">
             <Button

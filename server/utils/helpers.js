@@ -6,7 +6,7 @@ import {
   USER_ROLES,
   canCreateTicketsByRole as roleCanCreateTickets,
   canEditByRole as roleCanEdit,
-  isRequesterOnlyRole,
+  getTicketScope,
   normalizeKnownUserRole,
 } from '../domain/roles.js';
 import {
@@ -394,22 +394,21 @@ export function ticketBelongsToUser(ticket, user) {
   return false;
 }
 
-// Ambas funciones preguntan por el rol a través de `isRequesterOnlyRole`, que normaliza,
-// y no con una comparación literal contra 'solicitante'. La diferencia importa: con la
-// comparación literal cualquier valor que no fuera ese string exacto —'Solicitante', un
-// rol con espacios, una cadena vacía por falta de sesión— caía en la rama "no es
-// solicitante, ve todo". El permiso se concedía por descarte; ahora se exige.
+function ticketIsVisibleToUser(ticket, user) {
+  if (!ticket || !user) return false;
+  const scope = getTicketScope(user.rol);
+  if (scope === 'all') return true;
+  if (ticketBelongsToUser(ticket, user)) return true;
+  const branch = asNonEmptyString(user.sucursal).toUpperCase();
+  return scope === 'branch' && Boolean(branch) && asNonEmptyString(ticket.sucursal).toUpperCase() === branch;
+}
+
 export function filterTicketsForUser(tickets, user) {
-  if (!user) return [];
-  if (!isRequesterOnlyRole(user.rol)) return tickets;
-  return tickets.filter((ticket) => ticketBelongsToUser(ticket, user));
+  return (Array.isArray(tickets) ? tickets : []).filter((ticket) => ticketIsVisibleToUser(ticket, user));
 }
 
 export function canAccessTicketByAuthUser(req, ticket) {
-  const authUser = req?.authUser;
-  if (!authUser) return false;
-  if (!isRequesterOnlyRole(authUser.rol)) return true;
-  return ticketBelongsToUser(ticket, authUser);
+  return ticketIsVisibleToUser(ticket, req?.authUser);
 }
 
 export function findTicketAssignee(users, value) {

@@ -4,6 +4,8 @@ import { Inbox, Plus } from 'lucide-react';
 import type { TicketItem } from '../../types/app';
 import { isTicketClosed } from '../../utils/tickets';
 import { publicTicket, sortMyTickets } from '../../utils/myTickets';
+import { ticketBelongsToSessionUser } from '../../utils/appHelpers';
+import { getTicketScope } from '../../utils/roles';
 import { ModalLayout } from '../modals/ModalLayout';
 import { RequesterTicketDetail } from '../tickets/RequesterTicketDetail';
 import { QuickReportModal } from '../tickets/QuickReportModal';
@@ -11,6 +13,7 @@ import type { QuickReportModalProps } from '../tickets/QuickReportModal';
 import type { TicketDetailProps } from '../tickets/TicketDetail';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { FilterChip } from '../ui/FilterChip';
 import { EmptyState } from '../ui/EmptyState';
 
 interface MyTicketsViewProps {
@@ -24,11 +27,12 @@ interface MyTicketsViewProps {
   quickReport: Omit<QuickReportModalProps, 'onClose' | 'onUseFullForm' | 'onComplete'>;
 }
 
-function TicketCard({ ticket, onOpen, formatBranch, formatDate }: {
+function TicketCard({ ticket, onOpen, formatBranch, formatDate, showRequester }: {
   ticket: TicketItem;
   onOpen: () => void;
   formatBranch: (value?: string) => string;
   formatDate: (value?: string | null) => string;
+  showRequester: boolean;
 }) {
   return (
     <Button variant="secondary" size="md" onClick={onOpen}
@@ -41,6 +45,7 @@ function TicketCard({ ticket, onOpen, formatBranch, formatDate }: {
       </span>
       {ticket.respuestaPendiente === true && <span><Badge variant="En Espera">Te pidieron una respuesta</Badge></span>}
       <span className="line-clamp-2 break-words font-semibold text-text [overflow-wrap:anywhere]">{ticket.descripcion}</span>
+      {showRequester && <span className="text-sm text-text-muted">Reportó: {ticket.solicitadoPor || ticket.solicitadoPorUsername || 'Solicitante'}</span>}
       <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-subtle">
         <time>{formatDate(ticket.fechaCreacion || ticket.fecha)}</time>
         <span className="break-words">{formatBranch(ticket.sucursal)}</span>
@@ -52,8 +57,12 @@ function TicketCard({ ticket, onOpen, formatBranch, formatDate }: {
 
 export function MyTicketsView({ tickets, onOpenTicketModal, onLoadTicketDetail, onCancelTicket, formatTicketBranch, detailProps, ticketFormModal, quickReport }: MyTicketsViewProps) {
   const publicTickets = useMemo(() => sortMyTickets(tickets.map(publicTicket)), [tickets]);
-  const inProgress = publicTickets.filter((ticket) => !isTicketClosed(ticket));
-  const closed = publicTickets.filter(isTicketClosed);
+  const isManager = getTicketScope(detailProps.sessionUser?.rol) === 'branch';
+  const [managerFilter, setManagerFilter] = useState<'all' | 'own'>('all');
+  const shownTickets = isManager && managerFilter === 'own'
+    ? publicTickets.filter((ticket) => ticketBelongsToSessionUser(ticket, detailProps.sessionUser)) : publicTickets;
+  const inProgress = shownTickets.filter((ticket) => !isTicketClosed(ticket));
+  const closed = shownTickets.filter(isTicketClosed);
   const [closedLimit, setClosedLimit] = useState(10);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [cancellingId, setCancellingId] = useState<number | null>(null);
@@ -85,6 +94,7 @@ export function MyTicketsView({ tickets, onOpenTicketModal, onLoadTicketDetail, 
   );
   const cards = (items: TicketItem[]) => items.map((ticket) => (
     <TicketCard key={ticket.id} ticket={ticket} onOpen={() => setSelectedId(ticket.id)}
+      showRequester={isManager && managerFilter === 'all'}
       formatBranch={formatTicketBranch} formatDate={detailProps.formatDateTime} />
   ));
 
@@ -94,6 +104,10 @@ export function MyTicketsView({ tickets, onOpenTicketModal, onLoadTicketDetail, 
         <div><h1 className="text-2xl font-semibold text-text">Mis tickets</h1><p className="mt-1 text-sm text-text-muted">Consulta tus reportes y conversa con el equipo de IT.</p></div>
         {publicTickets.length > 0 && reportButton}
       </header>
+      {isManager && <div role="group" aria-label="Alcance de los reportes" className="flex flex-wrap gap-2">
+        <FilterChip className="min-h-11" active={managerFilter === 'own'} onClick={() => setManagerFilter('own')}>Mis reportes</FilterChip>
+        <FilterChip className="min-h-11" active={managerFilter === 'all'} onClick={() => setManagerFilter('all')}>Toda la sucursal</FilterChip>
+      </div>}
       {publicTickets.length === 0 ? (
         <div className="space-y-3">
           <EmptyState title="Aún no has reportado nada" description="Cuando necesites ayuda, cuéntanos qué está pasando. Aquí podrás darle seguimiento." icon={<Inbox size={22} />} />
@@ -103,7 +117,7 @@ export function MyTicketsView({ tickets, onOpenTicketModal, onLoadTicketDetail, 
         <>
           <section aria-label="En curso" className="space-y-3">
             <h2 className="text-lg font-semibold text-text">En curso <Badge>{inProgress.length}</Badge></h2>
-            {inProgress.length ? <div className="grid min-w-0 gap-3 md:grid-cols-2">{cards(inProgress)}</div> : <EmptyState compact title="No tienes reportes en curso" />}
+            {inProgress.length ? <div className="grid min-w-0 gap-3 md:grid-cols-2">{cards(inProgress)}</div> : <EmptyState compact title={isManager ? 'No hay reportes en curso en este filtro' : 'No tienes reportes en curso'} />}
           </section>
           <section aria-label="Cerrados" className="space-y-3">
             <h2 className="text-lg font-semibold text-text">Cerrados <Badge>{closed.length}</Badge></h2>
@@ -118,7 +132,7 @@ export function MyTicketsView({ tickets, onOpenTicketModal, onLoadTicketDetail, 
           {loading && <p role="status">Cargando detalle completo...</p>}
           {error && <div role="alert"><p>{error}</p><Button onClick={() => setRetry((value) => value + 1)}>Reintentar</Button></div>}
           {detail && detail.id === selectedId && <RequesterTicketDetail key={detail.id} {...detailProps}
-            isCancelling={cancellingId === detail.id} onCancelTicket={onCancelTicket ? async (ticketId) => {
+            isCancelling={cancellingId === detail.id} onCancelTicket={onCancelTicket && ticketBelongsToSessionUser(detail, detailProps.sessionUser) ? async (ticketId) => {
               if (cancellingId !== null) return false;
               setCancellingId(ticketId);
               try {

@@ -25,7 +25,7 @@ import path from 'node:path';
 import express from 'express';
 import { updateDb, now, nextId } from '../store.js';
 import { getRequestDb } from '../utils/helpers.js';
-import { isRequesterOnlyRole } from '../domain/roles.js';
+import { isRestrictedViewer } from '../domain/roles.js';
 import { keepsAssetInFailureState, parseTicketPriority, parseTicketRequestType } from '../../shared/ticket-rules.js';
 import { avisar, planDeAvisoAlCrear, planDeAvisoAlResolver, planDeAvisoDeComentario, MOTIVOS } from '../modules/ticket-notifications.js';
 import { entregarNotificacion, NOTIFICATION_STATES } from '../modules/notification-ledger.js';
@@ -272,7 +272,7 @@ router.post('/', requireAuth, async (req, res, next) => {
     const areaId = asNonEmptyString(req.body?.areaId);
     const categoriaId = asNonEmptyString(req.body?.categoriaId);
     const sucursalInput = req.body?.sucursal;
-    const prioridad = isRequesterOnlyRole(req.authUser?.rol) || req.body?.prioridad === undefined
+    const prioridad = isRestrictedViewer(req.authUser?.rol) || req.body?.prioridad === undefined
       ? 'MEDIA'
       : parseTicketPriority(req.body.prioridad);
     const isEditorRole = canEditByRole(req.authUser?.rol);
@@ -1141,7 +1141,7 @@ router.post('/:id/retention', requireAuth, async (req, res, next) => {
       const ticket = db.tickets.find((item) => item.id === id);
       if (!ticket) return { status: 404, error: 'Ticket no encontrado.' };
       const editor = canEditByRole(req.authUser.rol);
-      const owner = req.authUser.rol === 'solicitante' && ticketBelongsToUser(ticket, req.authUser);
+      const owner = ['solicitante', 'gerente'].includes(req.authUser.rol) && ticketBelongsToUser(ticket, req.authUser);
       if (!editor && !(owner && accion === 'cancelar' && ticket.estado === 'Abierto')) {
         return { status: 403, error: 'No autorizado para esta accion.' };
       }
