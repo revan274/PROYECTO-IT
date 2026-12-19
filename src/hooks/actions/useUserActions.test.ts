@@ -45,6 +45,7 @@ function montar() {
     showToast: vi.fn(),
     showConfirm: null,
     canManageUsers: true,
+    isValidUserBranch: () => true,
     editingUserId: null,
     newUserForm: FORM_VACIO,
     setNewUserForm,

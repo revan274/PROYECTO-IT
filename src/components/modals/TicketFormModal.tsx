@@ -7,7 +7,7 @@ import { TextArea } from '../ui/TextArea';
 import { Field } from '../ui/Field';
 import { SLA_POLICY, TICKET_ATTENTION_TYPES, TICKET_STATES } from '../../constants/app';
 import { isClosedTicketState } from '../../../shared/ticket-rules.js';
-import { isRequesterOnlyRole } from '../../utils/roles';
+import { isRestrictedViewer } from '../../utils/roles';
 import type {
   CatalogBranch,
   FormDataState,
@@ -105,7 +105,7 @@ export function TicketFormModal({
   );
   const requesterUsers = useMemo(() => users.filter((user) => user.activo !== false), [users]);
   const selectedRequester = requesterUsers.find((user) => user.id === Number(formData.requesterUserId || sessionUser?.id)) || sessionUser;
-  const isRequester = isRequesterOnlyRole(sessionUser?.rol);
+  const isRequester = isRestrictedViewer(sessionUser?.rol);
   const priority = isRequester ? 'MEDIA' : formData.prioridad || 'MEDIA';
   const isAdmin = sessionUser?.rol === 'admin';
   const isHistorical = isAdmin && !!formData.esHistorico;

@@ -9,6 +9,7 @@ import { Pool } from 'pg';
 import {
   DEFAULT_ROLE_CATALOG,
   normalizeStoredUserRole,
+  normalizeKnownUserRole,
 } from './domain/roles.js';
 import { mutatePostgresStateWithLock, normalizePostgresStateWithLock } from './modules/postgres-state.js';
 import { normalizeTicketDates, syncTicketCycle } from './domain/ticket-lifecycle.js';
@@ -349,7 +350,7 @@ function normalizeCatalogBranch(value) {
 
 function normalizeCatalogRole(value) {
   if (!value || typeof value !== 'object') return null;
-  const roleValue = normalizeUserRole(value.value || value.rol);
+  const roleValue = normalizeKnownUserRole(value.value || value.rol);
   if (!roleValue) return null;
   const base = DEFAULT_ROLE_CATALOG.find((item) => item.value === roleValue);
   return {

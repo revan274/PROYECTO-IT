@@ -1,5 +1,6 @@
 import { linkTicketAssets, ticketReferencesAsset } from '../../shared/asset-relations.js';
 import express from 'express';
+import { isRestrictedViewer } from '../domain/roles.js';
 import { readDb, updateDb, nextId } from '../store.js';
 import { allocateAssetTag, normalizeAssetArea } from '../../shared/asset-identity.js';
 import { getBranchCodesFromCatalog, getRequestDb } from '../utils/helpers.js';
@@ -35,7 +36,7 @@ export function createActivosRouter({
 
 router.get('/riesgos', requireAuth, async (req, res, next) => {
   try {
-    if (req.authUser?.rol === 'solicitante') {
+    if (isRestrictedViewer(req.authUser?.rol)) {
       return res.status(403).json({ error: 'No autorizado para consultar riesgos de activos.' });
     }
     const db = await getRequestDb(req);
@@ -50,7 +51,7 @@ router.get('/riesgos', requireAuth, async (req, res, next) => {
 
 router.get('/', requireAuth, async (req, res, next) => {
   try {
-    if (req.authUser?.rol === 'solicitante') {
+    if (isRestrictedViewer(req.authUser?.rol)) {
       return res.status(403).json({ error: 'No autorizado para consultar inventario.' });
     }
     const db = await getRequestDb(req);
@@ -150,7 +151,7 @@ router.get('/', requireAuth, async (req, res, next) => {
 
 router.get('/:id/qr-token', requireAuth, async (req, res, next) => {
   try {
-    if (req.authUser?.rol === 'solicitante') {
+    if (isRestrictedViewer(req.authUser?.rol)) {
       return res.status(403).json({ error: 'No autorizado para generar QR de activos.' });
     }
     const id = toInt(req.params.id);
@@ -303,7 +304,7 @@ router.post('/', requireAuth, async (req, res, next) => {
 
   router.post('/qr-tokens', requireAuth, async (req, res, next) => {
     try {
-      if (req.authUser?.rol === 'solicitante') {
+      if (isRestrictedViewer(req.authUser?.rol)) {
         return res.status(403).json({ error: 'No autorizado para generar QR de activos.' });
       }
       const ids = parseIdList(req.body?.ids);

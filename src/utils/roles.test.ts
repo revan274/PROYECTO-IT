@@ -8,6 +8,8 @@ import {
   canManageUsersByRole,
   isRequesterOnlyRole,
   isUserRole,
+  getTicketScope,
+  isRestrictedViewer,
   roleCanGenerateTickets,
 } from './roles';
 
@@ -19,7 +21,7 @@ import {
 describe('equivalencia con las reglas vigentes', () => {
   // Comportamiento histórico, escrito a mano: es la referencia que NO debe cambiar.
   const editorEsperado = (rol: string) => rol === 'admin' || rol === 'tecnico';
-  const autorEsperado = (rol: string) => editorEsperado(rol) || rol === 'solicitante';
+  const autorEsperado = (rol: string) => editorEsperado(rol) || rol === 'solicitante' || rol === 'gerente';
 
   test.each(USER_ROLE_ORDER)('canEditByRole no cambia para %s', (rol) => {
     expect(canEditByRole(rol)).toBe(editorEsperado(rol));
@@ -73,9 +75,17 @@ describe('can(): consulta directa a la matriz compartida', () => {
 });
 
 describe('isUserRole', () => {
-  test('reconoce los cuatro roles y rechaza el resto', () => {
+  test('reconoce los cinco roles y rechaza el resto', () => {
     for (const rol of USER_ROLE_ORDER) expect(isUserRole(rol)).toBe(true);
     expect(isUserRole('supervisor')).toBe(false);
     expect(isUserRole('')).toBe(false);
   });
+});
+
+test.each([
+  ['admin', 'all'], ['tecnico', 'all'], ['consulta', 'all'],
+  ['solicitante', 'own'], ['gerente', 'branch'], ['inventado', 'own'],
+])('alcance compartido y restricción de %s', (role, scope) => {
+  expect(getTicketScope(role)).toBe(scope);
+  expect(isRestrictedViewer(role)).toBe(scope !== 'all');
 });

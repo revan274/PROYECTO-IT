@@ -117,12 +117,14 @@ export const USER_ROLE_LABEL: Record<UserRole, string> = {
   tecnico: 'Técnico',
   consulta: 'Consulta',
   solicitante: 'Solicitante',
+  gerente: 'Gerente de sucursal',
 };
 export const USER_ROLE_PERMISSIONS: Record<UserRole, string> = {
   admin: 'Acceso total',
   tecnico: 'Operación IT + tickets',
   consulta: 'Solo consulta',
   solicitante: 'Crear y dar seguimiento a tickets',
+  gerente: 'Seguimiento de tickets de su sucursal',
 };
 export const USER_CARGO_OPTIONS = [
   { value: 'COORDINADOR DE SISTEMAS', label: 'Coordinador de Sistemas' },

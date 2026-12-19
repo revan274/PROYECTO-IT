@@ -12,7 +12,11 @@ import {
   USER_ROLE_ORDER,
   canEditByRole,
   canCreateTicketsByRole,
+  getTicketScope,
+  isRestrictedViewer,
+  normalizeStoredUserRole,
 } from './domain/roles.js';
+import { getCatalogsFromDb } from './utils/helpers.js';
 
 // La matriz de permisos se introduce SIN cambiar el comportamiento: cada permiso debe
 // otorgarse exactamente a los mismos roles que hoy autorizan los helpers booleanos.
@@ -71,4 +75,29 @@ test('falla cerrado ante permisos o roles desconocidos', () => {
   assert.equal(roleHasPermission('rol.inventado', 'tickets.create'), false);
   assert.equal(roleHasPermission('', 'tickets.create'), false);
   assert.equal(roleHasPermission(undefined, 'tickets.create'), false);
+});
+
+test('el gerente tiene exactamente los permisos de autor, sin permisos técnicos', () => {
+  assert.deepEqual(PERMISSIONS.filter((permission) => roleHasPermission('gerente', permission)), [...TICKET_AUTHOR_PERMISSIONS]);
+});
+
+test('el alcance es explícito para los cinco roles y falla cerrado para desconocidos', () => {
+  for (const [role, scope] of Object.entries({ admin: 'all', tecnico: 'all', consulta: 'all', gerente: 'branch', solicitante: 'own', inventado: 'own' })) {
+    assert.equal(getTicketScope(role), scope, role);
+    assert.equal(isRestrictedViewer(role), scope !== 'all', role);
+  }
+  assert.equal(getTicketScope(null), 'own');
+  assert.equal(getTicketScope(' GERENTE '), 'branch');
+  assert.equal(normalizeStoredUserRole(' INVENTADO '), 'inventado', 'la normalización no convierte un rol desconocido en consulta');
+});
+
+test('el catálogo agrega gerente si falta y conserva las filas personalizadas o desactivadas', () => {
+  const existing = { value: 'tecnico', label: 'Soporte propio', permissions: 'Descripción propia', activo: false };
+  const catalogs = getCatalogsFromDb({ catalogos: { roles: [existing] } });
+  assert.deepEqual(catalogs.roles.find((role) => role.value === 'tecnico'), existing);
+  assert.deepEqual(catalogs.roles.find((role) => role.value === 'gerente'), {
+    value: 'gerente', label: 'Gerente de sucursal', permissions: 'Seguimiento de tickets de su sucursal', activo: true,
+  });
+  const manager = { value: 'gerente', label: 'Gerencia propia', permissions: 'Texto propio', activo: false };
+  assert.deepEqual(getCatalogsFromDb({ catalogos: { roles: [existing, manager] } }).roles.find((role) => role.value === 'gerente'), manager);
 });

@@ -18,9 +18,10 @@ import {
 } from '../utils/tickets';
 import {
   ticketBelongsToSessionUser,
+  ticketVisibleToSessionUser,
   ticketTimestamp,
 } from '../utils/appHelpers';
-import { isRequesterOnlyRole } from '../utils/roles';
+import { can } from '../utils/roles';
 
 export type TicketLifecycleFilter = 'TODOS' | 'ABIERTOS' | 'CERRADOS';
 export type TicketAssignmentFilter = 'TODOS' | 'ASIGNADOS' | 'SIN_ASIGNAR';
@@ -31,7 +32,7 @@ interface TicketDirectoryDataOptions {
   activos: Activo[];
   users: UserItem[];
   sessionUser: UserSession | null;
-  isRequesterOnlyUser: boolean;
+  isRestrictedUser: boolean;
   canEdit: boolean;
   liveNow: number;
   searchTokens: string[];
@@ -56,7 +57,7 @@ export function deriveTicketDirectoryData({
   activos,
   users,
   sessionUser,
-  isRequesterOnlyUser,
+  isRestrictedUser,
   canEdit,
   liveNow,
   searchTokens,
@@ -76,20 +77,19 @@ export function deriveTicketDirectoryData({
   formatTicketBranch,
 }: TicketDirectoryDataOptions) {
   const canAccessTicketBySession = (ticket: TicketItem): boolean =>
-    ticketBelongsToSessionUser(ticket, sessionUser);
+    ticketVisibleToSessionUser(ticket, sessionUser);
 
   const canDeleteTicket = (ticket: TicketItem): boolean => {
     if (ticket.archivo) return false;
     if (canEdit) return true;
-    if (!isRequesterOnlyRole(sessionUser?.rol)) return false;
-    if (!canAccessTicketBySession(ticket)) return false;
+    if (!can(sessionUser?.rol, 'tickets.create') || !ticketBelongsToSessionUser(ticket, sessionUser)) return false;
     return ticket.estado === 'Abierto';
   };
 
   const getSlaStatusForCurrentTime = (ticket: TicketItem) =>
     getSlaStatus(ticket, liveNow);
 
-  const scopedTickets = isRequesterOnlyUser
+  const scopedTickets = isRestrictedUser
     ? tickets.filter(canAccessTicketBySession)
     : tickets;
   const assetsById = new Map(activos.map((asset) => [asset.id, asset]));
@@ -198,7 +198,7 @@ export function useTicketDirectoryData(options: TicketDirectoryDataOptions) {
     activos,
     users,
     sessionUser,
-    isRequesterOnlyUser,
+    isRestrictedUser,
     canEdit,
     liveNow,
     searchTokens,
@@ -224,7 +224,7 @@ export function useTicketDirectoryData(options: TicketDirectoryDataOptions) {
       activos,
       users,
       sessionUser,
-      isRequesterOnlyUser,
+      isRestrictedUser,
       canEdit,
       liveNow,
       searchTokens,
@@ -254,7 +254,7 @@ export function useTicketDirectoryData(options: TicketDirectoryDataOptions) {
       dateFrom,
       dateTo,
       formatTicketBranch,
-      isRequesterOnlyUser,
+      isRestrictedUser,
       lifecycleFilter,
       liveNow,
       priorityFilter,

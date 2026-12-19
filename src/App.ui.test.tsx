@@ -1003,6 +1003,94 @@ describe('App UI flow', () => {
     expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).toBeNull();
   });
 
+  test('el gerente aterriza en Mis tickets, solo navega ahí y filtra su sucursal más los propios', async () => {
+    const gerente = { ...REQUESTER_USER, id: 602, username: 'gerente.ui', nombre: 'Gerente Norte', rol: 'gerente' as const, sucursal: 'TJ01' };
+    const bootstrap = buildRequesterBootstrap();
+    const template = bootstrap.tickets[0];
+    const tickets = [template,
+      { ...template, id: 802, solicitadoPorId: gerente.id, solicitadoPorUsername: gerente.username, solicitadoPor: gerente.nombre, sucursal: 'TC01', descripcion: 'Reporte propio de otra sucursal' },
+      { ...template, id: 803, sucursal: 'TC01', descripcion: 'AJENO-OTRA-SUCURSAL' },
+    ];
+    useAppStore.getState().setStoredSession({ user: gerente, token: 'token-gerente-ui', loggedAt: '2026-12-14T12:00:00Z' });
+    installFetchMock([
+      { method: 'GET', path: '/api/auth/me', response: { user: gerente } },
+      { method: 'GET', path: '/api/bootstrap', response: { ...bootstrap, tickets } },
+    ]);
+    renderApp('/dashboard');
+    await screen.findByText('Conectado');
+    expect(screen.getByTestId('current-path').textContent).toBe('/mis-tickets');
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Mis tickets']);
+    expect(screen.getByText(`Reportó: ${REQUESTER_USER.nombre}`)).toBeTruthy();
+    expect(screen.queryByText('AJENO-OTRA-SUCURSAL')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Mis reportes' }));
+    expect(screen.getAllByRole('button', { name: /Ver detalle/ })).toHaveLength(1);
+    expect(screen.getByText('Reporte propio de otra sucursal')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Reportar un problema' }));
+    expect(screen.getByRole('dialog', { name: 'Reportar un problema' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Usar el formulario completo' }));
+    expect((await screen.findByLabelText('Sucursal del ticket') as HTMLSelectElement).value).toBe('TJ01');
+    expect(screen.queryByLabelText('Prioridad')).toBeNull();
+  });
+
+  test('el admin puede crear un gerente y debe asignarle una sucursal activa', async () => {
+    const bootstrap = buildAdminBootstrap();
+    let created: Record<string, unknown> | undefined;
+    installFetchMock([
+      { method: 'POST', path: '/api/auth/login', response: { user: ADMIN_USER, token: 'token-admin-gerente', loggedAt: '2026-12-14T12:00:00Z' } },
+      { method: 'GET', path: '/api/bootstrap', response: () => ({ ...bootstrap, users: created ? [...bootstrap.users, created] : bootstrap.users }) },
+      { method: 'POST', path: '/api/users', response: (_input: string | URL | Request, init?: RequestInit) => {
+        created = { ...JSON.parse(String(init?.body)), id: 811, activo: true };
+        return created;
+      } },
+    ]);
+    renderApp();
+    fillLoginForm(ADMIN_USER.username, 'Admin.Ui.123');
+    await screen.findByText('Conectado');
+    fireEvent.click(screen.getByRole('link', { name: /^Usuarios$/i }));
+    const form = (await screen.findByLabelText('Nombre completo')).closest('form')!;
+    const fields = within(form);
+    fireEvent.change(fields.getByLabelText('Nombre completo'), { target: { value: 'Gerente Norte' } });
+    fireEvent.change(fields.getByLabelText('Usuario', { exact: true }), { target: { value: 'gerente.norte' } });
+    fireEvent.change(fields.getByLabelText('Contraseña'), { target: { value: 'Gerente.Norte.123' } });
+    fireEvent.change(fields.getByLabelText('Cargo'), { target: { value: 'COORDINADOR DE SISTEMAS' } });
+    fireEvent.change(fields.getByLabelText('Rol'), { target: { value: 'gerente' } });
+    const branch = fields.getByLabelText('Sucursal', { exact: true }) as HTMLSelectElement;
+    expect(branch.required).toBe(true);
+    fireEvent.submit(form);
+    await screen.findByText('Un gerente necesita una sucursal activa.');
+    expect(created).toBeUndefined();
+    fireEvent.change(branch, { target: { value: 'TJ01' } });
+    fireEvent.click(fields.getByRole('button', { name: 'Crear usuario' }));
+    await screen.findByText('Usuario gerente.norte creado');
+    expect(created).toMatchObject({ rol: 'gerente', sucursal: 'TJ01' });
+    const row = screen.getByText('gerente.norte').closest('tr')!;
+    expect(within(row).getByText('Gerente de sucursal')).toBeTruthy();
+  });
+
+  test('con cargo Gerente y otro rol, el formulario avisa que solo verá sus propios tickets sin cambiar el rol', async () => {
+    const bootstrap = buildAdminBootstrap();
+    installFetchMock([
+      { method: 'POST', path: '/api/auth/login', response: { user: ADMIN_USER, token: 'token-admin-aviso', loggedAt: '2026-12-14T12:00:00Z' } },
+      { method: 'GET', path: '/api/bootstrap', response: { ...bootstrap, catalogos: { ...BASE_CATALOGS, cargos: [...BASE_CATALOGS.cargos, 'Gerente'] } } },
+    ]);
+    renderApp();
+    fillLoginForm(ADMIN_USER.username, 'Admin.Ui.123');
+    await screen.findByText('Conectado');
+    fireEvent.click(screen.getByRole('link', { name: /^Usuarios$/i }));
+    const fields = within((await screen.findByLabelText('Nombre completo')).closest('form')!);
+    const hint = /Este usuario solo verá sus propios tickets/;
+    const role = fields.getByLabelText('Rol') as HTMLSelectElement;
+    fireEvent.change(role, { target: { value: 'solicitante' } });
+    expect(fields.queryByText(hint)).toBeNull();
+    fireEvent.change(fields.getByLabelText('Cargo'), { target: { value: 'GERENTE' } });
+    expect(fields.getByText(hint)).toBeTruthy();
+    expect(role.getAttribute('aria-describedby')).toBe('user-form-rol-hint');
+    expect(role.value).toBe('solicitante');
+    fireEvent.change(role, { target: { value: 'gerente' } });
+    expect(fields.queryByText(hint)).toBeNull();
+    expect(role.getAttribute('aria-describedby')).toBeNull();
+  });
+
   test('Mis tickets vacío permite abrir el modal existente para reportar un problema', async () => {
     useAppStore.getState().setStoredSession({ user: REQUESTER_USER, token: 'token-solicitante-vacio', loggedAt: '2026-12-14T12:00:00Z' });
     installFetchMock([

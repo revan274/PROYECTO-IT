@@ -14,6 +14,7 @@ interface UseUserActionsProps {
   showToast: ShowToast;
   showConfirm: ShowConfirm | null;
   canManageUsers: boolean;
+  isValidUserBranch: (branch: string) => boolean;
   editingUserId: number | null;
   newUserForm: UserFormState;
   setNewUserForm: React.Dispatch<React.SetStateAction<UserFormState>>;
@@ -31,6 +32,7 @@ export function useUserActions({
   showToast,
   showConfirm,
   canManageUsers,
+  isValidUserBranch,
   editingUserId,
   newUserForm,
   setNewUserForm,
@@ -68,6 +70,10 @@ export function useUserActions({
     const rol = newUserForm.rol;
     const email = newUserForm.email.trim().toLowerCase();
     const sucursal = newUserForm.sucursal.trim().toUpperCase();
+    if (rol === 'gerente' && (!sucursal || !isValidUserBranch(sucursal))) {
+      showToast('Un gerente necesita una sucursal activa.', 'warning');
+      return false;
+    }
 
     if (!nombre || !username || !departamento) {
       showToast('Completa nombre, usuario y cargo', 'warning');

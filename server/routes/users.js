@@ -122,6 +122,9 @@ router.post('/', requireAuth, async (req, res, next) => {
 
     const created = await updateDb((db) => {
       const catalogs = getCatalogsFromDb(db);
+      if (rol === 'gerente' && (!sucursal || !catalogs.sucursales.some((branch) => branch.code === sucursal && branch.activo !== false))) {
+        return { ok: false, code: 'INVALID_MANAGER_BRANCH' };
+      }
       if (!isValidBranch(catalogs, req.body?.sucursal)) {
         return { ok: false, code: 'INVALID_BRANCH' };
       }
@@ -159,6 +162,9 @@ router.post('/', requireAuth, async (req, res, next) => {
 
     if (!created?.ok && created?.code === 'DUPLICATE') {
       return res.status(409).json({ error: 'El usuario ya existe.' });
+    }
+    if (!created?.ok && created?.code === 'INVALID_MANAGER_BRANCH') {
+      return res.status(400).json({ error: 'Un gerente necesita una sucursal activa.' });
     }
     if (!created?.ok && created?.code === 'INVALID_BRANCH') {
       return res.status(400).json({ error: 'Sucursal inválida.' });
@@ -237,6 +243,19 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
       const user = db.users.find((item) => Number(item.id) === Number(id));
       if (!user) return { ok: false, code: 'NOT_FOUND' };
       const catalogs = getCatalogsFromDb(db);
+      const nextRol = rol || user.rol;
+      const currentSucursal = asNonEmptyString(user.sucursal).toUpperCase();
+      const nextSucursal = hasSucursal ? sucursal : currentSucursal;
+      // Un gerente siempre necesita sucursal. Que esté ACTIVA solo se exige al otorgar el rol,
+      // cambiar la sucursal o reactivar la cuenta: si la sucursal se desactivó después en el
+      // catálogo, el admin debe poder seguir editando (o desactivando) al gerente.
+      const grantsManagerScope = (rol === 'gerente' && user.rol !== 'gerente')
+        || (hasSucursal && sucursal !== currentSucursal)
+        || (hasActivo && activo === true && user.activo === false);
+      if (nextRol === 'gerente' && (!nextSucursal || (grantsManagerScope
+        && !catalogs.sucursales.some((branch) => branch.code === nextSucursal && branch.activo !== false)))) {
+        return { ok: false, code: 'INVALID_MANAGER_BRANCH' };
+      }
       // Reenviar la sucursal que el usuario ya tiene no es un cambio: se conserva aunque se
       // haya desactivado en el catálogo. Si no, el formulario de edición (que siempre la
       // envía) dejaría de poder guardar a cualquier usuario de una sucursal desactivada.
@@ -250,7 +269,6 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
       if (hasCargo && !nextCargo) return { ok: false, code: 'INVALID_CARGO' };
 
       const isSelf = Number(req.authUser?.id) === Number(user.id);
-      const nextRol = rol || user.rol;
       // Solo se valida el catálogo cuando el rol CAMBIA. Validando `nextRol` —que cae al rol
       // que el usuario ya tenía— deshabilitar un rol en el catálogo dejaba a sus usuarios
       // inmodificables: no se les podía corregir el correo ni, peor, desactivarlos, porque
@@ -301,6 +319,7 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
         password
         || (username && username !== previousUsername)
         || (rol && rol !== previousRole)
+        || (hasSucursal && sucursal !== before.sucursal && (previousRole === 'gerente' || nextRol === 'gerente'))
         || (hasActivo && activo === false),
       );
       if (shouldRevokeSessions) {
@@ -327,6 +346,9 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
     }
     if (!updated?.ok && updated?.code === 'DUPLICATE') {
       return res.status(409).json({ error: 'El usuario ya existe.' });
+    }
+    if (!updated?.ok && updated?.code === 'INVALID_MANAGER_BRANCH') {
+      return res.status(400).json({ error: 'Un gerente necesita una sucursal activa.' });
     }
     if (!updated?.ok && updated?.code === 'INVALID_BRANCH') {
       return res.status(400).json({ error: 'Sucursal inválida.' });

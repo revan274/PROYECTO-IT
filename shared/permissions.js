@@ -40,7 +40,7 @@ export const EDITOR_PERMISSIONS = Object.freeze([
   'travel.manage',
 ]);
 
-/** Autoría sobre tickets: hoy admin, técnico y solicitante (equivalente a `canCreateTicketsByRole`). */
+/** Autoría sobre tickets: admin, técnico, solicitante y gerente (`canCreateTicketsByRole`). */
 export const TICKET_AUTHOR_PERMISSIONS = Object.freeze([
   'tickets.create',
   'tickets.comment',
@@ -64,6 +64,7 @@ export const ROLE_PERMISSIONS = Object.freeze({
   tecnico: Object.freeze([...EDITOR_PERMISSIONS, ...TICKET_AUTHOR_PERMISSIONS]),
   consulta: Object.freeze([]),
   solicitante: Object.freeze([...TICKET_AUTHOR_PERMISSIONS]),
+  gerente: Object.freeze([...TICKET_AUTHOR_PERMISSIONS]),
 });
 
 const ROLE_PERMISSION_SETS = new Map(
