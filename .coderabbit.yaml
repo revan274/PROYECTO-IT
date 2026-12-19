@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# Configuración de CodeRabbit para Mesa IT.
+# CodeRabbit es una primera revisión automática: no sustituye la revisión final ni la
+# validación local (tsc, lint, pruebas con Node 20 y build). Ningún PR se fusiona solo
+# por tener su visto bueno.
+language: es-ES
+tone_instructions: "Directo y concreto, en español. Prioriza fallos de seguridad y de lógica sobre el estilo."
+
+reviews:
+  profile: assertive
+  request_changes_workflow: false
+  high_level_summary: true
+  review_status: true
+  collapse_walkthrough: true
+  poem: false
+  auto_review:
+    enabled: true
+    # Todos los PRs del proyecto se abren en borrador; sin esto CodeRabbit no los revisaría.
+    drafts: true
+    base_branches:
+      - main
+  path_filters:
+    - "!dist/**"
+    - "!coverage/**"
+    - "!package-lock.json"
+    - "!public/**/*.png"
+  path_instructions:
+    - path: "server/**"
+      instructions: |
+        - La autorización va por permisos nombrados (shared/permissions.js) usando ensurePermission.
+          Marca como error cualquier comparación literal de rol (rol === 'admin', 'solicitante', etc.)
+          que decida acceso o visibilidad de datos: un rol nuevo o desconocido debe fallar cerrado.
+        - Todo el estado vive en un documento JSONB; las escrituras pasan por updateDb y no deben
+          escribir ni registrar auditoría cuando nada cambió.
+        - Las notas internas nunca deben llegar a un solicitante (serializeTicket / serializeTicketSummary).
+        - Un solicitante solo accede a sus propios tickets (ticketBelongsToUser / filterTicketsForUser).
+        - Valida entradas del cliente; no expongas errores crudos del driver ni rutas del sistema.
+    - path: "shared/permissions.js"
+      instructions: |
+        Cualquier cambio en ROLE_PERMISSIONS o en los grupos de permisos debe venir acompañado de
+        cambios en server/permissions.test.js y en la matriz HTTP de server/api.integration.test.js.
+    - path: "shared/**"
+      instructions: |
+        Este código se ejecuta en servidor y cliente: sin dependencias de Node ni del DOM.
+    - path: "src/components/**"
+      instructions: |
+        - El Design System (src/components/ui) es la única fuente de patrones visuales reutilizables.
+          Señala clases Tailwind repetidas que ya cubren Button, FilterChip, Input/Select/TextArea,
+          Badge, Toast o ModalDialog.
+        - Colores de marca con tokens (bg-brand, text-brand, brand-strong, brand-green), nunca hex a mano.
+        - El layout (márgenes, grid, anchos) lo pone el consumidor vía className.
+        - Revisa accesibilidad: etiquetas en controles, roles de diálogo, foco y uso a 375 px.
+    - path: "src/components/ui/**"
+      instructions: |
+        Componentes del DS: solo presentación, sin lógica de negocio; aceptan className y reenvían
+        props nativas. No aceptes variantes con un solo consumidor.
+    - path: "src/hooks/actions/**"
+      instructions: |
+        Los hooks coordinadores reciben dependencias por parámetros y no importan el store directamente.
+    - path: "src/{reports,exports,imports}/**"
+      instructions: |
+        Funciones puras de datos: sin estado React ni acceso al store.
+    - path: "src/api/**"
+      instructions: |
+        Clientes HTTP por dominio. La creación de tickets usa Idempotency-Key.
+    - path: "**/*.test.*"
+      instructions: |
+        No aceptes subir timeouts, bajar umbrales de cobertura ni saltar pruebas como solución.
+        Las pruebas deben verificar comportamiento, incluidos los casos de acceso denegado.
+    - path: ".github/workflows/**"
+      instructions: |
+        La CI usa Node 20; no se deben debilitar pasos (lint, cobertura con umbrales, build).
+
+chat:
+  auto_reply: true
