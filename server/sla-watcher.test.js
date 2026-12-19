@@ -231,6 +231,31 @@ test('gracia y rezago: espera 30 minutos y descarta vencimientos de más de 7 d�
   assert.ok(ticketsParaEscalar(tickets, MIERCOLES_10H, { antiguedadMaxDias: 10 }).some((ticket) => ticket.id === 3));
 });
 
+test('una pausa activa de SLA no escala; una espera de autorización o ya terminada sí puede escalar', () => {
+  const pausa = { pausaSla: true, fechaInicio: new Date(MIERCOLES_10H - 90 * MINUTO).toISOString(), fechaFin: null };
+  const tickets = ['USUARIO', 'PROVEEDOR', 'REFACCION'].map((motivo, index) => vencido({
+    id: index + 1, estado: 'En Espera', esperaActual: { ...pausa, motivo },
+  }));
+  tickets.push(vencido({ id: 4, estado: 'En Espera', esperaActual: { ...pausa, motivo: 'AUTORIZACION', pausaSla: false } }),
+    vencido({ id: 5, estado: 'En Espera', esperaActual: { ...pausa, fechaFin: new Date(MIERCOLES_10H - MINUTO).toISOString() } }),
+    vencido({ id: 6, estado: 'En Proceso', esperaActual: { ...pausa } }));
+  assert.deepEqual(ticketsParaEscalar(tickets, MIERCOLES_10H).map((ticket) => ticket.id), [4, 5, 6]);
+});
+
+test('la pausa no reserva el aviso del ciclo: al reanudar y vencer el SLA ajustado puede escalar', async () => {
+  const { pasar, db, ledger, envios } = prepararPasada([vencido({ cicloActualId: 'pausado', estado: 'En Espera',
+    esperaActual: { motivo: 'USUARIO', pausaSla: true, fechaFin: null } })]);
+  assert.equal((await pasar()).escalados, 0);
+  assert.equal(await ledger.obtener(1, `${TIPO_ESCALAMIENTO_SLA}:pausado`), null);
+  // Simula el documento que el flujo de reanudación existente entrega al vigilante.
+  db.tickets[0] = { ...db.tickets[0], estado: 'En Proceso', esperaActual: null,
+    fechaLimite: new Date(MIERCOLES_10H + 90 * MINUTO).toISOString() };
+  assert.equal((await pasar()).escalados, 0);
+  assert.equal((await pasar({ ahoraMs: MIERCOLES_10H + 2 * 60 * MINUTO })).escalados, 1);
+  assert.equal(envios.length, 1);
+  assert.equal(envios[0].motivo, MOTIVOS.VENCIDO);
+});
+
 test('configuración de escalamiento: valores predeterminados, finitos y acotados', () => {
   for (const value of ['', null, 'inválido', Infinity]) {
     assert.equal(leerMinutosDeGracia(value), 0);

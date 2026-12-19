@@ -77,6 +77,9 @@ export function ticketsParaEscalar(tickets, ahoraMs, { graciaMin = 0, antiguedad
   const antiguedadMaxMs = enteroAcotado(antiguedadMaxDias, 7, 1, 30) * 86_400_000;
   return (Array.isArray(tickets) ? tickets : []).filter((ticket) => {
     if (!ticket || CLOSED_STATES.has(ticket.estado) || !ticket.fechaLimite) return false;
+    // La fecha se ajusta al terminar la espera; mientras está pausado no hay que
+    // consumir el aviso del ciclo comparando contra ese vencimiento provisional.
+    if (ticket.estado === 'En Espera' && ticket.esperaActual?.pausaSla === true && !ticket.esperaActual.fechaFin) return false;
     const vence = new Date(ticket.fechaLimite).getTime();
     if (!Number.isFinite(vence)) return false;
     const vencidoMs = ahoraMs - vence;
