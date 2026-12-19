@@ -9,7 +9,7 @@ const base: TicketItem = {
 };
 const secret = 'NOTA-INTERNA-QUE-NUNCA-SE-MUESTRA';
 
-function mount(tickets: TicketItem[], sessionUser: UserSession = { id: 1, username: 'solicitante', nombre: 'Solicitante', rol: 'solicitante' }) {
+function mount(tickets: TicketItem[], sessionUser: UserSession = { id: 1, username: 'solicitante', nombre: 'Solicitante', rol: 'solicitante' }, canCreateTickets = true) {
   const report = vi.fn();
   const save = vi.fn();
   const cancel = vi.fn(async () => true);
@@ -20,7 +20,7 @@ function mount(tickets: TicketItem[], sessionUser: UserSession = { id: 1, userna
     formatTicketBranch={(code) => `${code} - Tienda`} ticketFormModal={null}
     detailProps={{
       sessionUser,
-      canCreateTickets: true, canCreateComments: true, canEdit: false,
+      canCreateTickets, canCreateComments: canCreateTickets, canEdit: false,
       ticketAttachmentLoadingId: null, ticketCommentDrafts: {}, ticketCommentResponseRequests: {}, ticketInternalNotes: {},
       formatDateTime: (date) => date || 'N/D', formatBytes: (bytes) => `${bytes} B`,
       onUploadAttachment: vi.fn(), onDownloadAttachment: vi.fn(), onDeleteAttachment: vi.fn(),
@@ -134,4 +134,21 @@ test('gerente: puede responder al ajeno, sin casillas técnicas ni cancelación;
 test('el solicitante no recibe filtros de gerente', () => {
   mount([base]);
   expect(screen.queryByRole('group', { name: 'Alcance de los reportes' })).toBeNull();
+});
+
+test('un rol restringido sin permiso de autoría consulta sus tickets sin botones de reportar ni cancelar', async () => {
+  const viewer = { id: 1, username: 'solicitante', nombre: 'Solicitante', rol: 'rol-desconocido' } as unknown as UserSession;
+  const { cancel } = mount([base], viewer, false);
+  expect(screen.queryByRole('button', { name: 'Reportar un problema' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: /Ver detalle del ticket #1:/ }));
+  const dialog = await screen.findByRole('dialog', { name: 'Ticket #1' });
+  await within(dialog).findByRole('heading', { name: 'Conversación' });
+  expect(within(dialog).queryByRole('button', { name: 'Cancelar reporte' })).toBeNull();
+  expect(cancel).not.toHaveBeenCalled();
+});
+
+test('sin permiso de autoría el estado vacío no ofrece reportar', () => {
+  mount([], { id: 1, username: 'x', nombre: 'X', rol: 'rol-desconocido' } as unknown as UserSession, false);
+  expect(screen.getByText('Aún no has reportado nada')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Reportar un problema' })).toBeNull();
 });

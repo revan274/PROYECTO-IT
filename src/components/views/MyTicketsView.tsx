@@ -58,6 +58,8 @@ function TicketCard({ ticket, onOpen, formatBranch, formatDate, showRequester }:
 export function MyTicketsView({ tickets, onOpenTicketModal, onLoadTicketDetail, onCancelTicket, formatTicketBranch, detailProps, ticketFormModal, quickReport }: MyTicketsViewProps) {
   const publicTickets = useMemo(() => sortMyTickets(tickets.map(publicTicket)), [tickets]);
   const isManager = getTicketScope(detailProps.sessionUser?.rol) === 'branch';
+  // Un rol restringido sin permiso de autoría (p. ej. desconocido) solo consulta: sin acciones que la API rechazaría.
+  const canReport = detailProps.canCreateTickets;
   const [managerFilter, setManagerFilter] = useState<'all' | 'own'>('all');
   const shownTickets = isManager && managerFilter === 'own'
     ? publicTickets.filter((ticket) => ticketBelongsToSessionUser(ticket, detailProps.sessionUser)) : publicTickets;
@@ -102,7 +104,7 @@ export function MyTicketsView({ tickets, onOpenTicketModal, onLoadTicketDetail, 
     <div className="min-w-0 space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div><h1 className="text-2xl font-semibold text-text">Mis tickets</h1><p className="mt-1 text-sm text-text-muted">Consulta tus reportes y conversa con el equipo de IT.</p></div>
-        {publicTickets.length > 0 && reportButton}
+        {canReport && publicTickets.length > 0 && reportButton}
       </header>
       {isManager && <div role="group" aria-label="Alcance de los reportes" className="flex flex-wrap gap-2">
         <FilterChip className="min-h-11" active={managerFilter === 'own'} onClick={() => setManagerFilter('own')}>Mis reportes</FilterChip>
@@ -111,7 +113,7 @@ export function MyTicketsView({ tickets, onOpenTicketModal, onLoadTicketDetail, 
       {publicTickets.length === 0 ? (
         <div className="space-y-3">
           <EmptyState title="Aún no has reportado nada" description="Cuando necesites ayuda, cuéntanos qué está pasando. Aquí podrás darle seguimiento." icon={<Inbox size={22} />} />
-          {reportButton}
+          {canReport && reportButton}
         </div>
       ) : (
         <>
@@ -132,7 +134,7 @@ export function MyTicketsView({ tickets, onOpenTicketModal, onLoadTicketDetail, 
           {loading && <p role="status">Cargando detalle completo...</p>}
           {error && <div role="alert"><p>{error}</p><Button onClick={() => setRetry((value) => value + 1)}>Reintentar</Button></div>}
           {detail && detail.id === selectedId && <RequesterTicketDetail key={detail.id} {...detailProps}
-            isCancelling={cancellingId === detail.id} onCancelTicket={onCancelTicket && ticketBelongsToSessionUser(detail, detailProps.sessionUser) ? async (ticketId) => {
+            isCancelling={cancellingId === detail.id} onCancelTicket={canReport && onCancelTicket && ticketBelongsToSessionUser(detail, detailProps.sessionUser) ? async (ticketId) => {
               if (cancellingId !== null) return false;
               setCancellingId(ticketId);
               try {
@@ -147,7 +149,7 @@ export function MyTicketsView({ tickets, onOpenTicketModal, onLoadTicketDetail, 
         </div>
       </ModalLayout>
       {ticketFormModal}
-      {quickReportOpen && <QuickReportModal {...quickReport} onClose={() => setQuickReportOpen(false)}
+      {canReport && quickReportOpen && <QuickReportModal {...quickReport} onClose={() => setQuickReportOpen(false)}
         onUseFullForm={() => { setQuickReportOpen(false); onOpenTicketModal(); }}
         onComplete={(result) => { setQuickReportOpen(false); if (result.failedPhotos > 0) setSelectedId(result.ticket.id); }} />}
     </div>
