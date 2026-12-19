@@ -17,6 +17,9 @@ import type {
   UserSession,
 } from '../../types/app';
 import { USER_ROLE_LABEL, USER_ROLE_PERMISSIONS } from '../../constants/app';
+import { normalizeForCompare } from '../../utils/format';
+
+const MANAGER_ROLE_HINT_ID = 'user-form-rol-hint';
 
 interface UsersViewProps {
   canManageUsers: boolean;
@@ -95,7 +98,10 @@ export const UsersView: React.FC<UsersViewProps> = ({
   saveTicketClassificationCatalogs,
   applyRetailClassificationCatalogs,
 }) => {
-  const cardClass = 'bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card)';
+  // Solo informativo: el cargo nunca otorga permisos; la visibilidad la decide el rol.
+  const showManagerRoleHint = normalizeForCompare(newUserForm.departamento || '').includes('gerente') && newUserForm.rol !== 'gerente';
+
+  const cardClass = 'bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card)';
   const kicker = 'text-xs font-medium tracking-wide text-text-subtle';
   const summaryCards = [
     { label: 'Total de usuarios', value: users.length },
@@ -216,9 +222,11 @@ export const UsersView: React.FC<UsersViewProps> = ({
                   ))}
                 </Select>
               </Field>
-              <Field label="Rol" htmlFor="user-form-rol">
+              <Field label="Rol" htmlFor="user-form-rol"
+                hint={showManagerRoleHint ? <span id={MANAGER_ROLE_HINT_ID}>Este usuario solo verá sus propios tickets. Para que vea los de su sucursal, elige el rol Gerente de sucursal.</span> : undefined}>
                 <Select
                   id="user-form-rol"
+                  aria-describedby={showManagerRoleHint ? MANAGER_ROLE_HINT_ID : undefined}
                   value={newUserForm.rol}
                   className="w-full"
                   onChange={(e) => setNewUserForm((prev) => ({ ...prev, rol: e.target.value as UserRole }))}

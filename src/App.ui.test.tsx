@@ -1067,6 +1067,30 @@ describe('App UI flow', () => {
     expect(within(row).getByText('Gerente de sucursal')).toBeTruthy();
   });
 
+  test('con cargo Gerente y otro rol, el formulario avisa que solo verá sus propios tickets sin cambiar el rol', async () => {
+    const bootstrap = buildAdminBootstrap();
+    installFetchMock([
+      { method: 'POST', path: '/api/auth/login', response: { user: ADMIN_USER, token: 'token-admin-aviso', loggedAt: '2026-12-14T12:00:00Z' } },
+      { method: 'GET', path: '/api/bootstrap', response: { ...bootstrap, catalogos: { ...BASE_CATALOGS, cargos: [...BASE_CATALOGS.cargos, 'Gerente'] } } },
+    ]);
+    renderApp();
+    fillLoginForm(ADMIN_USER.username, 'Admin.Ui.123');
+    await screen.findByText('Conectado');
+    fireEvent.click(screen.getByRole('link', { name: /^Usuarios$/i }));
+    const fields = within((await screen.findByLabelText('Nombre completo')).closest('form')!);
+    const hint = /Este usuario solo verá sus propios tickets/;
+    const role = fields.getByLabelText('Rol') as HTMLSelectElement;
+    fireEvent.change(role, { target: { value: 'solicitante' } });
+    expect(fields.queryByText(hint)).toBeNull();
+    fireEvent.change(fields.getByLabelText('Cargo'), { target: { value: 'GERENTE' } });
+    expect(fields.getByText(hint)).toBeTruthy();
+    expect(role.getAttribute('aria-describedby')).toBe('user-form-rol-hint');
+    expect(role.value).toBe('solicitante');
+    fireEvent.change(role, { target: { value: 'gerente' } });
+    expect(fields.queryByText(hint)).toBeNull();
+    expect(role.getAttribute('aria-describedby')).toBeNull();
+  });
+
   test('Mis tickets vacío permite abrir el modal existente para reportar un problema', async () => {
     useAppStore.getState().setStoredSession({ user: REQUESTER_USER, token: 'token-solicitante-vacio', loggedAt: '2026-12-14T12:00:00Z' });
     installFetchMock([
