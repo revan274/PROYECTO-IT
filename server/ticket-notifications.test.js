@@ -120,6 +120,24 @@ test('el motivo cambia el asunto y la entrada del mensaje', () => {
   assert.notEqual(critico.text, asignado.text);
 });
 
+test('SLA vencido: asunto, entrada y ficha con responsable y horas vencidas en texto y HTML', () => {
+  const ahoraMs = Date.parse('2026-09-10T16:30:00.000Z');
+  const message = construirCorreoDeTicket(ticket({ asignadoA: 'Tono Tecnico' }), MOTIVOS.VENCIDO, ahoraMs);
+  assert.equal(message.subject, '[Mesa IT] SLA vencido · Ticket #900 — MEDIA');
+  const entrada = 'Este ticket superó su tiempo de atención (SLA) y sigue abierto. Se escala a administración.';
+  assert.ok(message.text.startsWith(entrada));
+  assert.ok(message.html.includes(entrada));
+  assert.match(message.text, /Asignado a: Tono Tecnico/);
+  assert.match(message.text, /Tiempo vencido \(horas\): 2\.5/);
+  assert.match(message.text, /Activo: POS-001/);
+  assert.match(message.html, /Tiempo vencido \(horas\)/);
+  assert.match(message.html, /2\.5/);
+  const unassigned = construirCorreoDeTicket(ticket(), MOTIVOS.VENCIDO, ahoraMs);
+  assert.match(unassigned.text, /Asignado a: Sin asignar/);
+  const invalid = construirCorreoDeTicket(ticket({ fechaLimite: 'inválida' }), MOTIVOS.VENCIDO, ahoraMs);
+  assert.match(invalid.text, /Tiempo vencido \(horas\): Sin dato/);
+});
+
 test('el cuerpo HTML escapa lo que escribe el usuario', () => {
   const { html } = construirCorreoDeTicket(
     ticket({ descripcion: '<script>alert("x")</script>' }),

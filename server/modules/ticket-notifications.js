@@ -13,6 +13,7 @@ export const MOTIVOS = Object.freeze({
   SIN_ASIGNAR: 'sin-asignar',
   ASIGNADO: 'asignado',
   POR_VENCER: 'por-vencer',
+  VENCIDO: 'vencido',
   NUEVO: 'nuevo',
   RESUELTO: 'resuelto',
   COMENTARIO_RESPUESTA: 'comentario-respuesta',
@@ -34,6 +35,10 @@ const ENCABEZADO_POR_MOTIVO = Object.freeze({
   [MOTIVOS.POR_VENCER]: {
     asunto: (t) => `[Mesa IT] Por vencer · Ticket #${t.id}`,
     entrada: 'Este ticket esta por agotar su tiempo de atencion (SLA).',
+  },
+  [MOTIVOS.VENCIDO]: {
+    asunto: (t) => `[Mesa IT] SLA vencido · Ticket #${t.id} — ${t.prioridad}`,
+    entrada: 'Este ticket superó su tiempo de atención (SLA) y sigue abierto. Se escala a administración.',
   },
   [MOTIVOS.NUEVO]: {
     asunto: (t) => `[Mesa IT] Nuevo ticket #${t.id} — ${t.prioridad}`,
@@ -88,7 +93,7 @@ export function destinatariosDeDifusion(users) {
     .map((user) => user.email);
 }
 
-export function construirCorreoDeTicket(ticket, motivo = MOTIVOS.NUEVO) {
+export function construirCorreoDeTicket(ticket, motivo = MOTIVOS.NUEVO, ahoraMs = Date.now()) {
   const encabezado = ENCABEZADO_POR_MOTIVO[motivo] || ENCABEZADO_POR_MOTIVO[MOTIVOS.NUEVO];
   const filas = motivo === MOTIVOS.RESUELTO
     ? [
@@ -116,6 +121,12 @@ export function construirCorreoDeTicket(ticket, motivo = MOTIVOS.NUEVO) {
         ['Asignado a', ticket.asignadoA || 'Sin asignar'],
         ['Fecha límite (SLA)', ticket.fechaLimite],
       ];
+  if (motivo === MOTIVOS.VENCIDO) {
+    const vence = new Date(ticket.fechaLimite).getTime();
+    const horas = Number.isFinite(vence) && Number.isFinite(ahoraMs)
+      ? Math.max(0, (ahoraMs - vence) / 3_600_000).toFixed(1) : 'Sin dato';
+    filas.push(['Tiempo vencido (horas)', horas]);
+  }
   const subject = encabezado.asunto(ticket);
   const text = [encabezado.entrada, '', ...filas.map(([k, v]) => `${k}: ${v}`)].join('\n');
   const html = `
@@ -195,11 +206,11 @@ export function planDeAvisoDeComentario(ticket, users, actor, buzonGeneral = get
 }
 
 /** Envia sin esperar. Devuelve la promesa solo para que las pruebas puedan aguardarla. */
-export function avisar({ ticket, destinatarios, motivo, log = console.error }) {
+export function avisar({ ticket, destinatarios, motivo, ahoraMs = Date.now(), log = console.error }) {
   const finales = dedupeRecipients(destinatarios);
   if (finales.length === 0) return Promise.resolve({ sent: false, reason: 'SIN_DESTINATARIOS' });
 
-  const { subject, text, html } = construirCorreoDeTicket(ticket, motivo);
+  const { subject, text, html } = construirCorreoDeTicket(ticket, motivo, ahoraMs);
   return sendMail({ to: finales, subject, text, html })
     .then((resultado) => {
       if (!resultado.sent && resultado.reason === 'SEND_ERROR') {

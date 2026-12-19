@@ -298,7 +298,10 @@ describe('App UI flow', () => {
       } },
     ]);
     renderApp('/users');
-    const button = await screen.findByRole('button', { name: 'Agregar catálogo retail sugerido' });
+    await screen.findByText('Conectado');
+    // UsersView se carga de forma diferida: espera su sección antes de buscar controles.
+    const catalog = within((await screen.findByRole('heading', { name: 'Áreas y categorías' })).closest('section')!);
+    const button = catalog.getByRole('button', { name: 'Agregar catálogo retail sugerido' });
     fireEvent.click(button);
     const confirmation = within(await screen.findByRole('dialog', { name: 'Agregar catálogo retail sugerido' }));
     expect(confirmation.getByText(/Se agregarán 2 áreas y 17 categorías/)).toBeTruthy();
