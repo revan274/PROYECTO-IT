@@ -34,9 +34,10 @@ function TicketCard({ ticket, onOpen, formatBranch, formatDate, showRequester }:
   formatDate: (value?: string | null) => string;
   showRequester: boolean;
 }) {
+  const requester = ticket.solicitadoPor || ticket.solicitadoPorUsername || 'Solicitante';
   return (
     <Button variant="secondary" size="md" onClick={onOpen}
-      aria-label={`Ver detalle del ticket #${ticket.id}: ${ticket.descripcion}`}
+      aria-label={`Ver detalle del ticket #${ticket.id}: ${ticket.descripcion}${showRequester ? `. Reportó: ${requester}` : ''}`}
       className="w-full min-w-0 flex-col items-stretch gap-3 p-4 text-left"
     >
       <span className="flex flex-wrap items-center justify-between gap-2">
@@ -45,7 +46,7 @@ function TicketCard({ ticket, onOpen, formatBranch, formatDate, showRequester }:
       </span>
       {ticket.respuestaPendiente === true && <span><Badge variant="En Espera">Te pidieron una respuesta</Badge></span>}
       <span className="line-clamp-2 break-words font-semibold text-text [overflow-wrap:anywhere]">{ticket.descripcion}</span>
-      {showRequester && <span className="text-sm text-text-muted">Reportó: {ticket.solicitadoPor || ticket.solicitadoPorUsername || 'Solicitante'}</span>}
+      {showRequester && <span className="text-sm text-text-muted">Reportó: {requester}</span>}
       <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-subtle">
         <time>{formatDate(ticket.fechaCreacion || ticket.fecha)}</time>
         <span className="break-words">{formatBranch(ticket.sucursal)}</span>

@@ -244,8 +244,16 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
       if (!user) return { ok: false, code: 'NOT_FOUND' };
       const catalogs = getCatalogsFromDb(db);
       const nextRol = rol || user.rol;
-      const nextSucursal = hasSucursal ? sucursal : asNonEmptyString(user.sucursal).toUpperCase();
-      if (nextRol === 'gerente' && (!nextSucursal || !catalogs.sucursales.some((branch) => branch.code === nextSucursal && branch.activo !== false))) {
+      const currentSucursal = asNonEmptyString(user.sucursal).toUpperCase();
+      const nextSucursal = hasSucursal ? sucursal : currentSucursal;
+      // Un gerente siempre necesita sucursal. Que esté ACTIVA solo se exige al otorgar el rol,
+      // cambiar la sucursal o reactivar la cuenta: si la sucursal se desactivó después en el
+      // catálogo, el admin debe poder seguir editando (o desactivando) al gerente.
+      const grantsManagerScope = (rol === 'gerente' && user.rol !== 'gerente')
+        || (hasSucursal && sucursal !== currentSucursal)
+        || (hasActivo && activo === true && user.activo === false);
+      if (nextRol === 'gerente' && (!nextSucursal || (grantsManagerScope
+        && !catalogs.sucursales.some((branch) => branch.code === nextSucursal && branch.activo !== false)))) {
         return { ok: false, code: 'INVALID_MANAGER_BRANCH' };
       }
       // Reenviar la sucursal que el usuario ya tiene no es un cambio: se conserva aunque se

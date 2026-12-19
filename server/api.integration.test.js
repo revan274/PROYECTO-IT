@@ -3097,3 +3097,22 @@ test('usuarios gerente: sucursal activa obligatoria y cambio de sucursal revoca 
     assert.equal((await requestJson('/api/auth/me', { token: fresh.token })).response.status, 401);
   });
 });
+
+test('usuarios gerente: si su sucursal se desactiva después, el admin puede editarlo y desactivarlo', { concurrency: false }, async () => {
+  await withManagerFixture(async ({ manager }) => {
+    const admin = await login(ADMIN_USER.username, ADMIN_PASSWORD);
+    const { catalogos } = (await requestJson('/api/bootstrap', { token: admin.token })).data;
+    const branch = (await readPersistedDb()).users.find((user) => user.id === manager.id).sucursal;
+    const off = await requestJson('/api/catalogos', { method: 'PATCH', token: admin.token,
+      body: { sucursales: catalogos.sucursales.map((item) => (item.code === branch ? { ...item, activo: false } : item)) } });
+    assert.equal(off.response.status, 200, JSON.stringify(off.data));
+    const patch = (id, body) => requestJson(`/api/users/${id}`, { method: 'PATCH', token: admin.token, body });
+    assert.equal((await patch(manager.id, { email: 'gerente@example.test', sucursal: branch })).response.status, 200);
+    assert.equal((await patch(manager.id, { activo: false })).response.status, 200);
+    const reactivate = await patch(manager.id, { activo: true });
+    assert.equal(reactivate.response.status, 400);
+    assert.equal(reactivate.data.error, 'Un gerente necesita una sucursal activa.');
+    assert.equal((await patch(REQUESTER_USER.id, { rol: 'gerente', sucursal: branch })).response.status, 400);
+    assert.equal((await patch(manager.id, { sucursal: '' })).response.status, 400);
+  });
+});

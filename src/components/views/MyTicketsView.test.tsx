@@ -106,7 +106,9 @@ test('gerente: Toda la sucursal es el filtro inicial, muestra autores y Mis repo
   expect(screen.getByRole('button', { name: 'Toda la sucursal' }).getAttribute('aria-pressed')).toBe('true');
   expect(screen.getAllByRole('button', { name: /Ver detalle/ })).toHaveLength(2);
   expect(screen.getByText('Reportó: Cajera Norte')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Ver detalle del ticket #11: Reporte de otra persona. Reportó: Cajera Norte' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Mis reportes' }));
+  expect(screen.getByRole('button', { name: 'Ver detalle del ticket #12: Reporte propio fuera de la sucursal' })).toBeTruthy();
   expect(screen.getAllByRole('button', { name: /Ver detalle/ })).toHaveLength(1);
   expect(screen.getByText('Reporte propio fuera de la sucursal')).toBeTruthy();
   expect(screen.queryByText('Reportó: Cajera Norte')).toBeNull();
