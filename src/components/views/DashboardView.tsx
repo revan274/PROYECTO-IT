@@ -14,6 +14,8 @@ import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { FilterChip } from '../ui/FilterChip';
+import { Panel } from '../ui/Panel';
+import { panelSkin } from '../ui/panelSkin';
 import { ProgressBar } from '../ui/ProgressBar';
 import type { ProgressBarTone } from '../ui/ProgressBar';
 import { getSupplyHealthStatus } from '../../utils/appHelpers';
@@ -79,12 +81,11 @@ interface DashboardViewProps {
 }
 
 const KICKER = 'text-xs font-medium tracking-wide text-text-subtle';
-const CARD = 'rounded-(--radius-card) border border-border bg-surface shadow-(--shadow-card)';
 
 const healthTone = (health: number): string =>
   health >= 90 ? 'text-ok' : health >= 70 ? 'text-warning' : 'text-critical';
 
-interface PanelProps {
+interface DashboardPanelProps {
   kicker: string;
   title: string;
   action?: ReactNode;
@@ -92,18 +93,18 @@ interface PanelProps {
   children: ReactNode;
 }
 
-function Panel({ kicker, title, action, className = '', children }: PanelProps) {
+function DashboardPanel({ kicker, title, action, className = '', children }: DashboardPanelProps) {
   return (
-    <div className={`${CARD} p-4 sm:p-6 ${className}`}>
+    <Panel className={`min-w-0 p-4 sm:p-6 ${className}`}>
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className={KICKER}>{kicker}</p>
-          <h3 className="truncate text-lg font-semibold text-text">{title}</h3>
+          <h3 className="break-words text-lg font-semibold text-text">{title}</h3>
         </div>
         {action}
       </div>
       {children}
-    </div>
+    </Panel>
   );
 }
 
@@ -168,12 +169,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const stockLowCount = insumos.filter((i) => getSupplyHealthStatus(i) !== 'OK').length;
   const slaPct = dashboardSlaCompliancePct === null ? null : Math.min(100, Math.max(0, dashboardSlaCompliancePct));
   // El color significa estado: solo se aplica cuando el valor lo merece (tone) y es > 0.
+  const health = Number.isFinite(systemHealth) ? Math.min(100, Math.max(0, systemHealth)) : 0;
   const tiles = [
-    { key: 'activos', label: 'Activos', value: activos.length, note: 'Snapshot actual', dot: 'bg-text-subtle', tone: '', onClick: () => setView('inventory') },
-    { key: 'abiertos', label: 'Tickets abiertos', value: dashboardBacklogTickets.length, note: 'Backlog actual', dot: 'bg-info', tone: '', onClick: () => applyTicketFocus('ABIERTOS') },
-    { key: 'stock', label: 'Stock bajo', value: stockLowCount, note: 'Snapshot actual', dot: 'bg-warning', tone: 'text-warning', onClick: () => setView('supplies') },
-    { key: 'criticos', label: 'Críticos', value: dashboardBacklogCriticalTickets.length, note: 'Backlog actual', dot: 'bg-critical', tone: 'text-critical', onClick: () => applyTicketFocus('CRITICA') },
-    { key: 'sla', label: 'SLA vencido', value: dashboardBacklogSlaExpiredCount, note: 'Backlog actual', dot: 'bg-critical', tone: 'text-critical', onClick: () => applyTicketFocus('SLA') },
+    { key: 'abiertos', label: 'Tickets abiertos', value: dashboardBacklogTickets.length, note: 'Todos los períodos', dot: 'bg-info', tone: '', onClick: () => applyTicketFocus('ABIERTOS') },
+    { key: 'criticos', label: 'Críticos', value: dashboardBacklogCriticalTickets.length, note: 'Todos los períodos', dot: 'bg-critical', tone: 'text-critical', onClick: () => applyTicketFocus('CRITICA') },
+    { key: 'sla', label: 'SLA vencido', value: dashboardBacklogSlaExpiredCount, note: 'Todos los períodos', dot: 'bg-critical', tone: 'text-critical', onClick: () => applyTicketFocus('SLA') },
+    { key: 'stock', label: 'Stock bajo', value: stockLowCount, note: 'Situación actual', dot: 'bg-warning', tone: 'text-warning', onClick: () => setView('supplies') },
+    { key: 'activos', label: 'Activos', value: activos.length, note: 'Situación actual', dot: 'bg-text-subtle', tone: '', onClick: () => setView('inventory') },
   ];
   const risks = [
     { label: 'Sin responsable', value: activosSinResponsable, tone: 'text-critical', focus: 'SIN_RESP' as const },
@@ -183,12 +185,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   return (
     <div className="space-y-8">
-      <div className={`${CARD} flex flex-col gap-6 p-4 sm:p-6 md:flex-row md:items-center md:justify-between`}>
+      <Panel variant="glass" className="flex flex-col gap-6 p-4 sm:p-6 md:flex-row md:items-center md:justify-between">
         <div className="min-w-0">
-          <h2 className="mb-2 truncate text-xl font-semibold text-text">Estado del sistema</h2>
-          <p className="text-sm font-medium text-text-muted">Backlog actual | Período histórico: {dashboardWindow.label}</p>
+          <h2 className="mb-2 break-words text-xl font-semibold text-text">Estado del sistema</h2>
+          <p className="text-sm font-medium text-text-muted">Período: {dashboardWindow.label}</p>
           <p className={`mt-3 ${KICKER}`}>
-            Pendientes de todos los períodos: {dashboardBacklogTickets.length} | Críticos: {dashboardBacklogCriticalTickets.length} | Sin asignar: {dashboardUnassignedCount}
+            {dashboardBacklogTickets.length} {dashboardBacklogTickets.length === 1 ? 'ticket pendiente' : 'tickets pendientes'}, {dashboardBacklogCriticalTickets.length} {dashboardBacklogCriticalTickets.length === 1 ? 'crítico' : 'críticos'} y {dashboardUnassignedCount} sin asignar
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {DASHBOARD_RANGES.map((range) => (
@@ -203,20 +205,26 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             ))}
           </div>
         </div>
-        <div className="self-start text-left md:self-auto md:text-right">
-          <p className={`text-3xl font-semibold tabular-nums ${healthTone(systemHealth)}`}>{systemHealth}%</p>
-          <p className="text-xs text-text-subtle">Salud IT</p>
+        <div className="relative size-32 shrink-0 self-center">
+          <svg viewBox="0 0 120 120" role="img" aria-label={`Salud IT: ${health} %`} className={`size-full -rotate-90 ${healthTone(health)}`}>
+            <circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" strokeWidth="7" className="text-border" />
+            <circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round" pathLength="100" strokeDasharray={`${health} 100`} />
+          </svg>
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+            <p className={`text-3xl font-semibold tabular-nums ${healthTone(health)}`}>{health}%</p>
+            <p className="text-xs text-text-subtle">Salud IT</p>
+          </div>
         </div>
-      </div>
+      </Panel>
 
-      <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 xl:grid-cols-5">
+      <div role="group" aria-label="Indicadores del sistema" className="grid grid-cols-2 gap-4 sm:gap-6 xl:grid-cols-5">
         {tiles.map((tile) => (
           <Button
             key={tile.key}
             variant="plain"
             size="bare"
             onClick={tile.onClick}
-            className={`${CARD} w-full flex-col items-stretch justify-start p-4 text-left sm:p-6 transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand`}
+            className={`${panelSkin.glass} ${tile.key === 'abiertos' ? 'col-span-2 xl:col-span-1' : ''} min-w-0 w-full flex-col items-stretch justify-start p-4 text-left sm:p-6 transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand`}
           >
             <p className={`flex min-h-[2.5em] items-start gap-2 ${KICKER}`}>
               {tile.value !== 0 && <span aria-hidden="true" className={`mt-1 size-1.5 shrink-0 rounded-full ${tile.dot}`} />}
@@ -228,7 +236,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         ))}
       </div>
 
-      <section className="space-y-4" aria-labelledby="period-metrics-title">
+      <Panel className="space-y-4 p-4 sm:p-6" aria-labelledby="period-metrics-title">
         <div>
           <p className={KICKER}>Métricas del período</p>
           <h3 id="period-metrics-title" className="text-lg font-semibold text-text">Actividad histórica · {dashboardWindow.label}</h3>
@@ -240,17 +248,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             { label: 'Cerrados', value: dashboardClosedCount, trend: dashboardClosedTrend },
             { label: 'Cumplimiento SLA', value: dashboardSlaCompliancePct === null ? 'N/D' : `${dashboardSlaCompliancePct}%`, trend: dashboardSlaComplianceTrend },
           ].map((metric) => (
-            <div key={metric.label} className={`${CARD} p-4 sm:p-6`}>
+            <div key={metric.label} className="min-w-0">
               <p className={KICKER}>{metric.label}</p>
               <p className="mt-2 text-3xl font-semibold tabular-nums text-text">{metric.value}</p>
               <p className={`mt-2 text-xs font-medium ${metric.trend.toneClass}`}>{metric.trend.label}</p>
             </div>
           ))}
         </div>
-      </section>
+      </Panel>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-        <Panel
+        <DashboardPanel
           className="lg:col-span-2"
           kicker={`Actividad reciente | ${dashboardWindow.label}`}
           title="Últimos tickets del período"
@@ -298,10 +306,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <EmptyState icon={<Inbox size={20} />} title="Sin tickets" description="No hay tickets en el período seleccionado." />
             )}
           </div>
-        </Panel>
+        </DashboardPanel>
 
         <div className="space-y-6">
-          <Panel kicker="Carga operativa" title="Tickets por técnico">
+          <DashboardPanel kicker="Carga operativa" title="Tickets por técnico">
             <div className="space-y-3">
               {dashboardTopOwners.map(([owner, count]) => (
                 <div key={`owner-${owner}`} className="rounded-(--radius-control) border border-border bg-surface-sunken px-4 py-3">
@@ -330,9 +338,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 En proceso: {dashboardInProcessCount}
               </Button>
             </div>
-          </Panel>
+          </DashboardPanel>
 
-          <Panel kicker="Riesgos inventario" title="Atención prioritaria">
+          <DashboardPanel kicker="Riesgos inventario" title="Atención prioritaria">
             <div className="space-y-3">
               {risks.map((risk) => (
                 <Button
@@ -343,19 +351,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     setView('inventory');
                     applyInventoryFocus(risk.focus);
                   }}
-                  className="w-full rounded-(--radius-control) border border-border px-4 py-3 text-left hover:bg-surface-hover"
+                  className="w-full flex-col items-stretch gap-1 rounded-(--radius-control) border border-border px-4 py-3 text-left hover:bg-surface-hover"
                 >
                   <p className={KICKER}>{risk.label}</p>
                   <p className={`text-xl font-semibold tabular-nums ${risk.tone}`}>{risk.value}</p>
                 </Button>
               ))}
             </div>
-          </Panel>
+          </DashboardPanel>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-        <Panel kicker="Distribución de tickets" title={`Estado y sucursal (${dashboardWindow.label})`}>
+        <DashboardPanel kicker="Distribución de tickets" title={`Estado y sucursal (${dashboardWindow.label})`}>
           <div className="space-y-6">
             <div className="space-y-3">
               <p className={KICKER}>Por estado</p>
@@ -373,9 +381,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               )}
             </div>
           </div>
-        </Panel>
+        </DashboardPanel>
 
-        <Panel kicker="SLA y aging" title={`Cumplimiento y antigüedad (${dashboardWindow.label})`}>
+        <DashboardPanel kicker="SLA y antigüedad" title={`Cumplimiento y antigüedad (${dashboardWindow.label})`}>
           <div className="space-y-6">
             <div className="space-y-3 rounded-(--radius-control) border border-border bg-surface-sunken p-4">
               <div className="flex items-center justify-between">
@@ -383,20 +391,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <p className="text-xl font-semibold tabular-nums text-ok">{slaPct === null ? 'N/D' : `${slaPct}%`}</p>
               </div>
               <ProgressBar value={slaPct ?? 0} tone="ok" />
-              <div className="flex items-center justify-between text-xs font-medium text-text-subtle">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-text-subtle">
                 <span>Cumplidos: {dashboardSlaCompliantCount}</span>
                 <span>Incumplidos: {dashboardSlaTotalCount - dashboardSlaCompliantCount}</span>
                 <span>Evaluables: {dashboardSlaTotalCount}</span>
               </div>
             </div>
             <div className="space-y-3">
-              <p className={KICKER}>Aging tickets abiertos</p>
+              <p className={KICKER}>Antigüedad de tickets abiertos</p>
               {dashboardAgingBars.map((item) => (
                 <BarRow key={`aging-${item.label}`} label={item.label} count={item.count} max={dashboardAgingMax} tone="critical" />
               ))}
             </div>
           </div>
-        </Panel>
+        </DashboardPanel>
       </div>
     </div>
   );

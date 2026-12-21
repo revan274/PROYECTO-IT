@@ -1,6 +1,10 @@
 import type { ComponentProps } from 'react';
+import { panelSkin } from './panelSkin';
+import type { PanelVariant } from './panelSkin';
+
+export type PanelProps = ComponentProps<'section'> & { variant?: PanelVariant };
 
 /** Superficie compartida; el espaciado y la distribución pertenecen al consumidor. */
-export function Panel({ className = '', ...props }: ComponentProps<'section'>) {
-  return <section className={`rounded-(--radius-card) border border-border bg-surface shadow-(--shadow-card) ${className}`} {...props} />;
+export function Panel({ variant = 'solid', className = '', ...props }: PanelProps) {
+  return <section className={`${panelSkin[variant]} ${className}`} {...props} />;
 }

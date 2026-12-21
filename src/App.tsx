@@ -2060,7 +2060,7 @@ export default function App() {
 
 
   return (
-    <div className="min-h-screen flex font-sans overflow-x-hidden bg-surface-sunken text-text">
+    <div className="app-backdrop min-h-screen flex font-sans overflow-x-hidden bg-surface-sunken text-text">
       <AppSidebar
         navItems={visibleNavItems}
         sidebarOpen={sidebarOpen}

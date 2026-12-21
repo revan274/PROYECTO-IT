@@ -11,14 +11,14 @@
   /* Texto sobre relleno brand (no cambia entre temas) */
   --color-on-brand: #1f2937;
   /* Naranja usado como texto: oscurecido en claro para AA */
-  --color-brand-text: #c2410c;
+  --color-brand-text: #ad380a;
   /* Texto sobre rellenos de estado (critical/warning/ok/info), que son oscuros en claro */
   --color-on-state: #ffffff;
 
   /* Superficies y texto (cambian en .dark) */
   --color-surface: #ffffff;
   --color-surface-raised: #ffffff;
-  --color-surface-sunken: #f8fafc;
+  --color-surface-sunken: #eef2f7;
   /* Hover de elementos interactivos: en oscuro aclara, no oscurece */
   --color-surface-hover: #f1f5f9;
   --color-border: #e2e8f0;
@@ -26,7 +26,7 @@
   --color-border-strong: #848f9f;
   --color-text: #0f172a;
   --color-text-muted: #475569;
-  --color-text-subtle: #64748b;
+  --color-text-subtle: #4c596d;
   --color-toggle-thumb: #ffffff;
 
   /* Velo de modal: siempre oscurece, no se invierte entre temas */
@@ -37,19 +37,27 @@
   /* Estado */
   --color-critical: #b91c1c;
   --color-critical-soft: #fef2f2;
-  --color-warning: #b45309;
+  --color-warning: #9a4506;
   --color-warning-soft: #fffbeb;
-  --color-ok: #15803d;
+  --color-ok: #146c35;
   --color-ok-soft: #f0fdf4;
   --color-info: #1d4ed8;
   --color-info-soft: #eff6ff;
+
+  /* Vidrio sin desenfoque: el fondo solo contiene luces suaves. */
+  --color-glass: rgb(255 255 255 / 0.62);
+  --color-glass-rim: rgb(255 255 255 / 0.95);
+  --shadow-glass: inset 0 1px 0 #fff, 0 18px 36px -22px rgb(30 41 59 / 0.22);
+  --light-brand: rgb(245 130 32 / 0.18);
+  --light-green: rgb(140 198 63 / 0.14);
+  --light-blue: rgb(96 150 250 / 0.12);
 
   /* Tipografia */
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --font-display: 'Outfit', 'Inter', sans-serif;
 
   /* Radios */
-  --radius-card: 1rem;
+  --radius-card: 1.25rem;
   --radius-control: 0.625rem;
   --radius-pill: 9999px;
 
@@ -66,6 +74,12 @@ html.dark {
   color-scheme: dark;
   /* Escala de superficies con saltos perceptibles:
      lienzo -> tarjeta 1.13:1, tarjeta -> elevado 1.17:1, tarjeta -> hover 1.33:1 */
+  --color-glass: rgb(20 28 46 / 0.62);
+  --color-glass-rim: rgb(255 255 255 / 0.12);
+  --shadow-glass: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 18px 36px -22px rgb(0 0 0 / 0.6);
+  --light-brand: rgb(245 130 32 / 0.18);
+  --light-green: rgb(140 198 63 / 0.10);
+  --light-blue: rgb(96 150 250 / 0.18);
   --color-surface-sunken: #0a0f1c;
   --color-surface: #141c2e;
   --color-surface-raised: #1e2940;
@@ -74,7 +88,7 @@ html.dark {
   --color-border-strong: #64748b;
   --color-text: #e2e8f0;
   --color-text-muted: #cbd5e1;
-  --color-text-subtle: #94a3b8;
+  --color-text-subtle: #a5b2c4;
   /* Thumb oscuro: 10.9:1 sobre el track encendido (--color-ok) */
   --color-toggle-thumb: #0a0f1c;
   --color-focus: #fb923c;
@@ -178,5 +192,24 @@ textarea::placeholder {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Luces del lienzo: sin nodos, desenfoque ni animación adicionales. */
+.app-backdrop {
+  background-image:
+    radial-gradient(ellipse at top left, var(--light-brand), transparent 55%),
+    radial-gradient(ellipse at top right, var(--light-blue), transparent 55%),
+    radial-gradient(ellipse at 30% 100%, var(--light-green), transparent 55%);
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :root,
+  html.dark {
+    --color-glass: var(--color-surface);
+  }
+
+  .app-backdrop {
+    background-image: none;
   }
 }
