@@ -35,3 +35,17 @@ test('conserva sincronización, desconexión y bloqueo de notificaciones', () =>
   expect(screen.getByRole('button', { name: 'Las notificaciones no están disponibles en este navegador' }).getAttribute('disabled')).not.toBeNull();
   expect(screen.getByRole('button', { name: 'Cambiar a tema claro' })).toBeTruthy();
 });
+
+
+test.each(['light', 'dark'] as const)('identidad larga y sincronización conservan toda la información una sola vez en tema %s', (theme) => {
+  const p = props();
+  const nombre = 'Administración de demostración con un nombre de usuario muy largo para la prueba';
+  render(<AppHeader {...p} theme={theme} isSyncing sessionUser={{ rol: 'admin', nombre }} />);
+  expect(screen.getByText(nombre)).toBeTruthy();
+  expect(screen.getByText('Autor')).toBeTruthy();
+  expect(screen.getByText('admin')).toBeTruthy();
+  expect(screen.getByText('Conectado')).toBeTruthy();
+  expect(screen.getByText('Sincronizando...')).toBeTruthy();
+  expect(screen.getByText('AD')).toBeTruthy();
+  expect(screen.getAllByPlaceholderText('Buscar...')).toHaveLength(2);
+});

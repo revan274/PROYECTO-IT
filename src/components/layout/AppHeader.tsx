@@ -59,7 +59,7 @@ interface ConnectionPillProps {
 function ConnectionPill({ connected, isSyncing, lastSync }: ConnectionPillProps) {
   const tone = connected ? 'bg-ok-soft text-ok' : 'bg-warning-soft text-warning';
   return (
-    <div className={`flex items-center gap-2 rounded-(--radius-control) border border-border px-3 py-2 text-xs font-medium ${tone}`}>
+    <div className={`flex max-w-full flex-wrap items-center gap-2 rounded-(--radius-control) border border-border px-3 py-2 text-xs font-medium ${tone}`}>
       <span>{connected ? 'Conectado' : 'Sin conexión'}</span>
       {isSyncing && <span className="text-text-subtle">Sincronizando...</span>}
       {!isSyncing && lastSync && connected && <span className="hidden text-text-subtle sm:inline">({lastSync})</span>}
@@ -90,55 +90,41 @@ export function AppHeader({
       : 'Activar notificaciones push';
   return (
     <header className={`${panelSkin.glass} relative z-20 m-3 mb-0 shrink-0 px-3 py-2 sm:m-4 sm:mb-0 sm:px-4`}>
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <Button variant="plain" size="bare" className={`shrink-0 lg:hidden ${ICON_BUTTON}`} onClick={onOpenSidebar} aria-label="Abrir menú">
-              <Menu />
-            </Button>
-            <SearchBox value={searchTerm} onChange={onSearchChange} className="hidden max-w-md md:block" />
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2 sm:gap-4">
-            <Button
-              size="icon"
-              className={ICON_BUTTON}
-              onClick={onToggleTheme}
-              title={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
-            >
-              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-            </Button>
-            <Button
-              size="icon"
-              className={`${ICON_BUTTON} ${pushEnabled ? 'text-brand-text hover:text-brand-strong' : ''}`}
-              onClick={onTogglePushNotifications}
-              disabled={pushStatus === 'loading' || pushBlocked}
-              title={pushTitle}
-              aria-label={pushTitle}
-            >
-              {pushEnabled ? <Bell size={16} /> : <BellOff size={16} />}
-            </Button>
-            <div className="absolute bottom-2 left-3 sm:static"><ConnectionPill connected={backendConnected} isSyncing={isSyncing} lastSync={lastSync} /></div>
-            <div className="hidden text-right lg:block">
-              <p className="text-xs font-medium text-text-subtle">{sessionUser?.rol || 'sin rol'}</p>
-              <p className="text-sm font-semibold text-text">{sessionUser?.nombre || 'Invitado'}</p>
-              <p className="text-xs font-medium text-text-subtle">{authorBrand}</p>
-            </div>
-            <div className="flex size-11 items-center justify-center rounded-full border border-border bg-brand-soft text-sm font-semibold text-brand-text sm:size-12">
-              {sessionUser?.nombre?.slice(0, 2).toUpperCase() || 'IT'}
-            </div>
+      <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] items-center gap-x-2 gap-y-3 sm:gap-x-4 lg:grid-cols-[minmax(6rem,1fr)_auto_auto_minmax(0,auto)_auto]">
+        <Button variant="plain" size="bare" className={`col-start-1 row-start-1 lg:hidden ${ICON_BUTTON}`} onClick={onOpenSidebar} aria-label="Abrir menú">
+          <Menu />
+        </Button>
+        <SearchBox value={searchTerm} onChange={onSearchChange} className="col-start-2 row-start-1 hidden max-w-md md:block lg:col-start-1" />
+        <Button
+          size="icon"
+          className={`col-start-3 row-start-1 lg:col-start-2 ${ICON_BUTTON}`}
+          onClick={onToggleTheme}
+          title={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+        >
+          {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+        </Button>
+        <Button
+          size="icon"
+          className={`col-start-4 row-start-1 lg:col-start-3 ${ICON_BUTTON} ${pushEnabled ? 'text-brand-text hover:text-brand-strong' : ''}`}
+          onClick={onTogglePushNotifications}
+          disabled={pushStatus === 'loading' || pushBlocked}
+          title={pushTitle}
+          aria-label={pushTitle}
+        >
+          {pushEnabled ? <Bell size={16} /> : <BellOff size={16} />}
+        </Button>
+        <div className="col-span-full row-start-3 flex min-w-0 flex-wrap items-center justify-between gap-3 md:row-start-2 lg:col-span-1 lg:col-start-4 lg:row-start-1 lg:justify-end">
+          <ConnectionPill connected={backendConnected} isSyncing={isSyncing} lastSync={lastSync} />
+          <div className="ml-auto min-w-0 max-w-full text-right wrap-anywhere sm:max-w-64">
+            <p className="text-xs font-medium text-text-subtle">{sessionUser?.rol || 'sin rol'}</p>
+            <p className="text-sm font-semibold text-text">{sessionUser?.nombre || 'Invitado'}</p>
+            <p className="text-xs font-medium text-text-subtle">{authorBrand}</p>
           </div>
         </div>
-
-        <SearchBox value={searchTerm} onChange={onSearchChange} className="md:hidden" />
-
-        <div className="flex items-center justify-end gap-3 text-xs font-medium lg:hidden">
-          <div className="min-w-0 text-right max-sm:max-w-[calc(100%_-_7.5rem)]">
-            <p className="truncate text-text-subtle">{sessionUser?.rol || 'sin rol'}</p>
-            <p className="truncate text-text">{sessionUser?.nombre || 'Invitado'}</p>
-            <p className="text-text-subtle">{authorBrand}</p>
-          </div>
+        <div className="col-start-5 row-start-1 flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-brand-soft text-sm font-semibold text-brand-text sm:size-12">
+          {sessionUser?.nombre?.slice(0, 2).toUpperCase() || 'IT'}
         </div>
+        <SearchBox value={searchTerm} onChange={onSearchChange} className="col-span-full row-start-2 md:hidden" />
       </div>
     </header>
   );
