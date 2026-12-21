@@ -16,7 +16,6 @@ test('valida fechas reales, bisiestos, nombres, duplicados y máximo de 200 sin 
     [{ fecha: '2026-12-25', nombre: ' ' }], [{ fecha: '2026-12-25', nombre: 'a'.repeat(81) }],
     Array.from({ length: 201 }, () => days[0])]) {
     assert.equal(validateNonWorkingDays(value).ok, false);
-    assert.throws(() => normalizeNonWorkingDays(value));
   }
   const twoHundred = Array.from({ length: 200 }, (_, index) => ({ fecha: new Date(Date.UTC(2026, 0, index + 1)).toISOString().slice(0, 10), nombre: 'a'.repeat(80) }));
   assert.equal(normalizeNonWorkingDays(twoHundred).length, 200);
@@ -65,4 +64,27 @@ test('las pausas conservan el calendario guardado; legacy sin copia usa el catá
   };
   assert.equal(close(withSnapshot, db).minutosPausados, 660, 'jueves 2h y viernes 9h con su calendario original');
   assert.equal(close(legacy, db).minutosPausados, 120, 'legacy omite el viernes con el calendario actual');
+});
+
+test('lectura tolerante: conserva válidos, primera fecha repetida y máximo 200, sin mutar la entrada', () => {
+  for (const value of [null, {}, 'texto', undefined]) {
+    assert.doesNotThrow(() => normalizeNonWorkingDays(value));
+    assert.deepEqual(normalizeNonWorkingDays(value), []);
+  }
+  const mixed = [null, {}, 'texto', { fecha: '2026-02-31', nombre: 'Irreal' },
+    { fecha: '2026-01-01', nombre: '' }, { fecha: '2026-01-02', nombre: 'x'.repeat(81) },
+    { fecha: '2026-12-25', nombre: ' Primera ' }, { fecha: '2026-12-25', nombre: 'Duplicada' },
+    { fecha: '2026-01-01', nombre: 'Año nuevo' }];
+  const before = structuredClone(mixed);
+  const expected = [{ fecha: '2026-01-01', nombre: 'Año nuevo' }, { fecha: '2026-12-25', nombre: 'Primera' }];
+  assert.deepEqual(normalizeNonWorkingDays(mixed), expected);
+  assert.deepEqual(normalizeCatalogState({ diasNoLaborables: mixed }).diasNoLaborables, expected);
+  assert.deepEqual(buildSlaCalendar({}, mixed).holidays, expected.map((day) => day.fecha));
+  assert.deepEqual(mixed, before);
+  const oversized = Array.from({ length: 205 }, (_, index) => ({
+    fecha: new Date(Date.UTC(2026, 0, index + 1)).toISOString().slice(0, 10), nombre: 'Válido',
+  }));
+  assert.deepEqual(normalizeNonWorkingDays([null, ...oversized]), oversized.slice(0, 200));
+  assert.equal(validateNonWorkingDays(mixed).ok, false);
+  assert.equal(validateNonWorkingDays(oversized).ok, false);
 });

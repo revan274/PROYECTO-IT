@@ -3367,3 +3367,56 @@ test('días no laborables #14: API estricta, preservación y los cuatro compromi
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('días no laborables #14b: login y bootstrap toleran datos dañados; PATCH sigue estricto y el aviso no se repite', { concurrency: false }, async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'mesa-it-damaged-days-'));
+  const previousRuntime = serverRuntime;
+  const previousDbFile = dbFilePath;
+  const valid = [{ fecha: '2026-01-01', nombre: 'Año nuevo' }, { fecha: '2026-12-25', nombre: 'Navidad' }];
+  const mixed = [null, { fecha: '2026-02-31', nombre: 'CONTENIDO_PRIVADO_NO_LOG' },
+    { fecha: '2026-01-02', nombre: ' ' }, { fecha: '2026-01-03', nombre: 'x'.repeat(81) },
+    valid[1], { fecha: '2026-12-25', nombre: 'Duplicada' }, valid[0]];
+  try {
+    for (const [index, stored] of [mixed, null].entries()) {
+      let runtime;
+      try {
+        dbFilePath = path.join(dir, 'db-' + index + '.json');
+        const fixture = buildFixtureDb();
+        fixture.catalogos.diasNoLaborables = stored;
+        await writeFile(dbFilePath, JSON.stringify(fixture), 'utf8');
+        runtime = await startTestServer(dbFilePath, path.join(dir, 'attachments-' + index), {
+          extraEnv: { SLA_WATCH_ENABLE: 'false' },
+        });
+        serverRuntime = runtime;
+        const session = await login(ADMIN_USER.username, ADMIN_PASSWORD);
+        const expected = stored === null ? [] : valid;
+        for (let read = 0; read < 3; read += 1) {
+          // Vuelve a dejar el valor dañado para probar lecturas repetidas aunque login lo normalice al escribir.
+          const current = await readPersistedDb();
+          current.catalogos.diasNoLaborables = stored;
+          await writeFile(dbFilePath, JSON.stringify(current), 'utf8');
+          const bootstrap = await requestJson('/api/bootstrap', { token: session.token });
+          assert.equal(bootstrap.response.status, 200);
+          assert.deepEqual(bootstrap.data.catalogos.diasNoLaborables, expected);
+        }
+        for (const invalid of [mixed, null, {}, 'texto', [...valid, valid[0]], Array.from({ length: 201 }, () => valid[0])]) {
+          const before = await readFile(dbFilePath, 'utf8');
+          const rejected = await requestJson('/api/catalogos', { method: 'PATCH', token: session.token,
+            body: { diasNoLaborables: invalid } });
+          assert.equal(rejected.response.status, 400);
+          assert.equal(await readFile(dbFilePath, 'utf8'), before);
+        }
+        const warnings = runtime.getLogs().split('\n').filter((line) => line.includes('[dias-no-laborables]'));
+        assert.equal(warnings.length, 1, 'una advertencia por proceso, no en cada lectura');
+        assert.equal(warnings[0].trim(), '[dias-no-laborables] Entradas omitidas al leer: ' + (stored === null ? 1 : 5) + '.');
+        assert.equal(runtime.getLogs().includes('CONTENIDO_PRIVADO_NO_LOG'), false);
+      } finally {
+        await stopTestServer(runtime?.child);
+      }
+    }
+  } finally {
+    serverRuntime = previousRuntime;
+    dbFilePath = previousDbFile;
+    await rm(dir, { recursive: true, force: true });
+  }
+});

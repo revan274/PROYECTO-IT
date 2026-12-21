@@ -433,3 +433,21 @@ test('un fallo de envío queda en el ledger, no tumba la pasada y permite el rei
   assert.equal(retry.pendientesDeEscalar, 0);
   assert.equal(intentos, 3, 'no repite el ticket enviado con éxito');
 });
+
+test('lectura mixta no rompe el vigilante y conserva los días válidos sin reservar ni enviar', async () => {
+  const caso = prepararPasada([vencido(), ticket({ id: 2 })]);
+  caso.db.catalogos = { diasNoLaborables: [null, { fecha: '2026-02-31', nombre: 'Inválida' },
+    { fecha: '2026-09-09', nombre: 'Asueto' }, { fecha: '2026-09-09', nombre: 'Repetida' }] };
+  const before = structuredClone(caso.db);
+  const ledger = ledgerQueSiempreConcede();
+  const holiday = await caso.pasar({ ledger });
+  assert.equal(holiday.motivo, 'fuera-de-jornada');
+  assert.equal(holiday.error, undefined);
+  assert.deepEqual(caso.envios, []);
+  assert.deepEqual(ledger.reclamados, []);
+  assert.deepEqual(caso.db, before);
+  const nextDay = await caso.pasar({ ledger, ahoraMs: MIERCOLES_10H + DIA });
+  assert.equal(nextDay.error, undefined);
+  assert.equal(nextDay.escalados, 2);
+  assert.equal(caso.envios.length, 2);
+});

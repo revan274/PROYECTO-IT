@@ -22,11 +22,22 @@ export function validateNonWorkingDays(value) {
   return { ok: true, days: days.sort((a, b) => a.fecha.localeCompare(b.fecha)) };
 }
 
-/** Ausencia es catálogo vacío; una lista corrupta no se descarta silenciosamente. */
-export function normalizeNonWorkingDays(value = []) {
-  const result = validateNonWorkingDays(value);
-  if (!result.ok) throw new TypeError(result.error);
-  return result.days;
+/** Lectura tolerante: omite entradas inválidas, conserva la primera fecha válida y limita a 200.
+ * La escritura debe usar validateNonWorkingDays para rechazar el conjunto completo si es inválido.
+ */
+export function normalizeNonWorkingDays(value) {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set();
+  const days = [];
+  for (const entry of value) {
+    if (!isRealCalendarDate(entry?.fecha)) continue;
+    const nombre = typeof entry.nombre === 'string' ? entry.nombre.trim() : '';
+    if (!nombre || nombre.length > 80 || seen.has(entry.fecha)) continue;
+    seen.add(entry.fecha);
+    days.push({ fecha: entry.fecha, nombre });
+    if (days.length === MAX_NON_WORKING_DAYS) break;
+  }
+  return days.sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
 
 export function formatNonWorkingDayDate(fecha) {

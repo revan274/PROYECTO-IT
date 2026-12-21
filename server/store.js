@@ -362,6 +362,9 @@ function normalizeCatalogRole(value) {
   };
 }
 
+// El documento puede leerse muchas veces por petición; avisar solo una vez por proceso.
+let warnedAboutNonWorkingDays = false;
+
 function normalizeCatalogs(catalogos) {
   const source = catalogos && typeof catalogos === 'object' ? catalogos : {};
 
@@ -403,7 +406,16 @@ function normalizeCatalogs(catalogos) {
   });
   const roles = DEFAULT_ROLE_CATALOG.map((role) => roleMap.get(role.value)).filter(Boolean);
 
-  return { sucursales, cargos, roles, diasNoLaborables: normalizeNonWorkingDays(source.diasNoLaborables), ...normalizeTicketClassificationCatalogs(source) };
+  const diasNoLaborables = normalizeNonWorkingDays(source.diasNoLaborables);
+  // Un valor presente que no es lista cuenta como una entrada descartada; ausencia no es daño.
+  const omitted = Array.isArray(source.diasNoLaborables)
+    ? source.diasNoLaborables.length - diasNoLaborables.length
+    : Number(source.diasNoLaborables !== undefined);
+  if (omitted > 0 && !warnedAboutNonWorkingDays) {
+    warnedAboutNonWorkingDays = true;
+    console.warn('[dias-no-laborables] Entradas omitidas al leer: ' + omitted + '.');
+  }
+  return { sucursales, cargos, roles, diasNoLaborables, ...normalizeTicketClassificationCatalogs(source) };
 }
 
 function normalizeSupply(item) {
