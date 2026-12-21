@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
-import { applyRetailTicketCatalogs, updateTicketClassificationCatalogs } from '../../api/catalogs';
+import { applyRetailTicketCatalogs, updateTicketClassificationCatalogs, updateNonWorkingDays } from '../../api/catalogs';
+import type { NonWorkingDay } from '../../../shared/non-working-days.js';
 import type { TicketAreaCatalogItem, TicketCategoryCatalogItem } from '../../types/app';
 import type { RefreshAppData, ShowToast } from '../../types/actionDependencies';
 import { getApiErrorMessage } from '../../utils/api';
@@ -63,5 +64,21 @@ export function useCatalogActions({
     }
   }, [backendConnected, canManageCatalogs, refreshAppData, showToast]);
 
-  return { saveTicketClassificationCatalogs, applyRetailClassificationCatalogs };
+  const saveNonWorkingDays = useCallback(async (days: NonWorkingDay[]): Promise<boolean> => {
+    if (!canManageCatalogs || !backendConnected) {
+      showToast('Guardar días no laborables requiere permiso de administración y conexión con el backend', 'warning');
+      return false;
+    }
+    try {
+      await updateNonWorkingDays(days);
+      await refreshAppData?.({ silent: true, force: true });
+      showToast('Días no laborables actualizados', 'success');
+      return true;
+    } catch (error) {
+      showToast(getApiErrorMessage(error) || 'No se pudieron guardar los días no laborables', 'error');
+      return false;
+    }
+  }, [backendConnected, canManageCatalogs, refreshAppData, showToast]);
+
+  return { saveTicketClassificationCatalogs, applyRetailClassificationCatalogs, saveNonWorkingDays };
 }

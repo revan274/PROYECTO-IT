@@ -5,6 +5,7 @@ import { mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promise
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { after, before, test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -261,10 +262,10 @@ async function waitForServer(baseUrl, child, getLogs) {
   throw new Error(`El servidor de integracion no estuvo listo a tiempo.\n${getLogs()}`);
 }
 
-async function startTestServer(dbFile, attachmentsDir) {
+async function startTestServer(dbFile, attachmentsDir, { execArgv = [], extraEnv = {} } = {}) {
   const port = await reservePort();
   let logs = '';
-  const child = spawn(process.execPath, ['server/main.js'], {
+  const child = spawn(process.execPath, [...execArgv, 'server/main.js'], {
     cwd: process.cwd(),
     env: {
       ...process.env,
@@ -282,6 +283,7 @@ async function startTestServer(dbFile, attachmentsDir) {
       // La suite completa envía ráfagas de peticiones; el límite de producción no cambia.
       RATE_LIMIT_MAX: '10000',
       AUTH_DISALLOW_DEMO_PASSWORDS: 'false',
+      ...extraEnv,
     },
     stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
   });
@@ -3261,4 +3263,160 @@ test('legacy #13: reenviar el username actual con otro campo guarda sin vincular
     const audit = db.auditoria.find((entry) => entry.accion === 'Edición Usuario' && entry.entidadId === owner.id);
     assert.equal(Object.hasOwn(audit.meta || {}, 'legacyTicketsLinked'), false);
   });
+});
+
+test('días no laborables #14: API estricta, preservación y los cuatro compromisos SLA usan el catálogo del mismo estado', { concurrency: false }, async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'mesa-it-days-'));
+  const previousRuntime = serverRuntime;
+  const previousDbFile = dbFilePath;
+  let runtime;
+  try {
+    const clockPath = path.join(dir, 'clock.mjs');
+    await writeFile(clockPath, `const OriginalDate = Date;
+      const now = OriginalDate.parse('2026-12-24T21:00:00.000Z');
+      globalThis.Date = class extends OriginalDate {
+        constructor(...args) { if (args.length) super(...args); else super(now); }
+        static now() { return now; }
+      };`, 'utf8');
+    dbFilePath = path.join(dir, 'db.json');
+    await writeFile(dbFilePath, JSON.stringify(buildFixtureDb()), 'utf8');
+    runtime = await startTestServer(dbFilePath, path.join(dir, 'attachments'), {
+      execArgv: ['--import', pathToFileURL(clockPath).href],
+      extraEnv: { SLA_TIMEZONE: 'America/Mexico_City', SLA_HOLIDAYS: '2026-12-31', SLA_POLICY_VERSION: '', SLA_WATCH_ENABLE: 'false' },
+    });
+    serverRuntime = runtime;
+    const admin = await login(ADMIN_USER.username, ADMIN_PASSWORD);
+    const days = [{ fecha: '2026-12-25', nombre: 'Navidad' }];
+    const patch = (body, token = admin.token) => requestJson('/api/catalogos', { method: 'PATCH', token, body });
+    assert.equal((await requestJson('/api/bootstrap', { token: admin.token })).data.catalogos.diasNoLaborables.length, 0);
+    // Normaliza la semilla antes de comparar el documento completo tras rechazos.
+    assert.equal((await patch({ diasNoLaborables: [] })).response.status, 200);
+    for (const invalid of [null, {}, 'x', [null], [{ fecha: '2026-02-31', nombre: 'Fecha inválida' }],
+      [{ fecha: '2026-02-29', nombre: 'No bisiesto' }], [{ fecha: '2026-12-25', nombre: '' }],
+      [{ fecha: '2026-12-25', nombre: 'a'.repeat(81) }], [...days, ...days], Array.from({ length: 201 }, () => days[0])]) {
+      const before = await readFile(dbFilePath, 'utf8');
+      const rejected = await patch({ diasNoLaborables: invalid });
+      assert.equal(rejected.response.status, 400, JSON.stringify(rejected.data));
+      assert.ok(rejected.data.error);
+      assert.equal(await readFile(dbFilePath, 'utf8'), before);
+    }
+    const beforeTickets = (await readPersistedDb()).tickets;
+    const saved = await patch({ diasNoLaborables: days });
+    assert.equal(saved.response.status, 200);
+    assert.deepEqual(saved.data.diasNoLaborables, days);
+    assert.deepEqual((await readPersistedDb()).tickets, beforeTickets, 'no recalcula expedientes existentes');
+    const addedAudit = (await readPersistedDb()).auditoria.find((entry) => entry.accion === 'Catálogos Actualizados');
+    assert.deepEqual(addedAudit.meta.diasNoLaborables, { agregadas: ['2026-12-25'], quitadas: [] });
+    for (const key of ['sucursales', 'cargos', 'roles', 'areas', 'categorias']) {
+      const changed = await patch({ [key]: saved.data[key] });
+      assert.equal(changed.response.status, 200, key);
+      assert.deepEqual(changed.data.diasNoLaborables, days, key);
+    }
+    const retail = await requestJson('/api/catalogos/clasificacion/retail', { method: 'POST', token: admin.token });
+    assert.equal(retail.response.status, 200);
+    assert.deepEqual(retail.data.catalogos.diasNoLaborables, days);
+    for (const [user, password] of [[TECH_USER, TECH_PASSWORD], [READONLY_USER, READONLY_PASSWORD], [REQUESTER_USER, REQUESTER_PASSWORD]]) {
+      const session = await login(user.username, password);
+      assert.equal((await patch({ diasNoLaborables: [] }, session.token)).response.status, 403, user.rol);
+    }
+    const manager = await requestJson('/api/users', { method: 'POST', token: admin.token, body: {
+      nombre: 'Gerente Fechas', username: 'gerente.fechas', password: 'Gerente.Fechas.123', rol: 'gerente', sucursal: 'TJ01', cargo: CARGO_CATALOG[0],
+    } });
+    assert.equal(manager.response.status, 201);
+    const managerSession = await login('gerente.fechas', 'Gerente.Fechas.123');
+    assert.equal((await patch({ diasNoLaborables: [] }, managerSession.token)).response.status, 403);
+    const body = { tipoSolicitud: 'SOLICITUD_SERVICIO', descripcion: 'Servicio durante Navidad', sucursal: 'TJ01', prioridad: 'ALTA', atencionTipo: 'REMOTO' };
+    const created = await requestJson('/api/tickets', { method: 'POST', token: admin.token, body });
+    assert.equal(created.response.status, 201, JSON.stringify(created.data));
+    assert.equal(created.data.fechaLimite, '2026-12-28T17:00:00.000Z');
+    assert.deepEqual(created.data.slaActual.calendario.feriados, ['2026-12-25', '2026-12-31']);
+    const historical = await requestJson('/api/tickets/historical', { method: 'POST', token: admin.token,
+      body: { ...body, estado: 'Abierto', fechaCreacion: '2026-12-24T21:00:00.000Z' } });
+    assert.equal(historical.response.status, 201, JSON.stringify(historical.data));
+    assert.equal(historical.data.fechaLimite, created.data.fechaLimite);
+    const atCreation = (await readPersistedDb()).tickets;
+    assert.equal((await patch({ diasNoLaborables: [] })).response.status, 200);
+    assert.deepEqual((await readPersistedDb()).tickets, atCreation);
+    const removedAudit = (await readPersistedDb()).auditoria.find((entry) => entry.accion === 'Catálogos Actualizados');
+    assert.deepEqual(removedAudit.meta.diasNoLaborables, { agregadas: [], quitadas: ['2026-12-25'] });
+    await requestJson(`/api/tickets/${created.data.id}`, { method: 'PATCH', token: admin.token, body: { prioridad: 'MEDIA' } });
+    const changed = await requestJson(`/api/tickets/${created.data.id}`, { method: 'PATCH', token: admin.token, body: { prioridad: 'ALTA' } });
+    assert.equal(changed.response.status, 200);
+    assert.equal(changed.data.fechaLimite, '2026-12-25T20:00:00.000Z');
+    assert.deepEqual(changed.data.slaActual.calendario.feriados, ['2026-12-31']);
+    const reprioritize = await requestJson('/api/tickets', { method: 'POST', token: admin.token, body: { ...body, prioridad: 'MEDIA' } });
+    assert.equal(reprioritize.response.status, 201);
+    await patch({ diasNoLaborables: days });
+    const withDays = await requestJson(`/api/tickets/${reprioritize.data.id}`, { method: 'PATCH', token: admin.token, body: { prioridad: 'ALTA' } });
+    assert.equal(withDays.response.status, 200);
+    assert.equal(withDays.data.fechaLimite, '2026-12-28T17:00:00.000Z');
+    assert.deepEqual(withDays.data.slaActual.calendario.feriados, ['2026-12-25', '2026-12-31']);
+    await requestJson(`/api/tickets/${created.data.id}`, { method: 'PATCH', token: admin.token, body: { estado: 'En Proceso' } });
+    const resolved = await requestJson(`/api/tickets/${created.data.id}/resolve`, { method: 'PATCH', token: admin.token, body: { solucionAplicada: 'Prueba terminada' } });
+    assert.equal(resolved.response.status, 200, JSON.stringify(resolved.data));
+    await patch({ diasNoLaborables: days });
+    const reopened = await requestJson(`/api/tickets/${created.data.id}`, { method: 'PATCH', token: admin.token,
+      body: { estado: 'Abierto', motivoReapertura: 'Validar calendario de reapertura' } });
+    assert.equal(reopened.response.status, 200, JSON.stringify(reopened.data));
+    assert.equal(reopened.data.fechaLimite, '2026-12-28T17:00:00.000Z');
+    assert.deepEqual(reopened.data.slaActual.calendario.feriados, ['2026-12-25', '2026-12-31']);
+  } finally {
+    await stopTestServer(runtime?.child);
+    serverRuntime = previousRuntime;
+    dbFilePath = previousDbFile;
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('días no laborables #14b: login y bootstrap toleran datos dañados; PATCH sigue estricto y el aviso no se repite', { concurrency: false }, async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'mesa-it-damaged-days-'));
+  const previousRuntime = serverRuntime;
+  const previousDbFile = dbFilePath;
+  const valid = [{ fecha: '2026-01-01', nombre: 'Año nuevo' }, { fecha: '2026-12-25', nombre: 'Navidad' }];
+  const mixed = [null, { fecha: '2026-02-31', nombre: 'CONTENIDO_PRIVADO_NO_LOG' },
+    { fecha: '2026-01-02', nombre: ' ' }, { fecha: '2026-01-03', nombre: 'x'.repeat(81) },
+    valid[1], { fecha: '2026-12-25', nombre: 'Duplicada' }, valid[0]];
+  try {
+    for (const [index, stored] of [mixed, null].entries()) {
+      let runtime;
+      try {
+        dbFilePath = path.join(dir, 'db-' + index + '.json');
+        const fixture = buildFixtureDb();
+        fixture.catalogos.diasNoLaborables = stored;
+        await writeFile(dbFilePath, JSON.stringify(fixture), 'utf8');
+        runtime = await startTestServer(dbFilePath, path.join(dir, 'attachments-' + index), {
+          extraEnv: { SLA_WATCH_ENABLE: 'false' },
+        });
+        serverRuntime = runtime;
+        const session = await login(ADMIN_USER.username, ADMIN_PASSWORD);
+        const expected = stored === null ? [] : valid;
+        for (let read = 0; read < 3; read += 1) {
+          // Vuelve a dejar el valor dañado para probar lecturas repetidas aunque login lo normalice al escribir.
+          const current = await readPersistedDb();
+          current.catalogos.diasNoLaborables = stored;
+          await writeFile(dbFilePath, JSON.stringify(current), 'utf8');
+          const bootstrap = await requestJson('/api/bootstrap', { token: session.token });
+          assert.equal(bootstrap.response.status, 200);
+          assert.deepEqual(bootstrap.data.catalogos.diasNoLaborables, expected);
+        }
+        for (const invalid of [mixed, null, {}, 'texto', [...valid, valid[0]], Array.from({ length: 201 }, () => valid[0])]) {
+          const before = await readFile(dbFilePath, 'utf8');
+          const rejected = await requestJson('/api/catalogos', { method: 'PATCH', token: session.token,
+            body: { diasNoLaborables: invalid } });
+          assert.equal(rejected.response.status, 400);
+          assert.equal(await readFile(dbFilePath, 'utf8'), before);
+        }
+        const warnings = runtime.getLogs().split('\n').filter((line) => line.includes('[dias-no-laborables]'));
+        assert.equal(warnings.length, 1, 'una advertencia por proceso, no en cada lectura');
+        assert.equal(warnings[0].trim(), '[dias-no-laborables] Entradas omitidas al leer: ' + (stored === null ? 1 : 5) + '.');
+        assert.equal(runtime.getLogs().includes('CONTENIDO_PRIVADO_NO_LOG'), false);
+      } finally {
+        await stopTestServer(runtime?.child);
+      }
+    }
+  } finally {
+    serverRuntime = previousRuntime;
+    dbFilePath = previousDbFile;
+    await rm(dir, { recursive: true, force: true });
+  }
 });

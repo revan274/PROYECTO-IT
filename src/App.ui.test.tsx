@@ -1070,6 +1070,35 @@ describe('App UI flow', () => {
     expect(within(row).getByText('Gerente de sucursal')).toBeTruthy();
   });
 
+  test('admin guarda días desde Usuarios y conserva el borrador mostrando el error real del servidor', async () => {
+    const bootstrap = buildAdminBootstrap();
+    let days: Array<{ fecha: string; nombre: string }> = [];
+    let fail = true;
+    installFetchMock([
+      { method: 'POST', path: '/api/auth/login', response: { user: ADMIN_USER, token: 'days-admin', loggedAt: '2026-12-24T12:00:00Z' } },
+      { method: 'GET', path: '/api/bootstrap', response: () => ({ ...bootstrap, catalogos: { ...BASE_CATALOGS, diasNoLaborables: days } }) },
+      { method: 'PATCH', path: '/api/catalogos', response: (_input: string | URL | Request, init?: RequestInit) => {
+        if (fail) return createJsonResponse({ error: 'No se pudo guardar el calendario de la tienda.' }, 400);
+        days = JSON.parse(String(init?.body)).diasNoLaborables;
+        return { ...BASE_CATALOGS, diasNoLaborables: days };
+      } },
+    ]);
+    renderApp(); fillLoginForm(ADMIN_USER.username, 'Admin.Ui.123');
+    await screen.findByText('Conectado');
+    fireEvent.click(screen.getByRole('link', { name: /^Usuarios$/i }));
+    const section = within(await screen.findByRole('region', { name: 'Días no laborables' }));
+    fireEvent.change(section.getByLabelText('Fecha'), { target: { value: '2026-12-25' } });
+    fireEvent.change(section.getByLabelText('Nombre'), { target: { value: 'Navidad' } });
+    fireEvent.click(section.getByRole('button', { name: 'Agregar día' }));
+    await screen.findByText('No se pudo guardar el calendario de la tienda.');
+    expect((section.getByLabelText('Nombre') as HTMLInputElement).value).toBe('Navidad');
+    expect((section.getByLabelText('Fecha') as HTMLInputElement).value).toBe('2026-12-25');
+    fail = false;
+    fireEvent.click(section.getByRole('button', { name: 'Agregar día' }));
+    await section.findByRole('button', { name: 'Quitar 25 de diciembre de 2026, Navidad' });
+    expect(days).toEqual([{ fecha: '2026-12-25', nombre: 'Navidad' }]);
+  });
+
   test('con cargo Gerente y otro rol, el formulario avisa que solo verá sus propios tickets sin cambiar el rol', async () => {
     const bootstrap = buildAdminBootstrap();
     installFetchMock([

@@ -1,6 +1,7 @@
 import { normalizePushSubscription } from './modules/push-notifications.js';
 import { linkTicketAssets } from '../shared/asset-relations.js';
 import { getTicketRequesterId } from '../shared/ticket-ownership.js';
+import { normalizeNonWorkingDays } from '../shared/non-working-days.js';
 import { migrateLegacyTicketClassification, normalizeTicketClassificationCatalogs } from '../shared/ticket-classification.js';
 import { promises as fs } from 'node:fs';
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
@@ -361,6 +362,9 @@ function normalizeCatalogRole(value) {
   };
 }
 
+// El documento puede leerse muchas veces por petición; avisar solo una vez por proceso.
+let warnedAboutNonWorkingDays = false;
+
 function normalizeCatalogs(catalogos) {
   const source = catalogos && typeof catalogos === 'object' ? catalogos : {};
 
@@ -402,7 +406,16 @@ function normalizeCatalogs(catalogos) {
   });
   const roles = DEFAULT_ROLE_CATALOG.map((role) => roleMap.get(role.value)).filter(Boolean);
 
-  return { sucursales, cargos, roles, ...normalizeTicketClassificationCatalogs(source) };
+  const diasNoLaborables = normalizeNonWorkingDays(source.diasNoLaborables);
+  // Un valor presente que no es lista cuenta como una entrada descartada; ausencia no es daño.
+  const omitted = Array.isArray(source.diasNoLaborables)
+    ? source.diasNoLaborables.length - diasNoLaborables.length
+    : Number(source.diasNoLaborables !== undefined);
+  if (omitted > 0 && !warnedAboutNonWorkingDays) {
+    warnedAboutNonWorkingDays = true;
+    console.warn('[dias-no-laborables] Entradas omitidas al leer: ' + omitted + '.');
+  }
+  return { sucursales, cargos, roles, diasNoLaborables, ...normalizeTicketClassificationCatalogs(source) };
 }
 
 function normalizeSupply(item) {

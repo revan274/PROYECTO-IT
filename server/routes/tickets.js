@@ -344,7 +344,7 @@ router.post('/', requireAuth, async (req, res, next) => {
       if (!supplyUsage.ok) return supplyUsage;
 
       const createdAtIso = new Date().toISOString();
-      const slaAssignment = createSlaAssignment(prioridad, Date.parse(createdAtIso), createdAtIso);
+      const slaAssignment = createSlaAssignment(prioridad, Date.parse(createdAtIso), createdAtIso, db);
       const ticket = {
         id: nextId(db),
         tipoSolicitud,
@@ -618,7 +618,7 @@ router.post('/historical', requireAuth, async (req, res, next) => {
         }));
       }
 
-      const slaAssignment = createSlaAssignment(prioridad, fechaCreacion.getTime(), createdAtIso);
+      const slaAssignment = createSlaAssignment(prioridad, fechaCreacion.getTime(), createdAtIso, db);
       const ticket = {
         id: nextId(db),
         tipoSolicitud,
@@ -837,6 +837,7 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
           ticket.prioridad,
           Number.isFinite(cycleStartedAt) ? cycleStartedAt : Date.now(),
           changedAt,
+          db,
         );
         assignSlaToCurrentCycle(ticket, slaAssignment, {
           fecha: changedAt,
@@ -850,10 +851,10 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
       const stateChanged = !!estado && estado !== previousState;
       const milestoneAt = new Date().toISOString();
       const reopeningSla = isTicketReopening(previousState, ticket.estado)
-        ? createSlaAssignment(ticket.prioridad, Date.parse(milestoneAt), milestoneAt)
+        ? createSlaAssignment(ticket.prioridad, Date.parse(milestoneAt), milestoneAt, db)
         : null;
       const waitEvent = stateChanged && (previousState === 'En Espera' || ticket.estado === 'En Espera')
-        ? recordTicketWaitTransition(ticket, previousState, milestoneAt, waitReason, Number(req.authUser.id))
+        ? recordTicketWaitTransition(ticket, previousState, milestoneAt, waitReason, Number(req.authUser.id), db)
         : null;
       recordTicketMilestones(ticket, previousState, milestoneAt, reopeningSla);
 
@@ -1082,7 +1083,7 @@ router.patch('/:id/resolve', requireAuth, async (req, res, next) => {
       Object.assign(ticket, resolution);
       ticket.estado = 'Resuelto';
       const resolvedAt = new Date().toISOString();
-      recordTicketWaitTransition(ticket, previousState, resolvedAt, null, Number(req.authUser.id));
+      recordTicketWaitTransition(ticket, previousState, resolvedAt, null, Number(req.authUser.id), db);
       recordTicketMilestones(ticket, previousState, resolvedAt);
       ticket.historial = Array.isArray(ticket.historial) ? ticket.historial : [];
       ticket.historial.unshift(historyEvent({

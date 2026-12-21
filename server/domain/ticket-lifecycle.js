@@ -145,9 +145,9 @@ export function assignSlaToCurrentCycle(ticket, assignment, revision = null) {
   return current;
 }
 
-function calendarForAssignment(assignment) {
+function calendarForAssignment(assignment, db) {
   const snapshot = assignment?.calendario;
-  if (!snapshot) return getSlaCalendar();
+  if (!snapshot) return getSlaCalendar(db);
   return {
     timeZone: snapshot.zonaHoraria,
     schedule: snapshot.jornada,
@@ -156,7 +156,7 @@ function calendarForAssignment(assignment) {
 }
 
 /** Abre/cierra una espera y aplica la regla explícita de pausa del motivo seleccionado. */
-export function recordTicketWaitTransition(ticket, previousState, timestamp, waitReason = null, actorId = null) {
+export function recordTicketWaitTransition(ticket, previousState, timestamp, waitReason = null, actorId = null, db) {
   const current = syncTicketCycle(ticket);
   current.esperas = Array.isArray(current.esperas) ? current.esperas : [];
 
@@ -185,7 +185,7 @@ export function recordTicketWaitTransition(ticket, previousState, timestamp, wai
   wait.fechaFin = timestamp;
   wait.minutosPausados = 0;
   if (wait.pausaSla && current.slaAsignado?.fechaLimite) {
-    const calendar = calendarForAssignment(current.slaAsignado);
+    const calendar = calendarForAssignment(current.slaAsignado, db);
     const pausedMinutes = businessMinutesBetween(Date.parse(wait.fechaInicio), Date.parse(timestamp), calendar);
     wait.minutosPausados = pausedMinutes;
     if (pausedMinutes > 0) {

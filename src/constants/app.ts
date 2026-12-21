@@ -142,6 +142,7 @@ export const USER_CARGO_LABEL_BY_VALUE: Record<string, string> = (() => {
   return labels;
 })();
 export const DEFAULT_CATALOGS: CatalogState = {
+  diasNoLaborables: [],
   sucursales: TICKET_BRANCHES.map((branch) => ({ ...branch, activo: true })),
   cargos: USER_CARGO_OPTIONS.map((item) => item.label),
   roles: [

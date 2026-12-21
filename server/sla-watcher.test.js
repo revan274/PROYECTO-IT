@@ -189,6 +189,24 @@ test('un feriado cargado apaga la jornada de ese dia', () => {
   assert.equal(isWithinBusinessHours(MIERCOLES_10H, conFeriado), false);
 });
 
+test('un día del catálogo lee la base pero no reserva ni envía avisos o escalamientos; al siguiente día hábil sí', async () => {
+  let lecturas = 0;
+  const envios = [];
+  const ledger = ledgerQueSiempreConcede();
+  const tickets = [ticket({ id: 1, fechaLimite: '2026-09-09T16:30:00Z' }), ticket({ id: 2, fechaLimite: '2026-09-09T15:00:00Z' })];
+  const options = { leerDb: async () => { lecturas += 1; return { tickets, users: [], catalogos: { diasNoLaborables: [{ fecha: '2026-09-09', nombre: 'Acuerdo del negocio' }] } }; },
+    ledger, calendario: DEFAULT_BUSINESS_CALENDAR, enviar: async (aviso) => { envios.push(aviso); return { sent: true }; }, log: () => {} };
+  assert.equal((await revisarSlaUnaVez({ ...options, ahoraMs: MIERCOLES_3H })).motivo, 'fuera-de-jornada');
+  assert.equal(lecturas, 0);
+  assert.equal((await revisarSlaUnaVez({ ...options, ahoraMs: MIERCOLES_10H })).motivo, 'fuera-de-jornada');
+  assert.equal(lecturas, 1);
+  assert.deepEqual(ledger.reclamados, []);
+  assert.deepEqual(envios, []);
+  const next = await revisarSlaUnaVez({ ...options, ahoraMs: MIERCOLES_10H + 86_400_000 });
+  assert.equal(next.escalados, 2);
+  assert.equal(envios.length, 2);
+});
+
 const DIA = 24 * 60 * MINUTO;
 const ADMIN = { id: 10, nombre: 'Ana Admin', rol: 'admin', activo: true, email: 'ana@losgigantes.mx' };
 const TECNICO = { id: 20, nombre: 'Tono Tecnico', rol: 'tecnico', activo: true, email: 'tono@losgigantes.mx' };
@@ -414,4 +432,22 @@ test('un fallo de envío queda en el ledger, no tumba la pasada y permite el rei
   assert.equal(retry.escalados, 1);
   assert.equal(retry.pendientesDeEscalar, 0);
   assert.equal(intentos, 3, 'no repite el ticket enviado con éxito');
+});
+
+test('lectura mixta no rompe el vigilante y conserva los días válidos sin reservar ni enviar', async () => {
+  const caso = prepararPasada([vencido(), ticket({ id: 2 })]);
+  caso.db.catalogos = { diasNoLaborables: [null, { fecha: '2026-02-31', nombre: 'Inválida' },
+    { fecha: '2026-09-09', nombre: 'Asueto' }, { fecha: '2026-09-09', nombre: 'Repetida' }] };
+  const before = structuredClone(caso.db);
+  const ledger = ledgerQueSiempreConcede();
+  const holiday = await caso.pasar({ ledger });
+  assert.equal(holiday.motivo, 'fuera-de-jornada');
+  assert.equal(holiday.error, undefined);
+  assert.deepEqual(caso.envios, []);
+  assert.deepEqual(ledger.reclamados, []);
+  assert.deepEqual(caso.db, before);
+  const nextDay = await caso.pasar({ ledger, ahoraMs: MIERCOLES_10H + DIA });
+  assert.equal(nextDay.error, undefined);
+  assert.equal(nextDay.escalados, 2);
+  assert.equal(caso.envios.length, 2);
 });

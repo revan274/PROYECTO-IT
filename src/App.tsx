@@ -1018,7 +1018,7 @@ export default function App() {
     setUserActionLoadingId,
     resetNewUserForm,
   });
-  const { saveTicketClassificationCatalogs, applyRetailClassificationCatalogs } = useCatalogActions({
+  const { saveTicketClassificationCatalogs, applyRetailClassificationCatalogs, saveNonWorkingDays } = useCatalogActions({
     backendConnected,
     canManageCatalogs: canManageUsers,
     refreshAppData: refreshData,
@@ -2478,6 +2478,9 @@ export default function App() {
                   renderLazyView(
                     'Cargando Usuarios...',
                     <LazyUsersView
+                      nonWorkingDays={catalogos.diasNoLaborables}
+                      saveNonWorkingDays={saveNonWorkingDays}
+                      today={new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date(liveNow))}
                       canManageUsers={canManageUsers}
                       users={users}
                       activeUsersCount={activeUsersCount}
