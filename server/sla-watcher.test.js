@@ -189,6 +189,24 @@ test('un feriado cargado apaga la jornada de ese dia', () => {
   assert.equal(isWithinBusinessHours(MIERCOLES_10H, conFeriado), false);
 });
 
+test('un día del catálogo lee la base pero no reserva ni envía avisos o escalamientos; al siguiente día hábil sí', async () => {
+  let lecturas = 0;
+  const envios = [];
+  const ledger = ledgerQueSiempreConcede();
+  const tickets = [ticket({ id: 1, fechaLimite: '2026-09-09T16:30:00Z' }), ticket({ id: 2, fechaLimite: '2026-09-09T15:00:00Z' })];
+  const options = { leerDb: async () => { lecturas += 1; return { tickets, users: [], catalogos: { diasNoLaborables: [{ fecha: '2026-09-09', nombre: 'Acuerdo del negocio' }] } }; },
+    ledger, calendario: DEFAULT_BUSINESS_CALENDAR, enviar: async (aviso) => { envios.push(aviso); return { sent: true }; }, log: () => {} };
+  assert.equal((await revisarSlaUnaVez({ ...options, ahoraMs: MIERCOLES_3H })).motivo, 'fuera-de-jornada');
+  assert.equal(lecturas, 0);
+  assert.equal((await revisarSlaUnaVez({ ...options, ahoraMs: MIERCOLES_10H })).motivo, 'fuera-de-jornada');
+  assert.equal(lecturas, 1);
+  assert.deepEqual(ledger.reclamados, []);
+  assert.deepEqual(envios, []);
+  const next = await revisarSlaUnaVez({ ...options, ahoraMs: MIERCOLES_10H + 86_400_000 });
+  assert.equal(next.escalados, 2);
+  assert.equal(envios.length, 2);
+});
+
 const DIA = 24 * 60 * MINUTO;
 const ADMIN = { id: 10, nombre: 'Ana Admin', rol: 'admin', activo: true, email: 'ana@losgigantes.mx' };
 const TECNICO = { id: 20, nombre: 'Tono Tecnico', rol: 'tecnico', activo: true, email: 'tono@losgigantes.mx' };

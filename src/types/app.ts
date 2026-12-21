@@ -587,6 +587,7 @@ export interface TicketCategoryCatalogItem {
 }
 
 export interface CatalogState {
+  diasNoLaborables: import('../../shared/non-working-days.js').NonWorkingDay[];
   sucursales: CatalogBranch[];
   cargos: string[];
   roles: CatalogRole[];

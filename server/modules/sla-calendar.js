@@ -6,6 +6,7 @@
 import { DEFAULT_BUSINESS_CALENDAR, addBusinessHours } from '../../shared/business-calendar.js';
 import { SLA_POLICY_HOURS } from '../../shared/ticket-rules.js';
 import { createHash } from 'node:crypto';
+import { normalizeNonWorkingDays } from '../../shared/non-working-days.js';
 
 const ISO_DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
@@ -17,12 +18,21 @@ export function parseHolidayList(raw) {
     .filter((value) => ISO_DATE.test(value));
 }
 
-export function buildSlaCalendar(env = process.env) {
-  return Object.freeze({
+export function buildSlaCalendar(env = process.env, diasNoLaborables = []) {
+  return withNonWorkingDays(Object.freeze({
     ...DEFAULT_BUSINESS_CALENDAR,
     timeZone: String(env.SLA_TIMEZONE || DEFAULT_BUSINESS_CALENDAR.timeZone),
     holidays: Object.freeze(parseHolidayList(env.SLA_HOLIDAYS)),
-  });
+  }), diasNoLaborables);
+}
+
+/** Combina sin modificar el calendario base ni las evidencias ya asignadas. */
+export function withNonWorkingDays(calendar, days = []) {
+  const dates = normalizeNonWorkingDays(days).map((day) => day.fecha);
+  if (!dates.length) return calendar;
+  const holidays = [...new Set([...calendar.holidays, ...dates])].sort();
+  if (JSON.stringify(holidays) === JSON.stringify(calendar.holidays)) return calendar;
+  return Object.freeze({ ...calendar, holidays: Object.freeze(holidays) });
 }
 
 const SLA_CALENDAR = buildSlaCalendar();
@@ -42,8 +52,20 @@ function cloneSchedule(schedule) {
  * afectan el vencimiento. Así, cambiar zona, feriados, jornada u horas produce
  * una versión distinta sin depender de que alguien recuerde actualizarla.
  */
-export function buildSlaPolicyDefinition(env = process.env) {
-  const calendar = buildSlaCalendar(env);
+export function buildSlaPolicyDefinition(env = process.env, diasNoLaborables = []) {
+  const base = buildSlaCalendar(env);
+  const version = String(env.SLA_POLICY_VERSION || '').trim().slice(0, 80);
+  return effectivePolicy(base, policyForCalendar(base, version), withNonWorkingDays(base, diasNoLaborables), version);
+}
+
+function effectivePolicy(base, basePolicy, calendar, configuredVersion) {
+  if (base === calendar) return basePolicy;
+  const previous = [...new Set(base.holidays)].sort();
+  const sameDates = JSON.stringify(previous) === JSON.stringify(calendar.holidays);
+  return policyForCalendar(calendar, configuredVersion || (sameDates ? basePolicy.version : ''));
+}
+
+function policyForCalendar(calendar, configuredVersion) {
   const definition = {
     horasPorPrioridad: { ...SLA_POLICY_HOURS },
     calendario: {
@@ -52,7 +74,6 @@ export function buildSlaPolicyDefinition(env = process.env) {
       feriados: [...calendar.holidays],
     },
   };
-  const configuredVersion = String(env.SLA_POLICY_VERSION || '').trim().slice(0, 80);
   const generatedVersion = createHash('sha256')
     .update(JSON.stringify(definition))
     .digest('hex')
@@ -64,13 +85,15 @@ export function buildSlaPolicyDefinition(env = process.env) {
 }
 
 const SLA_POLICY = buildSlaPolicyDefinition();
+const CONFIGURED_POLICY_VERSION = String(process.env.SLA_POLICY_VERSION || '').trim().slice(0, 80);
 
-export function getSlaCalendar() {
-  return SLA_CALENDAR;
+export function getSlaCalendar(db) {
+  return withNonWorkingDays(SLA_CALENDAR, db?.catalogos?.diasNoLaborables);
 }
 
-export function getSlaPolicyDefinition() {
-  return SLA_POLICY;
+export function getSlaPolicyDefinition(db) {
+  const calendar = getSlaCalendar(db);
+  return effectivePolicy(SLA_CALENDAR, SLA_POLICY, calendar, CONFIGURED_POLICY_VERSION);
 }
 
 /** Crea la evidencia del compromiso SLA asignado a un ciclo. */

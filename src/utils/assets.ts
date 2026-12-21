@@ -1,3 +1,4 @@
+import { normalizeNonWorkingDays } from '../../shared/non-working-days.js';
 import {
   DEFAULT_CATALOGS,
   TICKET_BRANCH_LABEL_BY_CODE,
@@ -320,7 +321,7 @@ export function normalizeCatalogState(value?: Partial<CatalogState>): CatalogSta
     }
   ));
 
-  return { sucursales, cargos, roles, ...normalizeTicketClassificationCatalogs(value) };
+  return { sucursales, cargos, roles, diasNoLaborables: normalizeNonWorkingDays(value?.diasNoLaborables), ...normalizeTicketClassificationCatalogs(value) };
 }
 
 export function calculateAssetRiskSummary(activos: Activo[]): AssetRiskSummary {

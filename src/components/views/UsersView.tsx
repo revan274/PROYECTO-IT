@@ -7,6 +7,9 @@ import { Field } from '../ui/Field';
 import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
 import { TicketClassificationCatalogManager } from '../catalogs/TicketClassificationCatalogManager';
+import { NonWorkingDaysManager } from '../catalogs/NonWorkingDaysManager';
+import type { NonWorkingDay } from '../../../shared/non-working-days.js';
+import { can } from '../../utils/roles';
 import type {
   CatalogBranch,
   TicketAreaCatalogItem,
@@ -22,6 +25,9 @@ import { normalizeForCompare } from '../../utils/format';
 const MANAGER_ROLE_HINT_ID = 'user-form-rol-hint';
 
 interface UsersViewProps {
+  nonWorkingDays?: NonWorkingDay[];
+  saveNonWorkingDays?: (days: NonWorkingDay[]) => Promise<boolean>;
+  today?: string;
   canManageUsers: boolean;
   users: UserItem[];
   activeUsersCount: number;
@@ -61,6 +67,9 @@ interface UsersViewProps {
 }
 
 export const UsersView: React.FC<UsersViewProps> = ({
+  nonWorkingDays = [],
+  saveNonWorkingDays,
+  today = '',
   canManageUsers,
   users,
   activeUsersCount,
@@ -122,6 +131,8 @@ export const UsersView: React.FC<UsersViewProps> = ({
             onSave={saveTicketClassificationCatalogs}
             onApplyRetail={applyRetailClassificationCatalogs}
           />
+          {saveNonWorkingDays && <NonWorkingDaysManager days={nonWorkingDays} today={today}
+            canManage={can(sessionUser?.rol, 'catalogos.manage')} onSave={saveNonWorkingDays} />}
           <div className={`${cardClass} overflow-hidden`}>
             <div className="p-4 sm:p-6 border-b border-border flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>

@@ -1,6 +1,7 @@
 import { linkTicketAssets, resolveAssetBranchCode } from '../shared/asset-relations.js';
 import { normalizeAssetArea } from '../shared/asset-identity.js';
 import { getMissingRetailTicketClassification } from '../shared/ticket-classification.js';
+import { validateNonWorkingDays } from '../shared/non-working-days.js';
 import { isRestrictedViewer } from './domain/roles.js';
 import { existsSync, readdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -1038,7 +1039,10 @@ app.patch('/api/catalogos', requireAuth, async (req, res, next) => {
     const hasRoleUpdate = req.body?.roles !== undefined;
     const hasAreaUpdate = req.body?.areas !== undefined;
     const hasCategoryUpdate = req.body?.categorias !== undefined;
-    if (!hasBranchUpdate && !hasCargoUpdate && !hasRoleUpdate && !hasAreaUpdate && !hasCategoryUpdate) {
+    const hasDaysUpdate = req.body?.diasNoLaborables !== undefined;
+    const daysResult = hasDaysUpdate ? validateNonWorkingDays(req.body.diasNoLaborables) : null;
+    if (daysResult && !daysResult.ok) return res.status(400).json({ error: daysResult.error });
+    if (!hasBranchUpdate && !hasCargoUpdate && !hasRoleUpdate && !hasAreaUpdate && !hasCategoryUpdate && !hasDaysUpdate) {
       return res.status(400).json({ error: 'No hay cambios de catálogos para aplicar.' });
     }
 
@@ -1066,6 +1070,7 @@ app.patch('/api/catalogos', requireAuth, async (req, res, next) => {
         roles: hasRoleUpdate ? req.body.roles : current.roles,
         areas: hasAreaUpdate ? req.body.areas : current.areas,
         categorias: hasCategoryUpdate ? req.body.categorias : current.categorias,
+        diasNoLaborables: hasDaysUpdate ? daysResult.days : current.diasNoLaborables,
       };
       const normalized = normalizeCatalogState(nextDraft);
 
@@ -1094,6 +1099,10 @@ app.patch('/api/catalogos', requireAuth, async (req, res, next) => {
           return code && !retainedCodes.has(code);
         }))) return { ok: false, code: 'BRANCH_IN_USE' };
       db.catalogos = normalized;
+      const previousDays = new Set(current.diasNoLaborables.map((day) => day.fecha));
+      const nextDays = new Set(normalized.diasNoLaborables.map((day) => day.fecha));
+      const agregadas = [...nextDays].filter((fecha) => !previousDays.has(fecha));
+      const quitadas = [...previousDays].filter((fecha) => !nextDays.has(fecha));
       pushAuditWithContext(db, req, {
         accion: 'Catálogos Actualizados',
         item: `Sucursales: ${normalized.sucursales.length} | Áreas: ${normalized.areas.length} | Categorías: ${normalized.categorias.length}`,
@@ -1101,6 +1110,7 @@ app.patch('/api/catalogos', requireAuth, async (req, res, next) => {
         usuario,
         modulo: 'otros',
         entidad: 'catálogo',
+        meta: agregadas.length || quitadas.length ? { diasNoLaborables: { agregadas, quitadas } } : undefined,
       });
       return { ok: true, catalogos: normalized };
     });

@@ -1,6 +1,7 @@
 import { normalizePushSubscription } from './modules/push-notifications.js';
 import { linkTicketAssets } from '../shared/asset-relations.js';
 import { getTicketRequesterId } from '../shared/ticket-ownership.js';
+import { normalizeNonWorkingDays } from '../shared/non-working-days.js';
 import { migrateLegacyTicketClassification, normalizeTicketClassificationCatalogs } from '../shared/ticket-classification.js';
 import { promises as fs } from 'node:fs';
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
@@ -402,7 +403,7 @@ function normalizeCatalogs(catalogos) {
   });
   const roles = DEFAULT_ROLE_CATALOG.map((role) => roleMap.get(role.value)).filter(Boolean);
 
-  return { sucursales, cargos, roles, ...normalizeTicketClassificationCatalogs(source) };
+  return { sucursales, cargos, roles, diasNoLaborables: normalizeNonWorkingDays(source.diasNoLaborables), ...normalizeTicketClassificationCatalogs(source) };
 }
 
 function normalizeSupply(item) {

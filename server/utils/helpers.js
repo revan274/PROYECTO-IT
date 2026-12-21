@@ -14,7 +14,7 @@ import {
   SLA_POLICY_HOURS,
   TICKET_STATES,
 } from '../../shared/ticket-rules.js';
-import { calcSlaDueDate, createSlaAssignment as createSlaAssignmentSnapshot } from '../modules/sla-calendar.js';
+import { calcSlaDueDate, createSlaAssignment as createSlaAssignmentSnapshot, getSlaPolicyDefinition } from '../modules/sla-calendar.js';
 import {
   ADMIN_ONLY_PERMISSIONS,
   TICKET_AUTHOR_PERMISSIONS,
@@ -23,6 +23,7 @@ import {
 import { normalizeTicketClassificationCatalogs } from '../../shared/ticket-classification.js';
 import { isCommentHistoryEntry } from '../../shared/ticket-history.js';
 import { ticketBelongsToRequester } from '../../shared/ticket-ownership.js';
+import { normalizeNonWorkingDays } from '../../shared/non-working-days.js';
 
 export { DEFAULT_ROLE_CATALOG, USER_ROLES };
 export { TICKET_STATES };
@@ -276,8 +277,8 @@ export function calcDueDate(prioridad, baseMs = Date.now()) {
   return calcSlaDueDate(prioridad, baseMs);
 }
 
-export function createSlaAssignment(prioridad, baseMs = Date.now(), assignedAt = new Date().toISOString()) {
-  return createSlaAssignmentSnapshot(prioridad, baseMs, assignedAt);
+export function createSlaAssignment(prioridad, baseMs = Date.now(), assignedAt = new Date().toISOString(), db) {
+  return createSlaAssignmentSnapshot(prioridad, baseMs, assignedAt, getSlaPolicyDefinition(db));
 }
 
 export function isSlaBreached(ticket) {
@@ -680,7 +681,7 @@ export function normalizeCatalogState(input) {
     .map((role) => roleMap.get(role.value))
     .filter(Boolean);
 
-  return { sucursales, cargos, roles, ...normalizeTicketClassificationCatalogs(source) };
+  return { sucursales, cargos, roles, diasNoLaborables: normalizeNonWorkingDays(source.diasNoLaborables), ...normalizeTicketClassificationCatalogs(source) };
 }
 
 export function getCatalogsFromDb(db) {

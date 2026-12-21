@@ -14,7 +14,7 @@
 import { isWithinBusinessHours } from '../../shared/business-calendar.js';
 import { roleHasPermission } from '../../shared/permissions.js';
 import { CLOSED_STATES } from '../utils/helpers.js';
-import { getSlaCalendar } from './sla-calendar.js';
+import { getSlaCalendar, withNonWorkingDays } from './sla-calendar.js';
 import {
   avisar, MOTIVOS, destinatariosDeDifusion, esUsuarioDeAtencion,
 } from './ticket-notifications.js';
@@ -122,6 +122,9 @@ export async function revisarSlaUnaVez({
     }
 
     const db = await leerDb();
+    if (!isWithinBusinessHours(ahoraMs, withNonWorkingDays(calendario, db?.catalogos?.diasNoLaborables))) {
+      return { ...resumen, motivo: 'fuera-de-jornada' };
+    }
     const candidatos = ticketsPorVencer(db?.tickets, ahoraMs, minutos);
     const escalables = escalamientoHabilitado ? ticketsParaEscalar(db?.tickets, ahoraMs, { graciaMin, antiguedadMaxDias }) : [];
     resumen.revisados = candidatos.length + escalables.length;

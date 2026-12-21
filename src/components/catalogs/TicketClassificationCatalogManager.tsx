@@ -7,6 +7,7 @@ import { Field } from '../ui/Field';
 import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
 import { ConfirmDialog } from '../modals/ConfirmDialog';
+import { Panel } from '../ui/Panel';
 
 interface TicketClassificationCatalogManagerProps {
   areas: TicketAreaCatalogItem[];
@@ -95,7 +96,7 @@ export function TicketClassificationCatalogManager({
   };
 
   return (
-    <section className="rounded-(--radius-card) border border-border bg-surface p-6 shadow-(--shadow-card)">
+    <Panel className="p-6">
       <div className="mb-6">
         <p className="text-xs font-semibold text-text-subtle">Configuración de tickets</p>
         <h4 className="text-xl font-semibold text-text">Áreas y categorías</h4>
@@ -230,6 +231,6 @@ export function TicketClassificationCatalogManager({
         <Save size={16} /> {isSaving ? 'Guardando...' : 'Guardar catálogos'}
       </Button>
       </fieldset>
-    </section>
+    </Panel>
   );
 }
