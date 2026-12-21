@@ -1,5 +1,6 @@
 import { normalizePushSubscription } from './modules/push-notifications.js';
 import { linkTicketAssets } from '../shared/asset-relations.js';
+import { getTicketRequesterId } from '../shared/ticket-ownership.js';
 import { migrateLegacyTicketClassification, normalizeTicketClassificationCatalogs } from '../shared/ticket-classification.js';
 import { promises as fs } from 'node:fs';
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
@@ -317,8 +318,7 @@ function normalizeTicket(ticket) {
   copy.sucursal = text(copy.sucursal).toUpperCase();
   // Preserve unknown historical branch codes for integrity review.
   copy.departamento = text(copy.departamento).toUpperCase();
-  const requesterUserId = Math.trunc(Number(copy.requesterUserId ?? copy.solicitadoPorId));
-  copy.requesterUserId = Number.isSafeInteger(requesterUserId) && requesterUserId > 0 ? requesterUserId : null;
+  copy.requesterUserId = getTicketRequesterId(copy);
   copy.solicitadoPorId = copy.requesterUserId;
   const createdByUserId = Math.trunc(Number(copy.createdByUserId));
   copy.createdByUserId = Number.isSafeInteger(createdByUserId) && createdByUserId > 0 ? createdByUserId : null;

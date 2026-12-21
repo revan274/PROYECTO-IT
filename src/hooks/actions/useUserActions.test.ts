@@ -1,4 +1,5 @@
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
+import type { FormEvent } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 
 import type { UserFormState, UserItem, UserSession } from '../../types/app';
@@ -32,17 +33,19 @@ const SESION: UserSession = {
   departamento: 'IT',
 };
 
-function montar() {
+function montar(overrides: Partial<Parameters<typeof useUserActions>[0]> = {}) {
   const setNewUserForm = vi.fn();
   const setIsCreatingUser = vi.fn();
   const setEditingUserId = vi.fn();
+  const showToast = vi.fn();
+  const resetNewUserForm = vi.fn();
 
   const { result } = renderHook(() => useUserActions({
     sessionUser: SESION,
     users: [USUARIO],
     backendConnected: true,
     refreshAppData: null,
-    showToast: vi.fn(),
+    showToast,
     showConfirm: null,
     canManageUsers: true,
     isValidUserBranch: () => true,
@@ -52,11 +55,31 @@ function montar() {
     setIsCreatingUser,
     setEditingUserId,
     setUserActionLoadingId: vi.fn(),
-    resetNewUserForm: vi.fn(),
+    resetNewUserForm,
+    ...overrides,
   }));
 
-  return { result, setNewUserForm, setIsCreatingUser, setEditingUserId };
+  return { result, setNewUserForm, setIsCreatingUser, setEditingUserId, showToast, resetNewUserForm };
 }
+
+test.each([null, 7])('el formulario muestra el 409 del servidor y conserva el borrador al guardar usuario %s', async (editingUserId) => {
+  const message = 'Ese nombre de usuario aparece en tickets antiguos sin dueño identificado. Elige otro.';
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: message }), {
+    status: 409, headers: { 'Content-Type': 'application/json' },
+  })));
+  try {
+    const { result, showToast, resetNewUserForm } = montar({ editingUserId, users: [], newUserForm: {
+      ...FORM_VACIO, nombre: 'Cuenta Nueva', username: 'legacy.orphan.13', departamento: 'IT', password: 'Password.Nueva.123',
+    } });
+    await act(async () => {
+      expect(await result.current.handleCreateUser({ preventDefault: vi.fn() } as unknown as FormEvent<HTMLFormElement>)).toBe(false);
+    });
+    expect(showToast).toHaveBeenCalledWith(message, 'error');
+    expect(resetNewUserForm).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 describe('handleEditUser', () => {
   // El boton de guardar lee `isCreatingUser` para deshabilitarse y mostrar "Guardando...".

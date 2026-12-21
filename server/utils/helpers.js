@@ -22,6 +22,7 @@ import {
 } from '../../shared/permissions.js';
 import { normalizeTicketClassificationCatalogs } from '../../shared/ticket-classification.js';
 import { isCommentHistoryEntry } from '../../shared/ticket-history.js';
+import { ticketBelongsToRequester } from '../../shared/ticket-ownership.js';
 
 export { DEFAULT_ROLE_CATALOG, USER_ROLES };
 export { TICKET_STATES };
@@ -372,26 +373,7 @@ export function canCreateTicketsByRole(role) {
 }
 
 export function ticketBelongsToUser(ticket, user) {
-  if (!ticket || !user) return false;
-
-  // El id del solicitante es la autoridad. `solicitadoPorId` queda como alias
-  // compatible mientras se migran expedientes anteriores.
-  const userId = Number(user.id);
-  const ticketUserId = Number(ticket.requesterUserId ?? ticket.solicitadoPorId);
-  if (Number.isFinite(ticketUserId)) {
-    return Number.isFinite(userId) && userId === ticketUserId;
-  }
-
-  // Sin id: identidad fuerte por username (no por nombre visible, ambiguo por homonimia).
-  const usernameKey = normalizeTextKey(user.username);
-  const ticketUsernameKey = normalizeTextKey(ticket.solicitadoPorUsername);
-  if (ticketUsernameKey) {
-    return !!usernameKey && usernameKey === ticketUsernameKey;
-  }
-
-  // Registros legacy sin id NI username: se niega el acceso (fail-closed) en lugar de
-  // confiar en el nombre visible, que es forjable por colisión de homónimos.
-  return false;
+  return ticketBelongsToRequester(ticket, user);
 }
 
 function ticketIsVisibleToUser(ticket, user) {

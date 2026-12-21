@@ -12,6 +12,7 @@
 
 import assert from 'node:assert/strict';
 import { test, describe } from 'node:test';
+import { getTicketRequesterId, ticketBelongsToRequester } from '../shared/ticket-ownership.js';
 
 import {
   ticketBelongsToUser,
@@ -25,6 +26,38 @@ const SOLICITANTE = {
   username: 'aperez',
   rol: 'solicitante',
 };
+
+test('legacy #13: ids null activan el respaldo por username sin conceder acceso por nombre visible', () => {
+  const legacy = { requesterUserId: null, solicitadoPorId: null, solicitadoPorUsername: ' APEREZ ', solicitadoPor: SOLICITANTE.nombre };
+  assert.equal(ticketBelongsToUser(legacy, SOLICITANTE), true);
+  assert.equal(ticketBelongsToUser({ ...legacy, solicitadoPorUsername: 'otro' }, SOLICITANTE), false);
+  assert.equal(ticketBelongsToUser({ ...legacy, requesterUserId: 78 }, SOLICITANTE), false);
+  assert.equal(ticketBelongsToUser({ ...legacy, solicitadoPorUsername: '' }, SOLICITANTE), false);
+});
+
+test('legacy #13: ids vacíos nunca convierten al usuario cero o sin id en dueño', () => {
+  const legacy = { requesterUserId: null, solicitadoPorId: null };
+  for (const id of [0, undefined, null, '', -1, 0.5]) {
+    assert.equal(ticketBelongsToUser(legacy, { id }), false);
+  }
+});
+
+test('legacy #13: el extractor solo admite ids enteros seguros positivos y respeta el campo vigente', () => {
+  for (const value of [null, undefined, '', '  ', 0, '0', -1, '-77', 77.5, '77.5', 'no numérico', NaN,
+    Infinity, Number.MAX_SAFE_INTEGER + 1, true, [], {}, Symbol('id')]) {
+    assert.equal(getTicketRequesterId({ requesterUserId: value, solicitadoPorId: null }), null);
+  }
+  for (const value of [77, '77', ' 77 ', Number.MAX_SAFE_INTEGER]) {
+    assert.equal(getTicketRequesterId({ requesterUserId: value }), Number(value));
+    assert.equal(getTicketRequesterId({ requesterUserId: null, solicitadoPorId: value }), Number(value));
+  }
+  assert.equal(getTicketRequesterId({ requesterUserId: 78, solicitadoPorId: 77 }), 78);
+  assert.equal(getTicketRequesterId({ requesterUserId: 0, solicitadoPorId: 77 }), null);
+  assert.equal(getTicketRequesterId(null), null);
+  assert.equal(getTicketRequesterId(undefined), null);
+  assert.equal(ticketBelongsToRequester({ requesterUserId: '77', solicitadoPorUsername: 'otro' }, { id: '77' }), true);
+  assert.equal(ticketBelongsToRequester({ requesterUserId: 77, solicitadoPorUsername: 'aperez' }, { id: 0, username: 'aperez' }), false);
+});
 
 test('el gerente ve su sucursal actual más sus tickets de otras sucursales, sin heredar su propiedad', () => {
   const gerente = { ...SOLICITANTE, rol: 'gerente', sucursal: ' tj01 ' };
@@ -96,7 +129,7 @@ describe('ticketBelongsToUser — sin id, la identidad es el username', () => {
     );
   });
 
-  test('compara el username sin distinguir mayúsculas ni acentos', () => {
+  test('compara el username sin distinguir mayúsculas ni espacios extremos', () => {
     assert.equal(
       ticketBelongsToUser(ticket({ solicitadoPorUsername: '  APerez  ' }), SOLICITANTE),
       true,

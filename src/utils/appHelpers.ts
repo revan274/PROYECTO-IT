@@ -18,6 +18,7 @@ import type {
 } from '../types/app';
 import { DASHBOARD_RANGES } from '../constants/app';
 import { getTicketScope } from './roles';
+import { ticketBelongsToRequester } from '../../shared/ticket-ownership.js';
 import {
   normalizeForCompare,
   parseDateToTimestamp,
@@ -544,15 +545,7 @@ export function calculateMedian(values: number[]): number | null {
 }
 
 export function ticketBelongsToSessionUser(ticket: TicketItem, user: UserSession | null): boolean {
-  if (!user) return false;
-
-  const userId = Number(user.id);
-  const ticketUserId = Number(ticket.requesterUserId ?? ticket.solicitadoPorId);
-  if (Number.isFinite(ticketUserId)) return Number.isFinite(userId) && userId === ticketUserId;
-
-  const userUsername = normalizeForCompare(user.username || '');
-  const ticketUsername = normalizeForCompare(ticket.solicitadoPorUsername || '');
-  return Boolean(userUsername && ticketUsername && userUsername === ticketUsername);
+  return ticketBelongsToRequester(ticket, user);
 }
 
 export function ticketVisibleToSessionUser(ticket: TicketItem, user: UserSession | null): boolean {

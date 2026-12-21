@@ -1,8 +1,10 @@
 import express from 'express';
 import { updateDb, sanitizeUser } from '../store.js';
 import { getRequestDb } from '../utils/helpers.js';
+import { getTicketRequesterId, ticketBelongsToRequester } from '../../shared/ticket-ownership.js';
 
 const MIN_PASSWORD_LENGTH = 12;
+const LEGACY_USERNAME_ERROR = 'Ese nombre de usuario aparece en tickets antiguos sin dueño identificado. Elige otro.';
 
 export function createUsersRouter({
   requireAuth,
@@ -84,6 +86,23 @@ export function createUsersRouter({
     return updatedCount;
   }
 
+  function usernameHasLegacyTickets(db, username) {
+    return (Array.isArray(db.tickets) ? db.tickets : []).some((ticket) => (
+      getTicketRequesterId(ticket) === null && ticketBelongsToRequester(ticket, { username })
+    ));
+  }
+
+  function linkLegacyTickets(db, user) {
+    let linked = 0;
+    for (const ticket of Array.isArray(db.tickets) ? db.tickets : []) {
+      if (getTicketRequesterId(ticket) !== null || !ticketBelongsToRequester(ticket, user)) continue;
+      ticket.requesterUserId = user.id;
+      ticket.solicitadoPorId = user.id;
+      linked += 1;
+    }
+    return linked;
+  }
+
 router.get('/', requireAuth, async (req, res, next) => {
   try {
     if (!ensurePermission(req, res, 'users.manage')) return;
@@ -134,6 +153,7 @@ router.post('/', requireAuth, async (req, res, next) => {
 
       const duplicated = db.users.some((u) => String(u.username).toLowerCase() === username);
       if (duplicated) return { ok: false, code: 'DUPLICATE' };
+      if (usernameHasLegacyTickets(db, username)) return { ok: false, code: 'USERNAME_HAS_LEGACY_TICKETS' };
 
       const user = {
         id: nextId(db),
@@ -162,6 +182,9 @@ router.post('/', requireAuth, async (req, res, next) => {
 
     if (!created?.ok && created?.code === 'DUPLICATE') {
       return res.status(409).json({ error: 'El usuario ya existe.' });
+    }
+    if (!created?.ok && created?.code === 'USERNAME_HAS_LEGACY_TICKETS') {
+      return res.status(409).json({ error: LEGACY_USERNAME_ERROR });
     }
     if (!created?.ok && created?.code === 'INVALID_MANAGER_BRANCH') {
       return res.status(400).json({ error: 'Un gerente necesita una sucursal activa.' });
@@ -291,17 +314,23 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
         return { ok: false, code: 'OPEN_TICKETS_ASSIGNED' };
       }
 
+      const usernameChanged = Boolean(username && username !== user.username);
       if (username) {
         const duplicated = db.users.some(
           (item) => Number(item.id) !== Number(user.id) && String(item.username).toLowerCase() === username,
         );
         if (duplicated) return { ok: false, code: 'DUPLICATE' };
+        if (usernameChanged && usernameHasLegacyTickets(db, username)) {
+          return { ok: false, code: 'USERNAME_HAS_LEGACY_TICKETS' };
+        }
       }
 
       const previousName = user.nombre;
       const before = sanitizeUser(user);
       const previousUsername = user.username;
       const previousRole = user.rol;
+      // Bajo el mismo lock, antes de liberar el username anterior y sin tocar su historia.
+      const legacyTicketsLinked = usernameChanged ? linkLegacyTickets(db, user) : 0;
       if (nombre) user.nombre = nombre;
       if (username) user.username = username;
       if (hasCargo) user.departamento = nextCargo;
@@ -336,7 +365,10 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
         entidadId: user.id,
         before,
         after: sanitizeUser(user),
-        meta: ticketAssignmentsRenamed > 0 ? { ticketAssignmentsRenamed } : undefined,
+        meta: ticketAssignmentsRenamed > 0 || legacyTicketsLinked > 0 ? {
+          ...(ticketAssignmentsRenamed > 0 ? { ticketAssignmentsRenamed } : {}),
+          ...(legacyTicketsLinked > 0 ? { legacyTicketsLinked } : {}),
+        } : undefined,
       });
       return { ok: true, user, shouldRevokeSessions };
     });
@@ -346,6 +378,9 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
     }
     if (!updated?.ok && updated?.code === 'DUPLICATE') {
       return res.status(409).json({ error: 'El usuario ya existe.' });
+    }
+    if (!updated?.ok && updated?.code === 'USERNAME_HAS_LEGACY_TICKETS') {
+      return res.status(409).json({ error: LEGACY_USERNAME_ERROR });
     }
     if (!updated?.ok && updated?.code === 'INVALID_MANAGER_BRANCH') {
       return res.status(400).json({ error: 'Un gerente necesita una sucursal activa.' });
