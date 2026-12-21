@@ -155,7 +155,7 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
           <div className="relative md:col-span-2">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-subtle" />
             <Input
@@ -176,11 +176,11 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
               <option key={categoria} value={categoria}>{categoria}</option>
             ))}
           </Select>
-          <div className="flex gap-2">
+          <div className="flex min-w-0 flex-wrap gap-2">
             <Select
               value={supplyStatusFilter}
               onChange={(e) => setSupplyStatusFilter(e.target.value as SupplyStatusFilter)}
-              variant="filter" className="flex-1"
+              variant="filter" className="min-w-0 flex-1"
             >
               <option value="TODOS">Todos</option>
               <option value="AGOTADO">Agotado</option>

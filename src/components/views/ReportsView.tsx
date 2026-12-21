@@ -303,7 +303,7 @@ export function ReportsView({
         <div className="p-4 sm:p-6 border-b border-border flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="min-w-0">
             <p className="text-xs font-medium tracking-wide text-text-subtle">Analítica operativa</p>
-            <h3 className="truncate text-lg font-semibold text-text">Reportería ejecutiva</h3>
+            <h3 className="break-words text-lg font-semibold text-text">Reportería ejecutiva</h3>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" onClick={openReportExecutivePresentation}>
@@ -479,7 +479,7 @@ export function ReportsView({
         <div className="mb-3 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs font-medium tracking-wide text-text-subtle">Movilidad y combustible</p>
-            <h3 className="truncate text-lg font-semibold text-text">Formato mensual de viajes IT</h3>
+            <h3 className="break-words text-lg font-semibold text-text">Formato mensual de viajes IT</h3>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button onClick={openTravelMovementSheet}>

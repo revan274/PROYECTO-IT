@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 import { NavLink } from 'react-router-dom';
 import { LogoGigantes } from '../brand/LogoGigantes';
 import { Button } from '../ui/Button';
+import { panelSkin } from '../ui/panelSkin';
 
 interface NavItem<TView extends string> {
   id: TView;
@@ -39,12 +40,12 @@ export function AppSidebar<TView extends string>({
           sidebarOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       />
-      <aside className={`fixed inset-y-0 left-0 z-40 w-[86vw] max-w-72 bg-surface flex flex-col border-r border-border transform transition-transform duration-300 lg:translate-x-0 lg:static lg:w-72 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside className={`fixed inset-y-0 left-0 z-40 w-[86vw] max-w-72 flex flex-col max-lg:rounded-none max-lg:border-0 max-lg:border-r max-lg:border-border max-lg:bg-surface max-lg:shadow-none transform transition-transform duration-300 lg:translate-x-0 lg:static lg:w-72 lg:shrink-0 lg:m-4 lg:h-[calc(100dvh-2rem)] ${panelSkin.glass} ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="px-6 py-6 sm:px-8 sm:py-8 flex flex-col items-start gap-2">
           <LogoGigantes className="block w-44 sm:w-48 max-w-full h-auto" />
           <p className="text-xs font-medium tracking-wide text-text-subtle">Mesa IT</p>
         </div>
-        <nav className="flex-1 overflow-y-auto px-4 sm:px-6 pb-4 space-y-2">
+        <nav className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-6 pb-4 space-y-2">
           {navItems.map((item) => (
             <NavLink
               key={item.id}
