@@ -3116,3 +3116,149 @@ test('usuarios gerente: si su sucursal se desactiva después, el admin puede edi
     assert.equal((await patch(manager.id, { sucursal: '' })).response.status, 400);
   });
 });
+
+const LEGACY_USERNAME_ERROR = 'Ese nombre de usuario aparece en tickets antiguos sin dueño identificado. Elige otro.';
+
+async function withLegacyOwnershipFixture(run) {
+  await withManagerFixture(async (managerFixture) => {
+    const db = await readPersistedDb();
+    const password = 'Legacy.Ownership.123';
+    const owner = { id: ++db.meta.nextId, nombre: 'Solicitante Legacy', username: 'legacy.owner.13', rol: 'solicitante',
+      activo: true, departamento: CARGO_CATALOG[0], passwordHash: createUserPasswordHash(password), authVersion: 1 };
+    const other = { ...owner, id: ++db.meta.nextId, nombre: 'Otro Solicitante Legacy', username: 'legacy.other.13' };
+    db.users.push(owner, other);
+    const template = buildFixtureDb().tickets[0];
+    const makeLegacy = (username, overrides = {}) => ({ ...structuredClone(template), id: ++db.meta.nextId,
+      requesterUserId: null, solicitadoPorId: null, solicitadoPorUsername: username, ...overrides });
+    const own = makeLegacy(` ${owner.username.toUpperCase()} `, { solicitadoPor: owner.nombre });
+    const ownClosed = makeLegacy(owner.username, { solicitadoPor: owner.nombre, estado: 'Cerrado' });
+    const managerOwn = makeLegacy(managerFixture.manager.username, { solicitadoPor: managerFixture.manager.nombre, sucursal: 'MG11' });
+    const orphan = makeLegacy('legacy.orphan.13', { solicitadoPor: owner.nombre });
+    const invalidId = makeLegacy('legacy.decimal.13', { requesterUserId: 77.5, solicitadoPorId: 77.5 });
+    const identified = makeLegacy(owner.username, { requesterUserId: other.id, solicitadoPorId: other.id });
+    const assignment = makeLegacy(ADMIN_USER.username, { requesterUserId: ADMIN_USER.id, solicitadoPorId: ADMIN_USER.id,
+      estado: 'Cerrado', asignadoAId: owner.id, asignadoA: owner.nombre });
+    db.tickets.push(own, ownClosed, managerOwn, orphan, invalidId, identified, assignment);
+    await writeFile(dbFilePath, JSON.stringify(db), 'utf8');
+    const admin = await login(ADMIN_USER.username, ADMIN_PASSWORD);
+    // Persiste la forma normalizada antes de tomar fotos de fechas e historial.
+    const normalized = await requestJson(`/api/users/${owner.id}`, { method: 'PATCH', token: admin.token,
+      body: { email: 'legacy.owner@example.test' } });
+    assert.equal(normalized.response.status, 200, JSON.stringify(normalized.data));
+    await run({ ...managerFixture, owner, other, password, managerPassword: managerFixture.password, admin,
+      own, ownClosed, managerOwn, orphan, invalidId, identified, assignment });
+  });
+}
+
+test('legacy #13: el solicitante ve, abre y cancela su ticket con ids null; otro solicitante no accede', { concurrency: false }, async () => {
+  await withLegacyOwnershipFixture(async ({ owner, other, password, own, identified }) => {
+    const mine = await login(owner.username, password);
+    const theirs = await login(other.username, password);
+    const bootstrap = await requestJson('/api/bootstrap', { token: mine.token });
+    assert.ok(bootstrap.data.tickets.some((ticket) => ticket.id === own.id));
+    assert.equal(bootstrap.data.tickets.some((ticket) => ticket.id === identified.id), false, 'el id ajeno prevalece sobre el username');
+    assert.equal((await requestJson(`/api/tickets/${own.id}`, { token: mine.token })).response.status, 200);
+    const otherBootstrap = await requestJson('/api/bootstrap', { token: theirs.token });
+    assert.equal(otherBootstrap.data.tickets.some((ticket) => ticket.id === own.id), false);
+    assert.equal((await requestJson(`/api/tickets/${own.id}`, { token: theirs.token })).response.status, 404);
+    const before = (await readPersistedDb()).tickets.find((ticket) => ticket.id === own.id);
+    const denied = await requestJson(`/api/tickets/${own.id}/retention`, { method: 'POST', token: theirs.token,
+      body: { accion: 'cancelar', motivo: 'No soy el dueño' } });
+    assert.equal(denied.response.status, 403);
+    assert.deepEqual((await readPersistedDb()).tickets.find((ticket) => ticket.id === own.id), before);
+    const cancelled = await requestJson(`/api/tickets/${own.id}/retention`, { method: 'POST', token: mine.token,
+      body: { accion: 'cancelar', motivo: 'Reporte duplicado' } });
+    assert.equal(cancelled.response.status, 200);
+    assert.equal(cancelled.data.estado, 'Cancelado');
+  });
+});
+
+test('legacy #13: gerente cancela el propio sin id, incluso fuera de su sucursal, pero no el ajeno de su sucursal', { concurrency: false }, async () => {
+  await withLegacyOwnershipFixture(async ({ manager, managerPassword, managerOwn, own }) => {
+    const session = await login(manager.username, managerPassword);
+    assert.equal((await requestJson(`/api/tickets/${own.id}`, { token: session.token })).response.status, 200);
+    const denied = await requestJson(`/api/tickets/${own.id}/retention`, { method: 'POST', token: session.token,
+      body: { accion: 'cancelar', motivo: 'No soy el dueño' } });
+    assert.equal(denied.response.status, 403);
+    const cancelled = await requestJson(`/api/tickets/${managerOwn.id}/retention`, { method: 'POST', token: session.token,
+      body: { accion: 'cancelar', motivo: 'Reporte propio duplicado' } });
+    assert.equal(cancelled.response.status, 200);
+  });
+});
+
+test('legacy #13: renombrar vincula los antiguos al id sin alterar historia; reutilizar el username no hereda expedientes', { concurrency: false }, async () => {
+  await withLegacyOwnershipFixture(async ({ owner, other, password, admin, own, ownClosed, identified, assignment }) => {
+    const oldSession = await login(owner.username, password);
+    const before = await readPersistedDb();
+    const nextUsername = 'legacy.renamed.13';
+    const edited = await requestJson(`/api/users/${owner.id}`, { method: 'PATCH', token: admin.token,
+      body: { username: nextUsername, nombre: `${owner.nombre} Nuevo` } });
+    assert.equal(edited.response.status, 200, JSON.stringify(edited.data));
+    assert.equal((await requestJson('/api/auth/me', { token: oldSession.token })).response.status, 401);
+    const after = await readPersistedDb();
+    for (const { id } of [own, ownClosed]) {
+      const oldTicket = before.tickets.find((ticket) => ticket.id === id);
+      const ticket = after.tickets.find((ticket) => ticket.id === id);
+      assert.deepEqual(ticket, { ...oldTicket, requesterUserId: owner.id, solicitadoPorId: owner.id });
+    }
+    assert.deepEqual(after.tickets.find((ticket) => ticket.id === identified.id), before.tickets.find((ticket) => ticket.id === identified.id));
+    assert.equal(after.tickets.find((ticket) => ticket.id === assignment.id).asignadoA, `${owner.nombre} Nuevo`);
+    const audit = after.auditoria.find((entry) => entry.accion === 'Edición Usuario' && entry.entidadId === owner.id);
+    assert.deepEqual(audit.meta, { legacyTicketsLinked: 2, ticketAssignmentsRenamed: 1 });
+    const fresh = await login(nextUsername, password);
+    const bootstrap = await requestJson('/api/bootstrap', { token: fresh.token });
+    for (const { id } of [own, ownClosed]) assert.ok(bootstrap.data.tickets.some((ticket) => ticket.id === id));
+    assert.equal((await requestJson(`/api/tickets/${own.id}`, { token: fresh.token })).response.status, 200);
+    const reused = await requestJson('/api/users', { method: 'POST', token: admin.token,
+      body: { nombre: 'Nuevo usuario del nombre anterior', username: owner.username, password, rol: 'solicitante', cargo: CARGO_CATALOG[0] } });
+    assert.equal(reused.response.status, 201, JSON.stringify(reused.data));
+    assert.notEqual(reused.data.id, owner.id);
+    assert.notEqual(reused.data.id, other.id);
+    const nextOwner = await login(owner.username, password);
+    const noInheritance = await requestJson('/api/bootstrap', { token: nextOwner.token });
+    assert.deepEqual(noInheritance.data.tickets, []);
+    assert.equal((await requestJson(`/api/tickets/${own.id}`, { token: nextOwner.token })).response.status, 404);
+  });
+});
+
+test('legacy #13: rechaza nombres reservados en alta y cambio, prioriza DUPLICATE y no guarda nada ante errores', { concurrency: false }, async () => {
+  await withLegacyOwnershipFixture(async ({ owner, other, password, admin, orphan, invalidId }) => {
+    const create = (username) => requestJson('/api/users', { method: 'POST', token: admin.token,
+      body: { nombre: 'Cuenta nueva', username, password, rol: 'solicitante', cargo: CARGO_CATALOG[0] } });
+    const change = (username) => requestJson(`/api/users/${other.id}`, { method: 'PATCH', token: admin.token,
+      body: { username, nombre: 'No se debe guardar' } });
+    for (const operation of [create, change]) {
+      const bytes = await readFile(dbFilePath, 'utf8');
+      for (const ticket of [orphan, invalidId]) {
+        const reserved = await operation(` ${ticket.solicitadoPorUsername.toUpperCase()} `);
+        assert.equal(reserved.response.status, 409);
+        assert.equal(reserved.data.error, LEGACY_USERNAME_ERROR);
+        assert.equal(await readFile(dbFilePath, 'utf8'), bytes, 'no modifica documento ni auditoría');
+      }
+      const duplicate = await operation(owner.username);
+      assert.equal(duplicate.response.status, 409);
+      assert.equal(duplicate.data.error, 'El usuario ya existe.');
+      assert.equal(await readFile(dbFilePath, 'utf8'), bytes);
+    }
+    const bytes = await readFile(dbFilePath, 'utf8');
+    const invalid = await requestJson(`/api/users/${owner.id}`, { method: 'PATCH', token: admin.token,
+      body: { username: 'legacy.validname.13', sucursal: 'NOEXISTE' } });
+    assert.equal(invalid.response.status, 400);
+    assert.equal(await readFile(dbFilePath, 'utf8'), bytes, 'no vincula antes de terminar la validación');
+  });
+});
+
+test('legacy #13: reenviar el username actual con otro campo guarda sin vincular ni rechazar sus tickets antiguos', { concurrency: false }, async () => {
+  await withLegacyOwnershipFixture(async ({ owner, admin, own }) => {
+    const updated = await requestJson(`/api/users/${owner.id}`, { method: 'PATCH', token: admin.token,
+      body: { username: ` ${owner.username.toUpperCase()} `, email: 'cambio.legacy@example.test' } });
+    assert.equal(updated.response.status, 200);
+    assert.equal(updated.data.email, 'cambio.legacy@example.test');
+    const db = await readPersistedDb();
+    const ticket = db.tickets.find((ticket) => ticket.id === own.id);
+    assert.equal(ticket.requesterUserId, null);
+    assert.equal(ticket.solicitadoPorId, null);
+    const audit = db.auditoria.find((entry) => entry.accion === 'Edición Usuario' && entry.entidadId === owner.id);
+    assert.equal(Object.hasOwn(audit.meta || {}, 'legacyTicketsLinked'), false);
+  });
+});
