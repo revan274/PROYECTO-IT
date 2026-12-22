@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { runThemeTransition } from '../utils/themeTransition';
 import type {
   Activo,
   CatalogState,
@@ -133,11 +134,11 @@ export const useAppStore = create<AppStore>((set, get) => ({
     applyThemeToDocument(theme);
     set({ theme });
   },
-  toggleTheme: () => {
-    const current = get().theme;
-    const next = current === 'dark' ? 'light' : 'dark';
+  toggleTheme: () => runThemeTransition(() => {
+    // Leer dentro del callback conserva todos los clics aunque la API difiera su ejecución.
+    const next = get().theme === 'dark' ? 'light' : 'dark';
     get().setTheme(next);
-  },
+  }),
   sidebarOpen: false,
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),

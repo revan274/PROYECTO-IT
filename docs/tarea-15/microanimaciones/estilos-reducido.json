@@ -1,0 +1,13 @@
+{
+  "simulatedReduced": true,
+  "actualReduced": false,
+  "reduced": true,
+  "fillAnimation": "none",
+  "fillDuration": "0s",
+  "fillTransition": "0s",
+  "markerTransition": "0s",
+  "buttonTransition": "0s",
+  "activeAnimations": 0,
+  "viewTransitionCalls": 0,
+  "theme": "dark"
+}
