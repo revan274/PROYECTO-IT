@@ -1,789 +1,2694 @@
 {
   "datos": "Ficticios; instancia local aislada de producción.",
+  "revision": "PR #47: revisión y corrección posterior a 069408a",
   "vistas": [
     {
+      "theme": "light",
       "route": "dashboard",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 360,
       "contentWidth": 360,
-      "documentHeight": 900,
-      "documentWidth": 375,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgb(20, 28, 46)",
-      "viewportHeight": 900,
-      "width": 375
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "pageHeight": 900,
+      "pageWidth": 375,
+      "sidebarBackground": "rgb(255, 255, 255)",
+      "viewport": 375,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "tickets",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 360,
       "contentWidth": 360,
-      "documentHeight": 900,
-      "documentWidth": 375,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgb(20, 28, 46)",
-      "viewportHeight": 900,
-      "width": 375
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "pageHeight": 900,
+      "pageWidth": 375,
+      "sidebarBackground": "rgb(255, 255, 255)",
+      "viewport": 375,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "inventory",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 360,
       "contentWidth": 360,
-      "documentHeight": 900,
-      "documentWidth": 375,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgb(20, 28, 46)",
-      "viewportHeight": 900,
-      "width": 375
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "pageHeight": 900,
+      "pageWidth": 375,
+      "sidebarBackground": "rgb(255, 255, 255)",
+      "viewport": 375,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "supplies",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 360,
       "contentWidth": 360,
-      "documentHeight": 900,
-      "documentWidth": 375,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgb(20, 28, 46)",
-      "viewportHeight": 900,
-      "width": 375
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "pageHeight": 900,
+      "pageWidth": 375,
+      "sidebarBackground": "rgb(255, 255, 255)",
+      "viewport": 375,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "reports",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 360,
       "contentWidth": 360,
-      "documentHeight": 900,
-      "documentWidth": 375,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgb(20, 28, 46)",
-      "viewportHeight": 900,
-      "width": 375
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "pageHeight": 900,
+      "pageWidth": 375,
+      "sidebarBackground": "rgb(255, 255, 255)",
+      "viewport": 375,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "history",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 360,
       "contentWidth": 360,
-      "documentHeight": 900,
-      "documentWidth": 375,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgb(20, 28, 46)",
-      "viewportHeight": 900,
-      "width": 375
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "pageHeight": 900,
+      "pageWidth": 375,
+      "sidebarBackground": "rgb(255, 255, 255)",
+      "viewport": 375,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "users",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 360,
       "contentWidth": 360,
-      "documentHeight": 900,
-      "documentWidth": 375,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgb(20, 28, 46)",
-      "viewportHeight": 900,
-      "width": 375
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "pageHeight": 900,
+      "pageWidth": 375,
+      "sidebarBackground": "rgb(255, 255, 255)",
+      "viewport": 375,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "dashboard",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 360,
       "contentWidth": 360,
-      "documentHeight": 900,
-      "documentWidth": 375,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgb(255, 255, 255)",
-      "viewportHeight": 900,
-      "width": 375
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "pageHeight": 900,
+      "pageWidth": 375,
+      "sidebarBackground": "rgb(20, 28, 46)",
+      "viewport": 375,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "tickets",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 360,
       "contentWidth": 360,
-      "documentHeight": 900,
-      "documentWidth": 375,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgb(255, 255, 255)",
-      "viewportHeight": 900,
-      "width": 375
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "pageHeight": 900,
+      "pageWidth": 375,
+      "sidebarBackground": "rgb(20, 28, 46)",
+      "viewport": 375,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "inventory",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 360,
       "contentWidth": 360,
-      "documentHeight": 900,
-      "documentWidth": 375,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgb(255, 255, 255)",
-      "viewportHeight": 900,
-      "width": 375
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "pageHeight": 900,
+      "pageWidth": 375,
+      "sidebarBackground": "rgb(20, 28, 46)",
+      "viewport": 375,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "supplies",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 360,
       "contentWidth": 360,
-      "documentHeight": 900,
-      "documentWidth": 375,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgb(255, 255, 255)",
-      "viewportHeight": 900,
-      "width": 375
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "pageHeight": 900,
+      "pageWidth": 375,
+      "sidebarBackground": "rgb(20, 28, 46)",
+      "viewport": 375,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "reports",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 360,
       "contentWidth": 360,
-      "documentHeight": 900,
-      "documentWidth": 375,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgb(255, 255, 255)",
-      "viewportHeight": 900,
-      "width": 375
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "pageHeight": 900,
+      "pageWidth": 375,
+      "sidebarBackground": "rgb(20, 28, 46)",
+      "viewport": 375,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "history",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 360,
       "contentWidth": 360,
-      "documentHeight": 900,
-      "documentWidth": 375,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgb(255, 255, 255)",
-      "viewportHeight": 900,
-      "width": 375
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "pageHeight": 900,
+      "pageWidth": 375,
+      "sidebarBackground": "rgb(20, 28, 46)",
+      "viewport": 375,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "users",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 360,
       "contentWidth": 360,
-      "documentHeight": 900,
-      "documentWidth": 375,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgb(255, 255, 255)",
-      "viewportHeight": 900,
-      "width": 375
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "pageHeight": 900,
+      "pageWidth": 375,
+      "sidebarBackground": "rgb(20, 28, 46)",
+      "viewport": 375,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "dashboard",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 753,
       "contentWidth": 753,
-      "documentHeight": 1000,
-      "documentWidth": 768,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgb(20, 28, 46)",
-      "viewportHeight": 1000,
-      "width": 768
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "pageHeight": 900,
+      "pageWidth": 768,
+      "sidebarBackground": "rgb(255, 255, 255)",
+      "viewport": 768,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "tickets",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 753,
       "contentWidth": 753,
-      "documentHeight": 1000,
-      "documentWidth": 768,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgb(20, 28, 46)",
-      "viewportHeight": 1000,
-      "width": 768
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "pageHeight": 900,
+      "pageWidth": 768,
+      "sidebarBackground": "rgb(255, 255, 255)",
+      "viewport": 768,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "inventory",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 753,
       "contentWidth": 753,
-      "documentHeight": 1000,
-      "documentWidth": 768,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgb(20, 28, 46)",
-      "viewportHeight": 1000,
-      "width": 768
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "pageHeight": 900,
+      "pageWidth": 768,
+      "sidebarBackground": "rgb(255, 255, 255)",
+      "viewport": 768,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "supplies",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 753,
       "contentWidth": 753,
-      "documentHeight": 1000,
-      "documentWidth": 768,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgb(20, 28, 46)",
-      "viewportHeight": 1000,
-      "width": 768
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "pageHeight": 900,
+      "pageWidth": 768,
+      "sidebarBackground": "rgb(255, 255, 255)",
+      "viewport": 768,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "reports",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 753,
       "contentWidth": 753,
-      "documentHeight": 1000,
-      "documentWidth": 768,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgb(20, 28, 46)",
-      "viewportHeight": 1000,
-      "width": 768
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "pageHeight": 900,
+      "pageWidth": 768,
+      "sidebarBackground": "rgb(255, 255, 255)",
+      "viewport": 768,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "history",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 753,
       "contentWidth": 753,
-      "documentHeight": 1000,
-      "documentWidth": 768,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgb(20, 28, 46)",
-      "viewportHeight": 1000,
-      "width": 768
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "pageHeight": 900,
+      "pageWidth": 768,
+      "sidebarBackground": "rgb(255, 255, 255)",
+      "viewport": 768,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "users",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 753,
       "contentWidth": 753,
-      "documentHeight": 1000,
-      "documentWidth": 768,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgb(20, 28, 46)",
-      "viewportHeight": 1000,
-      "width": 768
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "pageHeight": 900,
+      "pageWidth": 768,
+      "sidebarBackground": "rgb(255, 255, 255)",
+      "viewport": 768,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "dashboard",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 753,
       "contentWidth": 753,
-      "documentHeight": 1000,
-      "documentWidth": 768,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgb(255, 255, 255)",
-      "viewportHeight": 1000,
-      "width": 768
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "pageHeight": 900,
+      "pageWidth": 768,
+      "sidebarBackground": "rgb(20, 28, 46)",
+      "viewport": 768,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "tickets",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 753,
       "contentWidth": 753,
-      "documentHeight": 1000,
-      "documentWidth": 768,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgb(255, 255, 255)",
-      "viewportHeight": 1000,
-      "width": 768
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "pageHeight": 900,
+      "pageWidth": 768,
+      "sidebarBackground": "rgb(20, 28, 46)",
+      "viewport": 768,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "inventory",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 753,
       "contentWidth": 753,
-      "documentHeight": 1000,
-      "documentWidth": 768,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgb(255, 255, 255)",
-      "viewportHeight": 1000,
-      "width": 768
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "pageHeight": 900,
+      "pageWidth": 768,
+      "sidebarBackground": "rgb(20, 28, 46)",
+      "viewport": 768,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "supplies",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 753,
       "contentWidth": 753,
-      "documentHeight": 1000,
-      "documentWidth": 768,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgb(255, 255, 255)",
-      "viewportHeight": 1000,
-      "width": 768
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "pageHeight": 900,
+      "pageWidth": 768,
+      "sidebarBackground": "rgb(20, 28, 46)",
+      "viewport": 768,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "reports",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 753,
       "contentWidth": 753,
-      "documentHeight": 1000,
-      "documentWidth": 768,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgb(255, 255, 255)",
-      "viewportHeight": 1000,
-      "width": 768
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "pageHeight": 900,
+      "pageWidth": 768,
+      "sidebarBackground": "rgb(20, 28, 46)",
+      "viewport": 768,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "history",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 753,
       "contentWidth": 753,
-      "documentHeight": 1000,
-      "documentWidth": 768,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgb(255, 255, 255)",
-      "viewportHeight": 1000,
-      "width": 768
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "pageHeight": 900,
+      "pageWidth": 768,
+      "sidebarBackground": "rgb(20, 28, 46)",
+      "viewport": 768,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "users",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 753,
       "contentWidth": 753,
-      "documentHeight": 1000,
-      "documentWidth": 768,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgb(255, 255, 255)",
-      "viewportHeight": 1000,
-      "width": 768
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Abrir menú",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "pageHeight": 900,
+      "pageWidth": 768,
+      "sidebarBackground": "rgb(20, 28, 46)",
+      "viewport": 768,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "dashboard",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 689,
       "contentWidth": 689,
-      "documentHeight": 1000,
-      "documentWidth": 1024,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgba(20, 28, 46, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1024
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "pageHeight": 900,
+      "pageWidth": 1024,
+      "sidebarBackground": "rgba(255, 255, 255, 0.62)",
+      "viewport": 1024,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "tickets",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 689,
       "contentWidth": 689,
-      "documentHeight": 1000,
-      "documentWidth": 1024,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgba(20, 28, 46, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1024
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "pageHeight": 900,
+      "pageWidth": 1024,
+      "sidebarBackground": "rgba(255, 255, 255, 0.62)",
+      "viewport": 1024,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "inventory",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 689,
       "contentWidth": 689,
-      "documentHeight": 1000,
-      "documentWidth": 1024,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgba(20, 28, 46, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1024
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "pageHeight": 900,
+      "pageWidth": 1024,
+      "sidebarBackground": "rgba(255, 255, 255, 0.62)",
+      "viewport": 1024,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "supplies",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 689,
       "contentWidth": 689,
-      "documentHeight": 1000,
-      "documentWidth": 1024,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgba(20, 28, 46, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1024
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "pageHeight": 900,
+      "pageWidth": 1024,
+      "sidebarBackground": "rgba(255, 255, 255, 0.62)",
+      "viewport": 1024,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "reports",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 689,
       "contentWidth": 689,
-      "documentHeight": 1000,
-      "documentWidth": 1024,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgba(20, 28, 46, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1024
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "pageHeight": 900,
+      "pageWidth": 1024,
+      "sidebarBackground": "rgba(255, 255, 255, 0.62)",
+      "viewport": 1024,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "history",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 689,
       "contentWidth": 689,
-      "documentHeight": 1000,
-      "documentWidth": 1024,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgba(20, 28, 46, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1024
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "pageHeight": 900,
+      "pageWidth": 1024,
+      "sidebarBackground": "rgba(255, 255, 255, 0.62)",
+      "viewport": 1024,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "users",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 689,
       "contentWidth": 689,
-      "documentHeight": 1000,
-      "documentWidth": 1024,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgba(20, 28, 46, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1024
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "pageHeight": 900,
+      "pageWidth": 1024,
+      "sidebarBackground": "rgba(255, 255, 255, 0.62)",
+      "viewport": 1024,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "dashboard",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 689,
       "contentWidth": 689,
-      "documentHeight": 1000,
-      "documentWidth": 1024,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgba(255, 255, 255, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1024
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "pageHeight": 900,
+      "pageWidth": 1024,
+      "sidebarBackground": "rgba(20, 28, 46, 0.62)",
+      "viewport": 1024,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "tickets",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 689,
       "contentWidth": 689,
-      "documentHeight": 1000,
-      "documentWidth": 1024,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgba(255, 255, 255, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1024
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "pageHeight": 900,
+      "pageWidth": 1024,
+      "sidebarBackground": "rgba(20, 28, 46, 0.62)",
+      "viewport": 1024,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "inventory",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 689,
       "contentWidth": 689,
-      "documentHeight": 1000,
-      "documentWidth": 1024,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgba(255, 255, 255, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1024
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "pageHeight": 900,
+      "pageWidth": 1024,
+      "sidebarBackground": "rgba(20, 28, 46, 0.62)",
+      "viewport": 1024,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "supplies",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 689,
       "contentWidth": 689,
-      "documentHeight": 1000,
-      "documentWidth": 1024,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgba(255, 255, 255, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1024
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "pageHeight": 900,
+      "pageWidth": 1024,
+      "sidebarBackground": "rgba(20, 28, 46, 0.62)",
+      "viewport": 1024,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "reports",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 689,
       "contentWidth": 689,
-      "documentHeight": 1000,
-      "documentWidth": 1024,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgba(255, 255, 255, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1024
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "pageHeight": 900,
+      "pageWidth": 1024,
+      "sidebarBackground": "rgba(20, 28, 46, 0.62)",
+      "viewport": 1024,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "history",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 689,
       "contentWidth": 689,
-      "documentHeight": 1000,
-      "documentWidth": 1024,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgba(255, 255, 255, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1024
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "pageHeight": 900,
+      "pageWidth": 1024,
+      "sidebarBackground": "rgba(20, 28, 46, 0.62)",
+      "viewport": 1024,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "users",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 689,
       "contentWidth": 689,
-      "documentHeight": 1000,
-      "documentWidth": 1024,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgba(255, 255, 255, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1024
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "pageHeight": 900,
+      "pageWidth": 1024,
+      "sidebarBackground": "rgba(20, 28, 46, 0.62)",
+      "viewport": 1024,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "dashboard",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 1105,
       "contentWidth": 1105,
-      "documentHeight": 1000,
-      "documentWidth": 1440,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgba(20, 28, 46, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1440
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "pageHeight": 900,
+      "pageWidth": 1440,
+      "sidebarBackground": "rgba(255, 255, 255, 0.62)",
+      "viewport": 1440,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "tickets",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 1105,
       "contentWidth": 1105,
-      "documentHeight": 1000,
-      "documentWidth": 1440,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgba(20, 28, 46, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1440
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "pageHeight": 900,
+      "pageWidth": 1440,
+      "sidebarBackground": "rgba(255, 255, 255, 0.62)",
+      "viewport": 1440,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "inventory",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 1105,
       "contentWidth": 1105,
-      "documentHeight": 1000,
-      "documentWidth": 1440,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgba(20, 28, 46, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1440
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "pageHeight": 900,
+      "pageWidth": 1440,
+      "sidebarBackground": "rgba(255, 255, 255, 0.62)",
+      "viewport": 1440,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "supplies",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 1105,
       "contentWidth": 1105,
-      "documentHeight": 1000,
-      "documentWidth": 1440,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgba(20, 28, 46, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1440
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "pageHeight": 900,
+      "pageWidth": 1440,
+      "sidebarBackground": "rgba(255, 255, 255, 0.62)",
+      "viewport": 1440,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "reports",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 1105,
       "contentWidth": 1105,
-      "documentHeight": 1000,
-      "documentWidth": 1440,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgba(20, 28, 46, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1440
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "pageHeight": 900,
+      "pageWidth": 1440,
+      "sidebarBackground": "rgba(255, 255, 255, 0.62)",
+      "viewport": 1440,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "history",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 1105,
       "contentWidth": 1105,
-      "documentHeight": 1000,
-      "documentWidth": 1440,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgba(20, 28, 46, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1440
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "pageHeight": 900,
+      "pageWidth": 1440,
+      "sidebarBackground": "rgba(255, 255, 255, 0.62)",
+      "viewport": 1440,
+      "viewportHeight": 900
     },
     {
+      "theme": "light",
       "route": "users",
-      "theme": "oscuro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 1105,
       "contentWidth": 1105,
-      "documentHeight": 1000,
-      "documentWidth": 1440,
-      "header": "rgba(20, 28, 46, 0.62)",
-      "sidebar": "rgba(20, 28, 46, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1440
+      "dark": false,
+      "glassBackground": "rgba(255, 255, 255, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema oscuro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "pageHeight": 900,
+      "pageWidth": 1440,
+      "sidebarBackground": "rgba(255, 255, 255, 0.62)",
+      "viewport": 1440,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "dashboard",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 1105,
       "contentWidth": 1105,
-      "documentHeight": 1000,
-      "documentWidth": 1440,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgba(255, 255, 255, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1440
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "pageHeight": 900,
+      "pageWidth": 1440,
+      "sidebarBackground": "rgba(20, 28, 46, 0.62)",
+      "viewport": 1440,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "tickets",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 1105,
       "contentWidth": 1105,
-      "documentHeight": 1000,
-      "documentWidth": 1440,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgba(255, 255, 255, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1440
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "pageHeight": 900,
+      "pageWidth": 1440,
+      "sidebarBackground": "rgba(20, 28, 46, 0.62)",
+      "viewport": 1440,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "inventory",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 1105,
       "contentWidth": 1105,
-      "documentHeight": 1000,
-      "documentWidth": 1440,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgba(255, 255, 255, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1440
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "pageHeight": 900,
+      "pageWidth": 1440,
+      "sidebarBackground": "rgba(20, 28, 46, 0.62)",
+      "viewport": 1440,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "supplies",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 1105,
       "contentWidth": 1105,
-      "documentHeight": 1000,
-      "documentWidth": 1440,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgba(255, 255, 255, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1440
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "pageHeight": 900,
+      "pageWidth": 1440,
+      "sidebarBackground": "rgba(20, 28, 46, 0.62)",
+      "viewport": 1440,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "reports",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 1105,
       "contentWidth": 1105,
-      "documentHeight": 1000,
-      "documentWidth": 1440,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgba(255, 255, 255, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1440
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "pageHeight": 900,
+      "pageWidth": 1440,
+      "sidebarBackground": "rgba(20, 28, 46, 0.62)",
+      "viewport": 1440,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "history",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 1105,
       "contentWidth": 1105,
-      "documentHeight": 1000,
-      "documentWidth": 1440,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgba(255, 255, 255, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1440
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "pageHeight": 900,
+      "pageWidth": 1440,
+      "sidebarBackground": "rgba(20, 28, 46, 0.62)",
+      "viewport": 1440,
+      "viewportHeight": 900
     },
     {
+      "theme": "dark",
       "route": "users",
-      "theme": "claro",
       "clippedHeadings": [],
-      "connectionCount": 1,
       "contentScrollWidth": 1105,
       "contentWidth": 1105,
-      "documentHeight": 1000,
+      "dark": true,
+      "glassBackground": "rgba(20, 28, 46, 0.62)",
+      "headerButtons": [
+        {
+          "height": 44,
+          "label": "Cambiar a tema claro",
+          "width": 44
+        },
+        {
+          "height": 44,
+          "label": "Activar notificaciones push",
+          "width": 44
+        }
+      ],
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "pageHeight": 900,
+      "pageWidth": 1440,
+      "sidebarBackground": "rgba(20, 28, 46, 0.62)",
+      "viewport": 1440,
+      "viewportHeight": 900
+    }
+  ],
+  "encabezado": [
+    {
+      "theme": "light",
+      "sync": false,
+      "longName": false,
+      "background": "rgba(255, 255, 255, 0.62)",
+      "connection": {
+        "bottom": 178,
+        "left": 25,
+        "right": 109.640625,
+        "top": 144
+      },
+      "documentWidth": 375,
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "identity": {
+        "bottom": 187,
+        "left": 185.546875,
+        "right": 350,
+        "top": 135
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 325
+        }
+      ],
+      "viewport": 375
+    },
+    {
+      "theme": "light",
+      "sync": false,
+      "longName": true,
+      "background": "rgba(255, 255, 255, 0.62)",
+      "connection": {
+        "bottom": 169,
+        "left": 25,
+        "right": 109.640625,
+        "top": 135
+      },
+      "documentWidth": 375,
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "identity": {
+        "bottom": 253,
+        "left": 25,
+        "right": 350,
+        "top": 181
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 325
+        }
+      ],
+      "viewport": 375
+    },
+    {
+      "theme": "light",
+      "sync": true,
+      "longName": false,
+      "background": "rgba(255, 255, 255, 0.62)",
+      "connection": {
+        "bottom": 169,
+        "left": 25,
+        "right": 203.515625,
+        "top": 135
+      },
+      "documentWidth": 375,
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "identity": {
+        "bottom": 233,
+        "left": 185.546875,
+        "right": 350,
+        "top": 181
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 325
+        }
+      ],
+      "viewport": 375
+    },
+    {
+      "theme": "light",
+      "sync": true,
+      "longName": true,
+      "background": "rgba(255, 255, 255, 0.62)",
+      "connection": {
+        "bottom": 169,
+        "left": 25,
+        "right": 203.515625,
+        "top": 135
+      },
+      "documentWidth": 375,
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "identity": {
+        "bottom": 253,
+        "left": 25,
+        "right": 350,
+        "top": 181
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 325
+        }
+      ],
+      "viewport": 375
+    },
+    {
+      "theme": "dark",
+      "sync": false,
+      "longName": false,
+      "background": "rgba(20, 28, 46, 0.62)",
+      "connection": {
+        "bottom": 178,
+        "left": 25,
+        "right": 109.640625,
+        "top": 144
+      },
+      "documentWidth": 375,
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "identity": {
+        "bottom": 187,
+        "left": 185.546875,
+        "right": 350,
+        "top": 135
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 325
+        }
+      ],
+      "viewport": 375
+    },
+    {
+      "theme": "dark",
+      "sync": false,
+      "longName": true,
+      "background": "rgba(20, 28, 46, 0.62)",
+      "connection": {
+        "bottom": 169,
+        "left": 25,
+        "right": 109.640625,
+        "top": 135
+      },
+      "documentWidth": 375,
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "identity": {
+        "bottom": 253,
+        "left": 25,
+        "right": 350,
+        "top": 181
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 325
+        }
+      ],
+      "viewport": 375
+    },
+    {
+      "theme": "dark",
+      "sync": true,
+      "longName": false,
+      "background": "rgba(20, 28, 46, 0.62)",
+      "connection": {
+        "bottom": 169,
+        "left": 25,
+        "right": 203.515625,
+        "top": 135
+      },
+      "documentWidth": 375,
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "identity": {
+        "bottom": 233,
+        "left": 185.546875,
+        "right": 350,
+        "top": 181
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 325
+        }
+      ],
+      "viewport": 375
+    },
+    {
+      "theme": "dark",
+      "sync": true,
+      "longName": true,
+      "background": "rgba(20, 28, 46, 0.62)",
+      "connection": {
+        "bottom": 169,
+        "left": 25,
+        "right": 203.515625,
+        "top": 135
+      },
+      "documentWidth": 375,
+      "headerScrollWidth": 349,
+      "headerWidth": 349,
+      "identity": {
+        "bottom": 253,
+        "left": 25,
+        "right": 350,
+        "top": 181
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 325
+        }
+      ],
+      "viewport": 375
+    },
+    {
+      "theme": "light",
+      "sync": false,
+      "longName": false,
+      "background": "rgba(255, 255, 255, 0.62)",
+      "connection": {
+        "bottom": 128,
+        "left": 33,
+        "right": 190.609375,
+        "top": 94
+      },
+      "documentWidth": 768,
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "identity": {
+        "bottom": 137,
+        "left": 570.546875,
+        "right": 735,
+        "top": 85
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 448
+        }
+      ],
+      "viewport": 768
+    },
+    {
+      "theme": "light",
+      "sync": false,
+      "longName": true,
+      "background": "rgba(255, 255, 255, 0.62)",
+      "connection": {
+        "bottom": 148,
+        "left": 33,
+        "right": 190.609375,
+        "top": 114
+      },
+      "documentWidth": 768,
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "identity": {
+        "bottom": 177,
+        "left": 479,
+        "right": 735,
+        "top": 85
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 448
+        }
+      ],
+      "viewport": 768
+    },
+    {
+      "theme": "light",
+      "sync": true,
+      "longName": false,
+      "background": "rgba(255, 255, 255, 0.62)",
+      "connection": {
+        "bottom": 128,
+        "left": 33,
+        "right": 211.515625,
+        "top": 94
+      },
+      "documentWidth": 768,
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "identity": {
+        "bottom": 137,
+        "left": 570.546875,
+        "right": 735,
+        "top": 85
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 448
+        }
+      ],
+      "viewport": 768
+    },
+    {
+      "theme": "light",
+      "sync": true,
+      "longName": true,
+      "background": "rgba(255, 255, 255, 0.62)",
+      "connection": {
+        "bottom": 148,
+        "left": 33,
+        "right": 211.515625,
+        "top": 114
+      },
+      "documentWidth": 768,
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "identity": {
+        "bottom": 177,
+        "left": 479,
+        "right": 735,
+        "top": 85
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 448
+        }
+      ],
+      "viewport": 768
+    },
+    {
+      "theme": "dark",
+      "sync": false,
+      "longName": false,
+      "background": "rgba(20, 28, 46, 0.62)",
+      "connection": {
+        "bottom": 128,
+        "left": 33,
+        "right": 190.609375,
+        "top": 94
+      },
+      "documentWidth": 768,
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "identity": {
+        "bottom": 137,
+        "left": 570.546875,
+        "right": 735,
+        "top": 85
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 448
+        }
+      ],
+      "viewport": 768
+    },
+    {
+      "theme": "dark",
+      "sync": false,
+      "longName": true,
+      "background": "rgba(20, 28, 46, 0.62)",
+      "connection": {
+        "bottom": 148,
+        "left": 33,
+        "right": 190.609375,
+        "top": 114
+      },
+      "documentWidth": 768,
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "identity": {
+        "bottom": 177,
+        "left": 479,
+        "right": 735,
+        "top": 85
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 448
+        }
+      ],
+      "viewport": 768
+    },
+    {
+      "theme": "dark",
+      "sync": true,
+      "longName": false,
+      "background": "rgba(20, 28, 46, 0.62)",
+      "connection": {
+        "bottom": 128,
+        "left": 33,
+        "right": 211.515625,
+        "top": 94
+      },
+      "documentWidth": 768,
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "identity": {
+        "bottom": 137,
+        "left": 570.546875,
+        "right": 735,
+        "top": 85
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 448
+        }
+      ],
+      "viewport": 768
+    },
+    {
+      "theme": "dark",
+      "sync": true,
+      "longName": true,
+      "background": "rgba(20, 28, 46, 0.62)",
+      "connection": {
+        "bottom": 148,
+        "left": 33,
+        "right": 211.515625,
+        "top": 114
+      },
+      "documentWidth": 768,
+      "headerScrollWidth": 734,
+      "headerWidth": 734,
+      "identity": {
+        "bottom": 177,
+        "left": 479,
+        "right": 735,
+        "top": 85
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 448
+        }
+      ],
+      "viewport": 768
+    },
+    {
+      "theme": "light",
+      "sync": false,
+      "longName": false,
+      "background": "rgba(255, 255, 255, 0.62)",
+      "connection": {
+        "bottom": 68,
+        "left": 592.9375,
+        "right": 750.546875,
+        "top": 34
+      },
+      "documentWidth": 1024,
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "identity": {
+        "bottom": 77,
+        "left": 762.546875,
+        "right": 927,
+        "top": 25
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 103.9375
+        }
+      ],
+      "viewport": 1024
+    },
+    {
+      "theme": "light",
+      "sync": false,
+      "longName": true,
+      "background": "rgba(255, 255, 255, 0.62)",
+      "connection": {
+        "bottom": 59,
+        "left": 769.390625,
+        "right": 927,
+        "top": 25
+      },
+      "documentWidth": 1024,
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "identity": {
+        "bottom": 163,
+        "left": 671,
+        "right": 927,
+        "top": 71
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 96
+        }
+      ],
+      "viewport": 1024
+    },
+    {
+      "theme": "light",
+      "sync": true,
+      "longName": false,
+      "background": "rgba(255, 255, 255, 0.62)",
+      "connection": {
+        "bottom": 59,
+        "left": 748.484375,
+        "right": 927,
+        "top": 25
+      },
+      "documentWidth": 1024,
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "identity": {
+        "bottom": 123,
+        "left": 762.546875,
+        "right": 927,
+        "top": 71
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 96
+        }
+      ],
+      "viewport": 1024
+    },
+    {
+      "theme": "light",
+      "sync": true,
+      "longName": true,
+      "background": "rgba(255, 255, 255, 0.62)",
+      "connection": {
+        "bottom": 59,
+        "left": 748.484375,
+        "right": 927,
+        "top": 25
+      },
+      "documentWidth": 1024,
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "identity": {
+        "bottom": 163,
+        "left": 671,
+        "right": 927,
+        "top": 71
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 96
+        }
+      ],
+      "viewport": 1024
+    },
+    {
+      "theme": "dark",
+      "sync": false,
+      "longName": false,
+      "background": "rgba(20, 28, 46, 0.62)",
+      "connection": {
+        "bottom": 68,
+        "left": 592.9375,
+        "right": 750.546875,
+        "top": 34
+      },
+      "documentWidth": 1024,
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "identity": {
+        "bottom": 77,
+        "left": 762.546875,
+        "right": 927,
+        "top": 25
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 103.9375
+        }
+      ],
+      "viewport": 1024
+    },
+    {
+      "theme": "dark",
+      "sync": false,
+      "longName": true,
+      "background": "rgba(20, 28, 46, 0.62)",
+      "connection": {
+        "bottom": 59,
+        "left": 769.390625,
+        "right": 927,
+        "top": 25
+      },
+      "documentWidth": 1024,
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "identity": {
+        "bottom": 163,
+        "left": 671,
+        "right": 927,
+        "top": 71
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 96
+        }
+      ],
+      "viewport": 1024
+    },
+    {
+      "theme": "dark",
+      "sync": true,
+      "longName": false,
+      "background": "rgba(20, 28, 46, 0.62)",
+      "connection": {
+        "bottom": 59,
+        "left": 748.484375,
+        "right": 927,
+        "top": 25
+      },
+      "documentWidth": 1024,
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "identity": {
+        "bottom": 123,
+        "left": 762.546875,
+        "right": 927,
+        "top": 71
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 96
+        }
+      ],
+      "viewport": 1024
+    },
+    {
+      "theme": "dark",
+      "sync": true,
+      "longName": true,
+      "background": "rgba(20, 28, 46, 0.62)",
+      "connection": {
+        "bottom": 59,
+        "left": 748.484375,
+        "right": 927,
+        "top": 25
+      },
+      "documentWidth": 1024,
+      "headerScrollWidth": 670,
+      "headerWidth": 670,
+      "identity": {
+        "bottom": 163,
+        "left": 671,
+        "right": 927,
+        "top": 71
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 96
+        }
+      ],
+      "viewport": 1024
+    },
+    {
+      "theme": "light",
+      "sync": false,
+      "longName": false,
+      "background": "rgba(255, 255, 255, 0.62)",
+      "connection": {
+        "bottom": 68,
+        "left": 1008.9375,
+        "right": 1166.546875,
+        "top": 34
+      },
       "documentWidth": 1440,
-      "header": "rgba(255, 255, 255, 0.62)",
-      "sidebar": "rgba(255, 255, 255, 0.62)",
-      "viewportHeight": 1000,
-      "width": 1440
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "identity": {
+        "bottom": 77,
+        "left": 1178.546875,
+        "right": 1343,
+        "top": 25
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 448
+        }
+      ],
+      "viewport": 1440
+    },
+    {
+      "theme": "light",
+      "sync": false,
+      "longName": true,
+      "background": "rgba(255, 255, 255, 0.62)",
+      "connection": {
+        "bottom": 88,
+        "left": 917.390625,
+        "right": 1075,
+        "top": 54
+      },
+      "documentWidth": 1440,
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "identity": {
+        "bottom": 117,
+        "left": 1087,
+        "right": 1343,
+        "top": 25
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 428.390625
+        }
+      ],
+      "viewport": 1440
+    },
+    {
+      "theme": "light",
+      "sync": true,
+      "longName": false,
+      "background": "rgba(255, 255, 255, 0.62)",
+      "connection": {
+        "bottom": 68,
+        "left": 988.03125,
+        "right": 1166.546875,
+        "top": 34
+      },
+      "documentWidth": 1440,
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "identity": {
+        "bottom": 77,
+        "left": 1178.546875,
+        "right": 1343,
+        "top": 25
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 448
+        }
+      ],
+      "viewport": 1440
+    },
+    {
+      "theme": "light",
+      "sync": true,
+      "longName": true,
+      "background": "rgba(255, 255, 255, 0.62)",
+      "connection": {
+        "bottom": 88,
+        "left": 896.484375,
+        "right": 1075,
+        "top": 54
+      },
+      "documentWidth": 1440,
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "identity": {
+        "bottom": 117,
+        "left": 1087,
+        "right": 1343,
+        "top": 25
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 407.484375
+        }
+      ],
+      "viewport": 1440
+    },
+    {
+      "theme": "dark",
+      "sync": false,
+      "longName": false,
+      "background": "rgba(20, 28, 46, 0.62)",
+      "connection": {
+        "bottom": 68,
+        "left": 1008.9375,
+        "right": 1166.546875,
+        "top": 34
+      },
+      "documentWidth": 1440,
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "identity": {
+        "bottom": 77,
+        "left": 1178.546875,
+        "right": 1343,
+        "top": 25
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 448
+        }
+      ],
+      "viewport": 1440
+    },
+    {
+      "theme": "dark",
+      "sync": false,
+      "longName": true,
+      "background": "rgba(20, 28, 46, 0.62)",
+      "connection": {
+        "bottom": 88,
+        "left": 917.390625,
+        "right": 1075,
+        "top": 54
+      },
+      "documentWidth": 1440,
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "identity": {
+        "bottom": 117,
+        "left": 1087,
+        "right": 1343,
+        "top": 25
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 428.390625
+        }
+      ],
+      "viewport": 1440
+    },
+    {
+      "theme": "dark",
+      "sync": true,
+      "longName": false,
+      "background": "rgba(20, 28, 46, 0.62)",
+      "connection": {
+        "bottom": 68,
+        "left": 988.03125,
+        "right": 1166.546875,
+        "top": 34
+      },
+      "documentWidth": 1440,
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "identity": {
+        "bottom": 77,
+        "left": 1178.546875,
+        "right": 1343,
+        "top": 25
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 448
+        }
+      ],
+      "viewport": 1440
+    },
+    {
+      "theme": "dark",
+      "sync": true,
+      "longName": true,
+      "background": "rgba(20, 28, 46, 0.62)",
+      "connection": {
+        "bottom": 88,
+        "left": 896.484375,
+        "right": 1075,
+        "top": 54
+      },
+      "documentWidth": 1440,
+      "headerScrollWidth": 1086,
+      "headerWidth": 1086,
+      "identity": {
+        "bottom": 117,
+        "left": 1087,
+        "right": 1343,
+        "top": 25
+      },
+      "overlap": false,
+      "search": [
+        {
+          "width": 407.484375
+        }
+      ],
+      "viewport": 1440
+    }
+  ],
+  "modal": [
+    {
+      "width": 325,
+      "theme": "light",
+      "background": "rgb(255, 255, 255)",
+      "left": 24,
+      "right": 351,
+      "scrollWidth": 325,
+      "clientWidth": 325,
+      "viewport": 375
+    },
+    {
+      "width": 325,
+      "theme": "dark",
+      "background": "rgb(20, 28, 46)",
+      "left": 24,
+      "right": 351,
+      "scrollWidth": 325,
+      "clientWidth": 325,
+      "viewport": 375
+    },
+    {
+      "width": 718,
+      "theme": "light",
+      "background": "rgb(255, 255, 255)",
+      "left": 24,
+      "right": 744,
+      "scrollWidth": 718,
+      "clientWidth": 718,
+      "viewport": 768
+    },
+    {
+      "width": 718,
+      "theme": "dark",
+      "background": "rgb(20, 28, 46)",
+      "left": 24,
+      "right": 744,
+      "scrollWidth": 718,
+      "clientWidth": 718,
+      "viewport": 768
+    },
+    {
+      "width": 974,
+      "theme": "light",
+      "background": "rgb(255, 255, 255)",
+      "left": 24,
+      "right": 1000,
+      "scrollWidth": 974,
+      "clientWidth": 974,
+      "viewport": 1024
+    },
+    {
+      "width": 974,
+      "theme": "dark",
+      "background": "rgb(20, 28, 46)",
+      "left": 24,
+      "right": 1000,
+      "scrollWidth": 974,
+      "clientWidth": 974,
+      "viewport": 1024
+    },
+    {
+      "width": 1022,
+      "theme": "light",
+      "background": "rgb(255, 255, 255)",
+      "left": 208,
+      "right": 1232,
+      "scrollWidth": 1022,
+      "clientWidth": 1022,
+      "viewport": 1440
+    },
+    {
+      "width": 1022,
+      "theme": "dark",
+      "background": "rgb(20, 28, 46)",
+      "left": 208,
+      "right": 1232,
+      "scrollWidth": 1022,
+      "clientWidth": 1022,
+      "viewport": 1440
     }
   ],
   "login": [
@@ -860,112 +2765,12 @@
       "innerWidth": 1440
     }
   ],
-  "modal": [
-    {
-      "width": 375,
-      "theme": "claro",
-      "modal": {
-        "background": "rgb(255, 255, 255)",
-        "clientWidth": 325,
-        "left": 24,
-        "right": 351,
-        "scrollWidth": 325,
-        "width": 327
-      },
-      "pageVerticalScroll": false
-    },
-    {
-      "width": 375,
-      "theme": "oscuro",
-      "modal": {
-        "background": "rgb(20, 28, 46)",
-        "clientWidth": 325,
-        "left": 24,
-        "right": 351,
-        "scrollWidth": 325,
-        "width": 327
-      },
-      "pageVerticalScroll": false
-    },
-    {
-      "width": 768,
-      "theme": "claro",
-      "modal": {
-        "background": "rgb(255, 255, 255)",
-        "clientWidth": 718,
-        "left": 24,
-        "right": 744,
-        "scrollWidth": 718,
-        "width": 720
-      },
-      "pageVerticalScroll": false
-    },
-    {
-      "width": 768,
-      "theme": "oscuro",
-      "modal": {
-        "background": "rgb(20, 28, 46)",
-        "clientWidth": 718,
-        "left": 24,
-        "right": 744,
-        "scrollWidth": 718,
-        "width": 720
-      },
-      "pageVerticalScroll": false
-    },
-    {
-      "width": 1024,
-      "theme": "claro",
-      "modal": {
-        "background": "rgb(255, 255, 255)",
-        "clientWidth": 974,
-        "left": 24,
-        "right": 1000,
-        "scrollWidth": 974,
-        "width": 976
-      },
-      "pageVerticalScroll": false
-    },
-    {
-      "width": 1024,
-      "theme": "oscuro",
-      "modal": {
-        "background": "rgb(20, 28, 46)",
-        "clientWidth": 974,
-        "left": 24,
-        "right": 1000,
-        "scrollWidth": 974,
-        "width": 976
-      },
-      "pageVerticalScroll": false
-    },
-    {
-      "width": 1440,
-      "theme": "claro",
-      "modal": {
-        "background": "rgb(255, 255, 255)",
-        "clientWidth": 1022,
-        "left": 208,
-        "right": 1232,
-        "scrollWidth": 1022,
-        "width": 1024
-      },
-      "pageVerticalScroll": false
-    },
-    {
-      "width": 1440,
-      "theme": "oscuro",
-      "modal": {
-        "background": "rgb(20, 28, 46)",
-        "clientWidth": 1022,
-        "left": 208,
-        "right": 1232,
-        "scrollWidth": 1022,
-        "width": 1024
-      },
-      "pageVerticalScroll": false
-    }
-  ],
+  "menuMovil": {
+    "apertura": true,
+    "cierrePorVelo": true,
+    "cierreAlNavegar": true,
+    "rutaComprobada": "/tickets"
+  },
   "limites": [
     "Sin emulación real de prefers-reduced-transparency ni forced-colors: reglas verificadas en CSS.",
     "Las tablas mantienen su scroll horizontal interno existente. No se cambió su estructura ni su comportamiento sticky.",
