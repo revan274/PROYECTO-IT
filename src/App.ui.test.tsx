@@ -923,6 +923,79 @@ describe('App UI flow', () => {
     expect(within(screen.getByText(saved.username).closest('tr')!).getByText('Sin sucursal')).toBeTruthy();
   });
 
+  test('el admin marca una cuenta como compartida, la ve en la lista y el formulario se limpia', async () => {
+    const bootstrap = buildAdminBootstrap();
+    const target = { ...CONSULTA_USER, departamento: 'COORDINADOR DE SISTEMAS', activo: true, cuentaCompartida: false };
+    const users = () => bootstrap.users.map((user) => (user.id === target.id ? { ...target } : user));
+    const sent: Array<Record<string, unknown>> = [];
+    const user = { ...ADMIN_USER, rol: 'admin' as const };
+    useAppStore.getState().setStoredSession({ user, token: 'token-admin-compartida', loggedAt: new Date().toISOString() });
+    installFetchMock([
+      { method: 'GET', path: '/api/auth/me', response: { user } },
+      { method: 'GET', path: '/api/bootstrap', response: () => ({ ...bootstrap, users: users() }) },
+      { method: 'PATCH', path: `/api/users/${target.id}`, response: (_input: string | URL | Request, init?: RequestInit) => {
+        const payload = JSON.parse(String(init?.body));
+        sent.push(payload);
+        Object.assign(target, payload);
+        return target;
+      } },
+    ]);
+    renderApp('/users');
+    await screen.findByText('Conectado');
+    const shared = await screen.findByRole('checkbox', { name: 'Cuenta compartida' }) as HTMLInputElement;
+    expect(document.getElementById(shared.getAttribute('aria-describedby')!)?.textContent)
+      .toBe('La usan varias personas. Solo un administrador puede cambiar su contraseña.');
+    const row = () => screen.getByText(target.username).closest('tr')!;
+    expect(within(row()).queryByText('Compartida')).toBeNull();
+    fireEvent.click(within(row()).getByRole('button', { name: 'Editar' }));
+    expect(shared.checked).toBe(false);
+    fireEvent.click(shared);
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await screen.findByText(`Usuario ${target.username} actualizado`);
+    expect(sent[0].cuentaCompartida).toBe(true);
+    expect(within(row()).getByText('Compartida')).toBeTruthy();
+    expect(shared.checked).toBe(false);
+    fireEvent.click(within(row()).getByRole('button', { name: 'Editar' }));
+    expect(shared.checked).toBe(true);
+  });
+
+  test.each([[true, false], [false, true], [undefined, true]])('con cuentaCompartida=%s el menú muestra Cambiar contraseña: %s', async (cuentaCompartida, visible) => {
+    const user = { ...REQUESTER_USER, cuentaCompartida };
+    useAppStore.getState().setStoredSession({ user, token: 'token-menu', loggedAt: new Date().toISOString() });
+    installFetchMock([
+      { method: 'GET', path: '/api/auth/me', response: { user } },
+      { method: 'GET', path: '/api/bootstrap', response: buildRequesterBootstrap() },
+    ]);
+    renderApp();
+    await screen.findByText('Conectado');
+    expect(Boolean(screen.queryByRole('button', { name: 'Cambiar contraseña' }))).toBe(visible);
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
+  });
+
+  test('si la cuenta se marca con la sesión abierta, el rechazo retira la opción sin cerrar la sesión', async () => {
+    let shared = false;
+    const token = 'token-marcada-despues';
+    useAppStore.getState().setStoredSession({ user: REQUESTER_USER, token, loggedAt: new Date().toISOString() });
+    installFetchMock([
+      { method: 'GET', path: '/api/auth/me', response: () => ({ user: { ...REQUESTER_USER, cuentaCompartida: shared } }) },
+      { method: 'GET', path: '/api/bootstrap', response: buildRequesterBootstrap() },
+      { method: 'PATCH', path: '/api/auth/password', status: 403, response: { code: 'SHARED_ACCOUNT', error: 'Cuenta compartida de prueba.' } },
+    ]);
+    renderApp();
+    await screen.findByText('Conectado');
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar contraseña' }));
+    shared = true;
+    fireEvent.change(screen.getByLabelText('Contraseña actual'), { target: { value: crypto.randomUUID() } });
+    const next = crypto.randomUUID();
+    fireEvent.change(screen.getByLabelText('Nueva contraseña'), { target: { value: next } });
+    fireEvent.change(screen.getByLabelText('Repetir nueva contraseña'), { target: { value: next } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar contraseña' }));
+    await screen.findByText('Cuenta compartida de prueba.');
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Cambiar contraseña' })).toBeNull());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(readStoredSession()?.token).toBe(token);
+  });
+
   test.each([
     ['TJ02', 'TJ02'], ['', 'TJ01'], [undefined, 'TJ01'], ['TJ03', 'TJ01'], ['NOPE', 'TJ01'],
   ])('el ticket usa la sucursal de sesión %s o la predeterminada y permite cambiarla', async (assigned, expected) => {

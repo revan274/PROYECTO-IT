@@ -15,10 +15,10 @@ import type { StoredSession } from '../../types/app';
 const user = { id: 501, nombre: 'Persona ficticia', username: 'persona.ficticia', rol: 'consulta' as const, departamento: 'IT' };
 const session = (token: string): StoredSession => ({ user, token, loggedAt: new Date().toISOString() });
 const secret = () => crypto.randomUUID();
-const toast = vi.fn(), clear = vi.fn(), closeSidebar = vi.fn();
+const toast = vi.fn(), clear = vi.fn(), closeSidebar = vi.fn(), refreshSessionUser = vi.fn(async () => undefined);
 function Harness() {
   const actions = usePasswordActions({ username: user.username, showToast: toast, clearSession: clear,
-    setStoredSession: writeStoredSession, closeSidebar });
+    setStoredSession: writeStoredSession, closeSidebar, refreshSessionUser });
   return <MemoryRouter><AppSidebar navItems={[]} sidebarOpen getItemHref={() => '/'} onCloseSidebar={closeSidebar}
     onLogout={vi.fn()} onChangePassword={actions.open} authorBrand="Cuenta ficticia" />
     {actions.isOpen && <ChangePasswordDialog username={user.username} actions={actions} />}</MemoryRouter>;
@@ -89,6 +89,17 @@ describe('cambio de contraseña propia', () => {
     expect(current.disabled).toBe(false);
     expect(document.activeElement).toBe(current);
     expect(clear).not.toHaveBeenCalled();
+  });
+  test('SHARED_ACCOUNT cierra y limpia el diálogo, conserva la sesión y actualiza el usuario', async () => {
+    const message = 'Esta cuenta es compartida. Pide a un administrador que cambie la contraseña.';
+    vi.stubGlobal('fetch', vi.fn(async () => response({ code: 'SHARED_ACCOUNT', error: message }, 403)));
+    render(<Harness />); open(); fill(); fireEvent.click(screen.getByRole('button', { name: 'Guardar contraseña' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(toast).toHaveBeenCalledWith(message, 'error');
+    expect(refreshSessionUser).toHaveBeenCalledTimes(1);
+    expect(clear).not.toHaveBeenCalled();
+    expect(readStoredSession()?.token).toBe('initial-token');
+    open(); expect((screen.getByLabelText('Contraseña actual') as HTMLInputElement).value).toBe('');
   });
   test('valida coincidencia, máximo y contraseña distinta sin petición', async () => {
     const fetchMock = vi.fn(); vi.stubGlobal('fetch', fetchMock); render(<Harness />); open(); fill();

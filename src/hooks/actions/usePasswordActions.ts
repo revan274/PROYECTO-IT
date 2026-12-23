@@ -9,9 +9,9 @@ export type PasswordField = 'currentPassword' | 'newPassword' | 'repeatPassword'
 const emptyValues = { currentPassword: '', newPassword: '', repeatPassword: '' };
 interface Options {
   username: string; setStoredSession: SetStoredSession; clearSession: () => void;
-  showToast: ShowToast; closeSidebar: () => void;
+  showToast: ShowToast; closeSidebar: () => void; refreshSessionUser: () => Promise<void>;
 }
-export function usePasswordActions({ username, setStoredSession, clearSession, showToast, closeSidebar }: Options) {
+export function usePasswordActions({ username, setStoredSession, clearSession, showToast, closeSidebar, refreshSessionUser }: Options) {
   const [isOpen, setIsOpen] = useState(false);
   const [values, setValues] = useState(emptyValues);
   const [errors, setErrors] = useState<Partial<Record<PasswordField, string>>>({});
@@ -57,6 +57,8 @@ export function usePasswordActions({ username, setStoredSession, clearSession, s
         setErrors({ currentPassword: 'La contraseña actual es incorrecta.' });
         return 'currentPassword';
       }
+      // La cuenta se marcó como compartida con esta sesión abierta: al actualizarla desaparece la opción.
+      if (code === 'SHARED_ACCOUNT') { reset(); void refreshSessionUser(); }
       if (isSessionRejectedApiError(error)) { reset(); clearSession(); }
       showToast(getApiErrorMessage(error) || 'No se pudo cambiar la contraseña.', 'error');
     } finally { busy.current = false; setIsSending(false); }

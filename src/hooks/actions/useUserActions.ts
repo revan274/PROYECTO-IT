@@ -70,6 +70,7 @@ export function useUserActions({
     const rol = newUserForm.rol;
     const email = newUserForm.email.trim().toLowerCase();
     const sucursal = newUserForm.sucursal.trim().toUpperCase();
+    const { cuentaCompartida } = newUserForm;
     if (rol === 'gerente' && (!sucursal || !isValidUserBranch(sucursal))) {
       showToast('Un gerente necesita una sucursal activa.', 'warning');
       return false;
@@ -108,7 +109,7 @@ export function useUserActions({
       if (isEditing && editingUserId !== null) {
         // `email` se envia siempre en la edicion, incluso vacio: es como se borra un
         // correo. El backend distingue "no enviado" de "enviado vacio".
-        const payload: Record<string, unknown> = { nombre, username, departamento, rol, email, sucursal };
+        const payload: Record<string, unknown> = { nombre, username, departamento, rol, email, sucursal, cuentaCompartida };
         if (password) payload.password = password;
         await apiRequest(`/users/${editingUserId}`, {
           method: 'PATCH',
@@ -125,6 +126,7 @@ export function useUserActions({
             rol,
             email,
             sucursal,
+            cuentaCompartida,
           }),
         });
       }
@@ -152,6 +154,7 @@ export function useUserActions({
       password: '',
       email: user.email || '',
       sucursal: user.sucursal || '',
+      cuentaCompartida: user.cuentaCompartida === true,
     });
     setEditingUserId(user.id);
     // Ojo: NO se toca `isCreatingUser`. Esa bandera significa "hay un guardado en curso"

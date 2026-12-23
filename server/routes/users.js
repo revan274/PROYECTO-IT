@@ -5,6 +5,7 @@ import { getTicketRequesterId, ticketBelongsToRequester } from '../../shared/tic
 
 import { MIN_PASSWORD_LENGTH } from '../../shared/password-policy.js';
 const LEGACY_USERNAME_ERROR = 'Ese nombre de usuario aparece en tickets antiguos sin dueño identificado. Elige otro.';
+const SHARED_ACCOUNT_TYPE_ERROR = 'El valor de cuenta compartida debe ser booleano.';
 
 export function createUsersRouter({
   requireAuth,
@@ -124,6 +125,7 @@ router.post('/', requireAuth, async (req, res, next) => {
     const rol = normalizeUserRole(req.body?.rol) || 'solicitante';
     const emailInput = asNonEmptyString(req.body?.email).toLowerCase();
     const sucursal = asNonEmptyString(req.body?.sucursal).toUpperCase();
+    const cuentaCompartida = req.body?.cuentaCompartida === undefined ? false : req.body.cuentaCompartida;
     const { usuario } = getRequestActor(req);
 
     if (!nombre || !username || !password || !asNonEmptyString(cargoInput)) {
@@ -137,6 +139,9 @@ router.post('/', requireAuth, async (req, res, next) => {
     }
     if (emailInput && !isValidEmail(emailInput)) {
       return res.status(400).json({ error: 'El correo no tiene un formato válido.' });
+    }
+    if (typeof cuentaCompartida !== 'boolean') {
+      return res.status(400).json({ error: SHARED_ACCOUNT_TYPE_ERROR });
     }
 
     const created = await updateDb((db) => {
@@ -165,6 +170,7 @@ router.post('/', requireAuth, async (req, res, next) => {
         email: emailInput,
         sucursal,
         activo: true,
+        cuentaCompartida,
       };
       db.users.push(user);
       pushAuditWithContext(db, req, {
@@ -222,8 +228,9 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
     const hasActivo = req.body?.activo !== undefined;
     const hasEmail = req.body?.email !== undefined;
     const hasSucursal = req.body?.sucursal !== undefined;
+    const hasCuentaCompartida = req.body?.cuentaCompartida !== undefined;
 
-    if (!hasNombre && !hasUsername && !hasPassword && !hasCargo && !hasRol && !hasActivo && !hasEmail && !hasSucursal) {
+    if (!hasNombre && !hasUsername && !hasPassword && !hasCargo && !hasRol && !hasActivo && !hasEmail && !hasSucursal && !hasCuentaCompartida) {
       return res.status(400).json({ error: 'No hay cambios para aplicar.' });
     }
 
@@ -260,6 +267,9 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
     }
     if (hasEmail && email && !isValidEmail(email)) {
       return res.status(400).json({ error: 'El correo no tiene un formato válido.' });
+    }
+    if (hasCuentaCompartida && typeof req.body.cuentaCompartida !== 'boolean') {
+      return res.status(400).json({ error: SHARED_ACCOUNT_TYPE_ERROR });
     }
 
     const updated = await updateDb((db) => {
@@ -338,6 +348,7 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
       if (hasActivo) user.activo = activo;
       if (hasEmail) user.email = email;
       if (hasSucursal) user.sucursal = sucursal;
+      if (hasCuentaCompartida) user.cuentaCompartida = req.body.cuentaCompartida;
       if (password) {
         user.passwordHash = createUserPasswordHash(password);
       }

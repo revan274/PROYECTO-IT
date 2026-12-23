@@ -5,23 +5,9 @@ import { formatHistoryValue, historyChangeValues, sortTicketHistory } from '../.
 import type { TicketAttachment, TicketHistoryEntry, TicketItem, UserSession } from '../../types/app';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { Checkbox } from '../ui/Checkbox';
 import { EmptyState } from '../ui/EmptyState';
 import { Input } from '../ui/Input';
-
-function TicketCommentCheckbox({ id, children, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <label htmlFor={id} className="flex w-fit items-center gap-2 text-xs font-medium text-text-muted">
-      <Input
-        {...props}
-        id={id}
-        variant="plain"
-        type="checkbox"
-        className="h-4 w-4 rounded border-border-strong text-brand focus:ring-brand"
-      />
-      {children}
-    </label>
-  );
-}
 
 export interface TicketDetailProps {
   ticket: TicketItem;
@@ -198,7 +184,7 @@ export function TicketDetail({
           </Button>
         </div>
         {can(sessionUser?.rol, 'tickets.internalNotes') && (
-          <TicketCommentCheckbox
+          <Checkbox
             id={`ticket-internal-note-${ticket.id}`}
             checked={ticketInternalNotes[ticket.id] === true}
             disabled={!canCreateComments}
@@ -208,16 +194,16 @@ export function TicketDetail({
             }}
           >
             Nota interna (solo la ve el equipo de IT)
-          </TicketCommentCheckbox>
+          </Checkbox>
         )}
-        <TicketCommentCheckbox
+        <Checkbox
           id={`ticket-comment-response-${ticket.id}`}
           checked={ticketCommentResponseRequests[ticket.id] === true}
           disabled={!canCreateComments || ticketInternalNotes[ticket.id] === true}
           onChange={(event) => onCommentResponseRequestChange(ticket.id, event.target.checked)}
         >
           Este comentario requiere respuesta y debe notificar al otro participante
-        </TicketCommentCheckbox>
+        </Checkbox>
       </div>
 
       <section className="space-y-3 rounded-(--radius-control) border border-border bg-surface-sunken p-4 lg:col-span-2" aria-label={`Cronología del ticket ${ticket.id}`}>

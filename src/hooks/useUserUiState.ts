@@ -10,6 +10,7 @@ export function useUserUiState() {
     rol: 'solicitante',
     email: '',
     sucursal: '',
+    cuentaCompartida: false,
   });
   const [isCreatingUser, setIsCreatingUser] = useState(false);
   const [editingUserId, setEditingUserId] = useState<number | null>(null);

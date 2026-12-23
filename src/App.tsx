@@ -179,6 +179,7 @@ export default function App() {
   const {
     sessionUser,
     setStoredSession,
+    refreshSessionUser,
     logout,
     globalSearchTerm,
     setGlobalSearchTerm,
@@ -994,6 +995,7 @@ export default function App() {
       email: '',
       sucursal: '',
       rol: fallbackRole,
+      cuentaCompartida: false,
     });
     setEditingUserId(null);
   }, [roleCatalogOptions, setEditingUserId, setNewUserForm]);
@@ -2040,7 +2042,9 @@ export default function App() {
     if (value) setTicketCommentResponseRequests((prev) => ({ ...prev, [ticketId]: false }));
   }, [setTicketInternalNotes, setTicketCommentResponseRequests]);
 
-  const passwordActions = usePasswordActions({ username: sessionUser?.username || '', setStoredSession, clearSession, showToast, closeSidebar });
+  const passwordActions = usePasswordActions({
+    username: sessionUser?.username || '', setStoredSession, clearSession, showToast, closeSidebar, refreshSessionUser,
+  });
 
   if (!sessionUser) {
     return (
@@ -2072,7 +2076,7 @@ export default function App() {
         authorBrand={AUTHOR_BRAND}
         getItemHref={getViewPath}
         onLogout={logoutHandler}
-        onChangePassword={passwordActions.open}
+        onChangePassword={sessionUser.cuentaCompartida ? undefined : passwordActions.open}
       />
 
       <main className="flex-1 min-w-0 flex flex-col h-screen overflow-hidden">
