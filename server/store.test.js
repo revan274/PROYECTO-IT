@@ -26,6 +26,7 @@ test('sanitizeUser removes password and preserves public fields', () => {
     sucursal: '',
     email: 'operador@ejemplo.com',
     activo: true,
+    cuentaCompartida: false,
   });
   assert.equal(Object.prototype.hasOwnProperty.call(result, 'password'), false);
   assert.equal(sanitizeUser({ ...source, sucursal: ' tj01 ' }).sucursal, 'TJ01');

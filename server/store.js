@@ -885,6 +885,7 @@ function normalizeDbShape(db) {
       copy.email = normalizeUserEmail(copy.email);
       copy.rol = normalizeUserRole(copy.rol);
       copy.activo = copy.activo !== false;
+      copy.cuentaCompartida = copy.cuentaCompartida === true;
       copy.authVersion = Math.max(0, Math.trunc(Number(copy.authVersion) || 0));
       return copy;
     });
@@ -1288,6 +1289,7 @@ export function sanitizeUser(user) {
     sucursal: typeof user.sucursal === 'string' ? user.sucursal.trim().toUpperCase() : '',
     email: normalizeUserEmail(user.email),
     activo: user.activo !== false,
+    cuentaCompartida: user.cuentaCompartida === true,
   };
 }
 

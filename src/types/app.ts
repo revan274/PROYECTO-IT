@@ -534,6 +534,8 @@ export interface UserItem {
   activo: boolean;
   /** Opcional: sin correo el usuario no recibe ningun aviso de tickets. */
   email?: string;
+  /** La usan varias personas: solo un administrador cambia su contraseña. */
+  cuentaCompartida?: boolean;
 }
 
 /**
@@ -549,6 +551,7 @@ export interface UserFormState {
   rol: UserRole;
   email: string;
   sucursal: string;
+  cuentaCompartida: boolean;
 }
 
 export interface UserSession {
@@ -558,6 +561,7 @@ export interface UserSession {
   rol: UserRole;
   departamento?: string;
   sucursal?: string;
+  cuentaCompartida?: boolean;
 }
 
 export interface CatalogBranch {

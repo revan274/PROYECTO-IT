@@ -91,9 +91,11 @@ export function AppSidebar<TView extends string>({
             {authorBrand}
           </p>
           <div className="flex flex-col gap-1">
-            <Button variant="plain" size="bare" onClick={onChangePassword} className={FOOTER_ACTION_CLASS}>
-              <KeyRound size={14} aria-hidden="true" /> Cambiar contraseña
-            </Button>
+            {onChangePassword && (
+              <Button variant="plain" size="bare" onClick={onChangePassword} className={FOOTER_ACTION_CLASS}>
+                <KeyRound size={14} aria-hidden="true" /> Cambiar contraseña
+              </Button>
+            )}
             <Button variant="plain" size="bare" onClick={onLogout} className={FOOTER_ACTION_CLASS}>
               <LogOut size={14} aria-hidden="true" /> Cerrar sesión
             </Button>

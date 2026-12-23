@@ -5,12 +5,12 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { AppSidebar } from './AppSidebar';
 
-function Harness({ logout }: { logout: () => void }) {
+function Harness({ logout, changePassword }: { logout: () => void; changePassword?: () => void }) {
   const [open, setOpen] = useState(false);
   return <MemoryRouter initialEntries={['/dashboard']}>
     <button onClick={() => setOpen(true)} aria-label="Abrir menú"><Menu /></button>
     <AppSidebar navItems={[{ id: 'dashboard', label: 'Tablero', icon: Inbox }, { id: 'tickets', label: 'Tickets', icon: Inbox }]}
-      sidebarOpen={open} getItemHref={(view) => '/' + view} onCloseSidebar={() => setOpen(false)} onLogout={logout} authorBrand="Autor de prueba" />
+      sidebarOpen={open} getItemHref={(view) => '/' + view} onCloseSidebar={() => setOpen(false)} onLogout={logout} onChangePassword={changePassword} authorBrand="Autor de prueba" />
     <Routes><Route path="/dashboard" element={<h1>Inicio</h1>} /><Route path="/tickets" element={<h1>Lista de tickets</h1>} /></Routes>
   </MemoryRouter>;
 }
@@ -82,7 +82,7 @@ test('respeta también la coincidencia de NavLink cuando el destino termina en b
 
 
 test('acciones de cuenta comparten alineación, texto y área táctil con iconos de 14 px', () => {
-  render(<Harness logout={vi.fn()} />);
+  render(<Harness logout={vi.fn()} changePassword={vi.fn()} />);
   const password = screen.getByRole('button', { name: 'Cambiar contraseña' });
   const logout = screen.getByRole('button', { name: 'Cerrar sesión' });
   expect(password.className).toBe(logout.className);
@@ -97,4 +97,10 @@ test('acciones de cuenta comparten alineación, texto y área táctil con iconos
     expect(icon.getAttribute('aria-hidden')).toBe('true');
   }
   expect(password.querySelector('svg')?.classList.contains('lucide-key-round')).toBe(true);
+});
+
+test('sin acción de contraseña no muestra el botón y conserva Cerrar sesión', () => {
+  render(<Harness logout={vi.fn()} />);
+  expect(screen.queryByRole('button', { name: 'Cambiar contraseña' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
 });

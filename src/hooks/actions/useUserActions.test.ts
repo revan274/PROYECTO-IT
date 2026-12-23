@@ -23,6 +23,7 @@ const FORM_VACIO: UserFormState = {
   password: '',
   email: '',
   sucursal: '',
+  cuentaCompartida: false,
 };
 
 const SESION: UserSession = {
@@ -79,6 +80,44 @@ test.each([null, 7])('el formulario muestra el 409 del servidor y conserva el bo
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+describe('cuenta compartida', () => {
+  async function enviar(accion: (result: ReturnType<typeof montar>['result']) => Promise<unknown>, overrides = {}) {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response('{}', { headers: { 'Content-Type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const { result } = montar(overrides);
+      await act(async () => { await accion(result); });
+      return JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }
+  const guardar = (result: ReturnType<typeof montar>['result']) => result.current.handleCreateUser(
+    { preventDefault: vi.fn() } as unknown as FormEvent<HTMLFormElement>,
+  );
+  const formulario = {
+    ...FORM_VACIO, nombre: 'Caja', username: 'caja.compartida', departamento: 'IT', password: 'Password.Nueva.123',
+  };
+
+  test.each([
+    ['alta', null, true], ['alta', null, false], ['edición', 7, true], ['edición', 7, false],
+  ])('la %s envía el valor elegido', async (_caso, editingUserId, cuentaCompartida) => {
+    const payload = await enviar(guardar, { editingUserId, newUserForm: { ...formulario, cuentaCompartida } });
+    expect(payload.cuentaCompartida).toBe(cuentaCompartida);
+  });
+
+  test('activar o desactivar no la envía, para no pisar el valor guardado', async () => {
+    const payload = await enviar((result) => result.current.handleToggleUserActive({ ...USUARIO, cuentaCompartida: true }));
+    expect(payload).toEqual({ activo: false });
+  });
+
+  test.each([[true, true], [false, false], [undefined, false]])('editar carga %s como %s', (guardado, esperado) => {
+    const { result, setNewUserForm } = montar();
+    result.current.handleEditUser({ ...USUARIO, cuentaCompartida: guardado });
+    expect(setNewUserForm).toHaveBeenCalledWith(expect.objectContaining({ cuentaCompartida: esperado }));
+  });
 });
 
 describe('handleEditUser', () => {

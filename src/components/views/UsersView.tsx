@@ -2,6 +2,7 @@ import React from 'react';
 import { Users } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { Checkbox } from '../ui/Checkbox';
 import { EmptyState } from '../ui/EmptyState';
 import { Field } from '../ui/Field';
 import { Input } from '../ui/Input';
@@ -23,6 +24,7 @@ import { USER_ROLE_LABEL, USER_ROLE_PERMISSIONS } from '../../constants/app';
 import { normalizeForCompare } from '../../utils/format';
 
 const MANAGER_ROLE_HINT_ID = 'user-form-rol-hint';
+const SHARED_ACCOUNT_HINT_ID = 'user-form-compartida-hint';
 
 interface UsersViewProps {
   nonWorkingDays?: NonWorkingDay[];
@@ -247,6 +249,17 @@ export const UsersView: React.FC<UsersViewProps> = ({
                   ))}
                 </Select>
               </Field>
+              <Field hint={<span id={SHARED_ACCOUNT_HINT_ID}>La usan varias personas. Solo un administrador puede cambiar su contraseña.</span>}>
+                <Checkbox
+                  id="user-form-compartida"
+                  aria-describedby={SHARED_ACCOUNT_HINT_ID}
+                  checked={newUserForm.cuentaCompartida}
+                  className="min-h-11"
+                  onChange={(e) => setNewUserForm((prev) => ({ ...prev, cuentaCompartida: e.target.checked }))}
+                >
+                  Cuenta compartida
+                </Checkbox>
+              </Field>
               <Button
                 variant="primary"
                 size="md"
@@ -351,7 +364,12 @@ export const UsersView: React.FC<UsersViewProps> = ({
                     {sortedUsers.map((user) => (
                       <tr key={`user-${user.id}`} className="hover:bg-surface-hover">
                         <td className="px-4 py-3 text-sm font-medium text-text">{user.nombre}</td>
-                        <td className="px-4 py-3 text-sm text-text-muted">{user.username}</td>
+                        <td className="px-4 py-3 text-sm text-text-muted">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span>{user.username}</span>
+                            {user.cuentaCompartida && <Badge variant="neutral">Compartida</Badge>}
+                          </div>
+                        </td>
                         {/* Quien no tiene correo no recibe ningun aviso: conviene que se
                             note en la lista, no solo al abrir la ficha. */}
                         <td className="px-4 py-3 text-sm lowercase text-text-muted">
