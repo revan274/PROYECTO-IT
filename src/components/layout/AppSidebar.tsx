@@ -1,6 +1,6 @@
 import { LogOut } from 'lucide-react';
 import type { ComponentType } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, resolvePath, useLocation, useResolvedPath } from 'react-router-dom';
 import { LogoGigantes } from '../brand/LogoGigantes';
 import { Button } from '../ui/Button';
 import { panelSkin } from '../ui/panelSkin';
@@ -28,6 +28,17 @@ export function AppSidebar<TView extends string>({
   onLogout,
   authorBrand,
 }: AppSidebarProps<TView>) {
+  const { pathname } = useLocation();
+  const routeBase = useResolvedPath('.');
+  const currentPath = pathname.toLowerCase();
+  const activeIndex = navItems.findIndex((item) => {
+    const target = resolvePath(getItemHref(item.id), routeBase.pathname).pathname.toLowerCase();
+    // NavLink sin end: coincidencia exacta o prefijo con frontera de segmento, sin distinguir mayúsculas.
+    const boundary = target !== '/' && target.endsWith('/') ? target.length - 1 : target.length;
+    return currentPath === target || (currentPath.startsWith(target) && currentPath.charAt(boundary) === '/');
+  });
+  // Cada enlace mide 44 px y cada separación 8 px; no se mide el DOM.
+  const indicatorOffset = Math.max(0, activeIndex) * 52;
   return (
     <>
       <Button
@@ -45,24 +56,31 @@ export function AppSidebar<TView extends string>({
           <LogoGigantes className="block w-44 sm:w-48 max-w-full h-auto" />
           <p className="text-xs font-medium tracking-wide text-text-subtle">Mesa IT</p>
         </div>
-        <nav className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-6 pb-4 space-y-2">
-          {navItems.map((item) => (
-            <NavLink
-              key={item.id}
-              to={getItemHref(item.id)}
-              onClick={onCloseSidebar}
-              className={({ isActive }) =>
-                `relative w-full min-w-0 flex items-center gap-4 px-4 py-3 sm:px-5 rounded-(--radius-control) text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-brand-soft text-brand-text before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-brand'
-                    : 'text-text-muted hover:bg-surface-hover'
-                }`
-              }
-            >
-              <item.icon className="w-5 h-5 shrink-0" />
-              <span className="min-w-0 truncate">{item.label}</span>
-            </NavLink>
-          ))}
+        <nav className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-6 pb-4">
+          <div className="relative isolate flex flex-col gap-[8px]">
+            <div
+              aria-hidden="true"
+              className="nav-active-indicator pointer-events-none absolute inset-x-0 top-0 h-[44px] rounded-(--radius-control) border border-brand/25 bg-brand-soft"
+              style={{ transform: `translateY(${indicatorOffset}px)`, opacity: activeIndex < 0 ? 0 : 1 }}
+            />
+            {navItems.map((item) => (
+              <NavLink
+                key={item.id}
+                to={getItemHref(item.id)}
+                onClick={onCloseSidebar}
+                className={({ isActive }) =>
+                  `relative z-10 h-[44px] w-full min-w-0 shrink-0 flex items-center gap-4 px-4 sm:px-5 rounded-(--radius-control) text-sm font-medium transition-colors ${
+                    isActive
+                      ? 'text-brand-text before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-brand'
+                      : 'text-text-muted hover:bg-surface-hover'
+                  }`
+                }
+              >
+                <item.icon className="w-5 h-5 shrink-0" />
+                <span className="min-w-0 truncate">{item.label}</span>
+              </NavLink>
+            ))}
+          </div>
         </nav>
         <div className="px-6 py-6 sm:p-8 border-t border-border">
           <p className="mb-4 text-xs font-medium text-text-subtle break-words">

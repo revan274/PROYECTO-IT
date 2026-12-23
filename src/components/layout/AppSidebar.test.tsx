@@ -38,3 +38,44 @@ test('conserva la firma y Cerrar sesión', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
   expect(logout).toHaveBeenCalledOnce();
 });
+
+
+function mountIndicator(path: string, trailingSlash = false) {
+  return render(<MemoryRouter initialEntries={[path]}>
+    <AppSidebar navItems={[{id:'home',label:'Inicio',icon:Inbox},{id:'tickets',label:'Tickets',icon:Inbox},{id:'users',label:'Usuarios',icon:Inbox}]}
+      sidebarOpen={false} getItemHref={id=>id==='home'?'/':'/'+id+(trailingSlash?'/':'')}
+      onCloseSidebar={vi.fn()} onLogout={vi.fn()} authorBrand="Autor" />
+  </MemoryRouter>);
+}
+
+test.each([['/', 0], ['/tickets', 1], ['/TICKETS/42', 1], ['/tickets/', 1], ['/users', 2]])('indicador corresponde a NavLink para %s', (path, index) => {
+  const {container} = mountIndicator(path as string);
+  const marker = container.querySelector<HTMLElement>('.nav-active-indicator')!;
+  expect(marker.style.transform).toBe('translateY(' + Number(index)*52 + 'px)');
+  expect(marker.style.opacity).toBe('1');
+  expect(marker.getAttribute('aria-hidden')).toBe('true');
+  expect(screen.getAllByRole('link')[Number(index)].getAttribute('aria-current')).toBe('page');
+});
+
+test.each(['/otra', '/tickets-extra'])('oculta el único indicador si ninguna ruta coincide: %s', path => {
+  const {container} = mountIndicator(path);
+  expect(container.querySelectorAll('.nav-active-indicator')).toHaveLength(1);
+  expect(container.querySelector<HTMLElement>('.nav-active-indicator')!.style.opacity).toBe('0');
+  expect(screen.getAllByRole('link').every(link=>!link.hasAttribute('aria-current'))).toBe(true);
+});
+
+test('al navegar mueve el mismo indicador y conserva aria-current', () => {
+  const {container} = mountIndicator('/tickets');
+  const marker = container.querySelector<HTMLElement>('.nav-active-indicator')!;
+  fireEvent.click(screen.getByRole('link', {name:'Usuarios'}));
+  expect(container.querySelector('.nav-active-indicator')).toBe(marker);
+  expect(marker.style.transform).toBe('translateY(104px)');
+  expect(screen.getByRole('link', {name:'Usuarios'}).getAttribute('aria-current')).toBe('page');
+  expect(screen.getByRole('link', {name:'Tickets'}).hasAttribute('aria-current')).toBe(false);
+});
+
+test('respeta también la coincidencia de NavLink cuando el destino termina en barra', () => {
+  const {container} = mountIndicator('/tickets', true);
+  expect(container.querySelector<HTMLElement>('.nav-active-indicator')!.style.opacity).toBe('0');
+  expect(screen.getByRole('link', {name:'Tickets'}).hasAttribute('aria-current')).toBe(false);
+});

@@ -159,13 +159,69 @@ textarea::placeholder {
   color: var(--color-text-subtle);
 }
 
-/* Solo cambio de sombra */
+/* La sombra cambia sin interpolación: solo se anima el movimiento del botón. */
 .hover-lift {
-  transition: box-shadow 0.2s ease;
+  transition: transform 200ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease;
 }
 
-.hover-lift:hover {
+.hover-lift:hover:not(:disabled) {
   box-shadow: var(--shadow-raised);
+}
+
+@media (hover: hover) {
+  button.hover-lift:enabled:hover {
+    transform: translateY(-2px);
+  }
+}
+
+button.hover-lift:enabled:active {
+  transform: scale(0.985);
+}
+
+.dashboard-press {
+  transition: transform 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+.dashboard-press:enabled:active {
+  transform: scale(0.99);
+}
+
+.nav-active-indicator {
+  transition: transform 240ms cubic-bezier(.2,.8,.2,1), opacity 240ms cubic-bezier(.2,.8,.2,1);
+}
+
+@keyframes progressFillIn {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.progress-fill {
+  transform-origin: left;
+  /* Excepción específica solicitada para la entrada; los cambios de ancho duran como máximo 450 ms. */
+  animation: progressFillIn 700ms cubic-bezier(.2,.8,.2,1) both;
+  transition: width 450ms cubic-bezier(.2,.8,.2,1);
+}
+
+@keyframes themeFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes themeFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+::view-transition-group(root) {
+  animation: none;
+}
+
+::view-transition-old(root) {
+  animation: themeFadeOut 200ms ease-out both;
+}
+
+::view-transition-new(root) {
+  animation: themeFadeIn 200ms ease-out both;
 }
 
 /* Toast */
@@ -188,10 +244,25 @@ textarea::placeholder {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
+  }
+
+  button:active {
+    scale: 1 !important;
+  }
+
+  button.hover-lift:enabled:hover,
+  button.hover-lift:enabled:active,
+  .dashboard-press:enabled:active {
+    transform: none !important;
+  }
+
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
   }
 }
 

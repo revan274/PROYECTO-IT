@@ -12,7 +12,7 @@ export type ButtonVariant =
   | 'plain';
 export type ButtonSize = 'bare' | 'icon' | 'sm' | 'md' | 'lg' | 'toolbar' | 'cta';
 
-const BASE = 'inline-flex items-center justify-center font-medium transition-colors';
+const BASE = 'inline-flex items-center justify-center font-medium transition-[color,background-color,border-color,opacity,transform,scale] duration-150';
 
 /** Piel: color, borde, hover y opacidad de deshabilitado. */
 const VARIANTS: Record<ButtonVariant, string> = {
@@ -56,7 +56,7 @@ export function Button({
   children,
   ...rest
 }: ButtonProps) {
-  const classes = [BASE, VARIANTS[variant], SIZES[size], className].filter(Boolean).join(' ');
+  const classes = [BASE, VARIANTS[variant], SIZES[size], size !== 'bare' && 'enabled:active:scale-[0.96]', className].filter(Boolean).join(' ');
   return (
     <button type={type} className={classes} {...rest}>
       {children}

@@ -35,7 +35,7 @@ export function ProgressBar({ value, max = 100, tone = 'neutral', className }: P
       aria-valuemax={Number.isFinite(max) ? max : 100}
       className={classes}
     >
-      <div className={`h-full rounded-full ${FILL[tone]}`} style={{ width: `${percent}%` }} />
+      <div className={`progress-fill h-full rounded-full ${FILL[tone]}`} style={{ width: `${percent}%` }} />
     </div>
   );
 }

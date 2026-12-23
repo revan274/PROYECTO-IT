@@ -224,7 +224,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             variant="plain"
             size="bare"
             onClick={tile.onClick}
-            className={`${panelSkin.glass} ${tile.key === 'abiertos' ? 'col-span-2 xl:col-span-1' : ''} min-w-0 w-full flex-col items-stretch justify-start p-4 text-left sm:p-6 transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand`}
+            className={`hover-lift ${panelSkin.glass} ${tile.key === 'abiertos' ? 'col-span-2 xl:col-span-1' : ''} min-w-0 w-full flex-col items-stretch justify-start p-4 text-left sm:p-6 transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand`}
           >
             <p className={`flex min-h-[2.5em] items-start gap-2 ${KICKER}`}>
               {tile.value !== 0 && <span aria-hidden="true" className={`mt-1 size-1.5 shrink-0 rounded-full ${tile.dot}`} />}
@@ -282,7 +282,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   setView('tickets');
                   setSearchTerm(ticket.activoTag);
                 }}
-                className="w-full flex-col items-stretch justify-start rounded-(--radius-control) border border-border p-4 text-left transition-colors hover:border-border-strong hover:bg-surface-hover"
+                className="dashboard-press w-full flex-col items-stretch justify-start rounded-(--radius-control) border border-border p-4 text-left transition-colors hover:border-border-strong hover:bg-surface-hover"
               >
                 <div className="mb-2 flex flex-wrap items-center gap-2">
                   <Badge variant={ticket.prioridad}>{ticket.prioridad}</Badge>
@@ -351,7 +351,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     setView('inventory');
                     applyInventoryFocus(risk.focus);
                   }}
-                  className="w-full flex-col items-stretch gap-1 rounded-(--radius-control) border border-border px-4 py-3 text-left hover:bg-surface-hover"
+                  className="dashboard-press w-full flex-col items-stretch gap-1 rounded-(--radius-control) border border-border px-4 py-3 text-left hover:bg-surface-hover"
                 >
                   <p className={KICKER}>{risk.label}</p>
                   <p className={`text-xl font-semibold tabular-nums ${risk.tone}`}>{risk.value}</p>
