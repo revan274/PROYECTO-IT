@@ -43,6 +43,12 @@ export function createEmptyInsumoTouched(): InsumoTouchedState {
   };
 }
 
+// Request credentials stay private and are never exposed in errors or logs.
+const requestSessionTokens = new WeakMap<Error, string>();
+export function isCurrentSessionError(error: Error): boolean {
+  return !requestSessionTokens.has(error) || requestSessionTokens.get(error) === getStoredSessionToken();
+}
+
 export class ApiError extends Error {
   status: number;
 
@@ -367,7 +373,9 @@ export async function apiRequest<T>(
   }
   if (!response.ok) {
     const body = await response.text();
-    throw new ApiError(response.status, body || `HTTP ${response.status}`);
+    const error = new ApiError(response.status, body || `HTTP ${response.status}`);
+    requestSessionTokens.set(error, headers.get('Authorization')?.replace(/^Bearer /i, '') || '');
+    throw error;
   }
 
   if (response.status === 204) {

@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from 'react';
 import { NORMALIZED_API_BASE_URL } from '../constants/app';
-import { ApiError } from './app';
+import { ApiError, isCurrentSessionError } from './app';
 
 export function formatDateTime(value?: string | null): string {
   if (!value) return 'N/D';
@@ -186,6 +186,7 @@ export function isRouteNotFoundApiError(error: unknown): boolean {
 }
 
 export function isSessionRejectedApiError(error: unknown): boolean {
+  if (error instanceof Error && !isCurrentSessionError(error)) return false;
   if (!(error instanceof ApiError)) return false;
   if (error.status === 401) return true;
   if (error.status !== 403) return false;

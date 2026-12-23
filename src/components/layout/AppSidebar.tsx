@@ -17,6 +17,7 @@ interface AppSidebarProps<TView extends string> {
   getItemHref: (view: TView) => string;
   onCloseSidebar: () => void;
   onLogout: () => void;
+  onChangePassword?: () => void;
   authorBrand: string;
 }
 
@@ -26,6 +27,7 @@ export function AppSidebar<TView extends string>({
   getItemHref,
   onCloseSidebar,
   onLogout,
+  onChangePassword,
   authorBrand,
 }: AppSidebarProps<TView>) {
   const { pathname } = useLocation();
@@ -86,6 +88,7 @@ export function AppSidebar<TView extends string>({
           <p className="mb-4 text-xs font-medium text-text-subtle break-words">
             {authorBrand}
           </p>
+          <Button variant="plain" size="sm" onClick={onChangePassword} className="mb-3 w-full justify-start">Cambiar contraseña</Button>
           <Button variant="plain" size="bare" onClick={onLogout} className="flex items-center gap-2 text-sm font-medium text-text-muted hover:text-critical">
             <LogOut size={14} /> Cerrar sesión
           </Button>

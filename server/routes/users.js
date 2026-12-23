@@ -3,7 +3,7 @@ import { updateDb, sanitizeUser } from '../store.js';
 import { getRequestDb } from '../utils/helpers.js';
 import { getTicketRequesterId, ticketBelongsToRequester } from '../../shared/ticket-ownership.js';
 
-const MIN_PASSWORD_LENGTH = 12;
+import { MIN_PASSWORD_LENGTH } from '../../shared/password-policy.js';
 const LEGACY_USERNAME_ERROR = 'Ese nombre de usuario aparece en tickets antiguos sin dueño identificado. Elige otro.';
 
 export function createUsersRouter({
