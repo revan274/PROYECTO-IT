@@ -8,7 +8,7 @@ Todos los roles pueden cambiar su contraseña desde el pie del menú. La ruta PA
 
 Los intentos tienen un límite por IP separado del login y un bloqueo por password-change:<id>. Los rechazos de contraseña actual son 400 INVALID_CURRENT_PASSWORD; ambos bloqueos devuelven 429 con retryAfterSec. Después de guardar se revocan las sesiones y se emite otra; si falla su emisión se informa del éxito con token null. La sesión anterior queda invalidada por authVersion incluso si falla la limpieza.
 
-El diálogo usa el Design System y ofrece validación accesible, foco en el primer error, autocompletado, visibilidad opcional, bloqueo de envíos duplicados y limpieza al cerrar. El rechazo común de sesión compara de forma privada el token de la petición con el guardado: bootstrap y auditoría ignoran los 401 obsoletos y conservan el cierre por 401 vigente.
+El diálogo reutiliza panelSkin.solid del Design System y ofrece validación accesible, foco en el primer error, autocompletado, visibilidad opcional, bloqueo de envíos duplicados y limpieza al cerrar. El rechazo común de sesión compara de forma privada el token de la petición con el guardado: bootstrap y auditoría ignoran los 401 obsoletos y conservan el cierre por 401 vigente.
 
 ## Validación local
 
@@ -19,7 +19,7 @@ Node 20.19.0. Sin dependencias nuevas, cambios en umbrales ni aumentos de timeou
 | npx tsc -b | Exit 0, sin diagnósticos |
 | npm run lint | Exit 0, sin errores ni avisos |
 | npm run test:server:coverage | Exit 0, 488 aprobadas, 0 fallidas; 27,70 s |
-| npm run test:ui:coverage | Exit 0, 56 archivos / 393 pruebas aprobadas; 32,84 s |
+| npm run test:ui:coverage | Exit 0, 56 archivos / 393 pruebas aprobadas; 33,89 s |
 | npm run test:ui (adicional AGENTS.md) | Exit 0, 56 archivos / 393 pruebas aprobadas |
 | npm run build | Exit 0; aviso existente sobre un chunk de más de 500 kB |
 

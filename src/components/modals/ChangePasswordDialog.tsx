@@ -3,6 +3,7 @@ import { ModalDialog } from '../ui/ModalDialog';
 import { Field } from '../ui/Field';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
+import { panelSkin } from '../ui/panelSkin';
 import type { usePasswordActions, PasswordField } from '../../hooks/actions/usePasswordActions';
 
 interface Props { username: string; actions: ReturnType<typeof usePasswordActions> }
@@ -17,7 +18,7 @@ export function ChangePasswordDialog({ username, actions }: Props) {
   const controls = useRef<Partial<Record<PasswordField, HTMLInputElement | null>>>({});
   return <ModalDialog open onClose={actions.close} isBusy={actions.isSending}
     aria-labelledby={id + '-title'}
-    className="bg-surface text-text w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-(--radius-card) border border-border shadow-raised p-6">
+    className={`${panelSkin.solid} text-text w-full max-w-md max-h-[90dvh] overflow-y-auto p-6`}>
     <form noValidate className="space-y-4" onSubmit={async (event) => {
       event.preventDefault(); const first = await actions.submit();
       if (first) controls.current[first]?.focus();
