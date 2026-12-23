@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ModalDialog } from '../ui/ModalDialog';
 import { Field } from '../ui/Field';
 import { Input } from '../ui/Input';
@@ -16,12 +16,20 @@ export function ChangePasswordDialog({ username, actions }: Props) {
   const id = useId();
   const [visible, setVisible] = useState(false);
   const controls = useRef<Partial<Record<PasswordField, HTMLInputElement | null>>>({});
+  const { errors, isSending } = actions;
+  useEffect(() => {
+    if (isSending) return;
+    const first = fields.find(({ key }) => errors[key]);
+    // Los refs ya reflejan el commit que volvió a habilitar los campos.
+    if (first) controls.current[first.key]?.focus();
+  }, [errors, isSending]);
+
   return <ModalDialog open onClose={actions.close} isBusy={actions.isSending}
     aria-labelledby={id + '-title'}
     className={`${panelSkin.solid} text-text w-full max-w-md max-h-[90dvh] overflow-y-auto p-6`}>
-    <form noValidate className="space-y-4" onSubmit={async (event) => {
-      event.preventDefault(); const first = await actions.submit();
-      if (first) controls.current[first]?.focus();
+    <form noValidate className="space-y-4" onSubmit={(event) => {
+      event.preventDefault();
+      void actions.submit();
     }}>
       <h2 id={id + '-title'} className="text-lg font-semibold">Cambiar contraseña</h2>
       <p className="text-sm text-text-muted">Mínimo 12 caracteres. Una frase larga es fácil de recordar.</p>

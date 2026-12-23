@@ -71,11 +71,24 @@ describe('cambio de contraseña propia', () => {
     expect(toast).toHaveBeenCalledWith('Contraseña actualizada. Inicia sesión con la nueva.', 'success');
     expect(screen.queryByRole('dialog')).toBeNull();
   });
-  test('error de actual queda en su campo y no cierra la sesión', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => response({ code: 'INVALID_CURRENT_PASSWORD', error: 'La contraseña actual es incorrecta.' }, 400)));
-    render(<Harness />); open(); fill(); fireEvent.click(screen.getByRole('button', { name: 'Guardar contraseña' }));
-    await waitFor(() => expect(screen.getByText('La contraseña actual es incorrecta.')).not.toBeNull());
-    expect(document.activeElement).toBe(screen.getByLabelText('Contraseña actual')); expect(clear).not.toHaveBeenCalled();
+  test('tras INVALID_CURRENT_PASSWORD enfoca la actual después de habilitarla y conserva la sesión', async () => {
+    let rejectPassword!: (value: Response) => void;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => { rejectPassword = resolve; })));
+    render(<Harness />); open(); fill();
+    const current = screen.getByLabelText('Contraseña actual') as HTMLInputElement;
+    const submit = screen.getByRole('button', { name: 'Guardar contraseña' });
+    // fireEvent.click no mueve el foco: reproducir el foco real del botón evita un falso positivo.
+    submit.focus();
+    expect(document.activeElement).toBe(submit);
+    fireEvent.click(submit);
+    expect(current.disabled).toBe(true);
+    await act(async () => {
+      rejectPassword(response({ code: 'INVALID_CURRENT_PASSWORD', error: 'La contraseña actual es incorrecta.' }, 400));
+    });
+    expect(screen.getByText('La contraseña actual es incorrecta.')).not.toBeNull();
+    expect(current.disabled).toBe(false);
+    expect(document.activeElement).toBe(current);
+    expect(clear).not.toHaveBeenCalled();
   });
   test('valida coincidencia, máximo y contraseña distinta sin petición', async () => {
     const fetchMock = vi.fn(); vi.stubGlobal('fetch', fetchMock); render(<Harness />); open(); fill();

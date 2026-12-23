@@ -79,3 +79,22 @@ test('respeta también la coincidencia de NavLink cuando el destino termina en b
   expect(container.querySelector<HTMLElement>('.nav-active-indicator')!.style.opacity).toBe('0');
   expect(screen.getByRole('link', {name:'Tickets'}).hasAttribute('aria-current')).toBe(false);
 });
+
+
+test('acciones de cuenta comparten alineación, texto y área táctil con iconos de 14 px', () => {
+  render(<Harness logout={vi.fn()} />);
+  const password = screen.getByRole('button', { name: 'Cambiar contraseña' });
+  const logout = screen.getByRole('button', { name: 'Cerrar sesión' });
+  expect(password.className).toBe(logout.className);
+  for (const button of [password, logout]) {
+    expect(button.className).toContain('min-h-11');
+    expect(button.className).toContain('justify-start');
+    expect(button.className).toContain('text-sm');
+    expect(button.className).toContain('text-text-muted');
+    const icon = button.querySelector('svg')!;
+    expect(icon.getAttribute('width')).toBe('14');
+    expect(icon.getAttribute('height')).toBe('14');
+    expect(icon.getAttribute('aria-hidden')).toBe('true');
+  }
+  expect(password.querySelector('svg')?.classList.contains('lucide-key-round')).toBe(true);
+});
