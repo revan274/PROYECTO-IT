@@ -1,9 +1,11 @@
-import { LogOut } from 'lucide-react';
+import { KeyRound, LogOut } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { NavLink, resolvePath, useLocation, useResolvedPath } from 'react-router-dom';
 import { LogoGigantes } from '../brand/LogoGigantes';
 import { Button } from '../ui/Button';
 import { panelSkin } from '../ui/panelSkin';
+
+const FOOTER_ACTION_CLASS = 'min-h-11 w-full justify-start gap-2 text-sm text-text-muted hover:text-critical';
 
 interface NavItem<TView extends string> {
   id: TView;
@@ -88,10 +90,14 @@ export function AppSidebar<TView extends string>({
           <p className="mb-4 text-xs font-medium text-text-subtle break-words">
             {authorBrand}
           </p>
-          <Button variant="plain" size="sm" onClick={onChangePassword} className="mb-3 w-full justify-start">Cambiar contraseña</Button>
-          <Button variant="plain" size="bare" onClick={onLogout} className="flex items-center gap-2 text-sm font-medium text-text-muted hover:text-critical">
-            <LogOut size={14} /> Cerrar sesión
-          </Button>
+          <div className="flex flex-col gap-1">
+            <Button variant="plain" size="bare" onClick={onChangePassword} className={FOOTER_ACTION_CLASS}>
+              <KeyRound size={14} aria-hidden="true" /> Cambiar contraseña
+            </Button>
+            <Button variant="plain" size="bare" onClick={onLogout} className={FOOTER_ACTION_CLASS}>
+              <LogOut size={14} aria-hidden="true" /> Cerrar sesión
+            </Button>
+          </div>
         </div>
       </aside>
     </>
