@@ -1,3 +1,5 @@
+import { usePasswordActions } from './hooks/actions/usePasswordActions';
+import { ChangePasswordDialog } from './components/modals/ChangePasswordDialog';
 import React, { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDebouncedValue } from './hooks/useDebouncedValue';
 import { downloadAuditCsv } from './exports/auditCsv';
@@ -2038,6 +2040,8 @@ export default function App() {
     if (value) setTicketCommentResponseRequests((prev) => ({ ...prev, [ticketId]: false }));
   }, [setTicketInternalNotes, setTicketCommentResponseRequests]);
 
+  const passwordActions = usePasswordActions({ username: sessionUser?.username || '', setStoredSession, clearSession, showToast, closeSidebar });
+
   if (!sessionUser) {
     return (
       <Routes>
@@ -2068,6 +2072,7 @@ export default function App() {
         authorBrand={AUTHOR_BRAND}
         getItemHref={getViewPath}
         onLogout={logoutHandler}
+        onChangePassword={passwordActions.open}
       />
 
       <main className="flex-1 min-w-0 flex flex-col h-screen overflow-hidden">
@@ -2640,6 +2645,7 @@ export default function App() {
         </div>
       </main>
 
+      {passwordActions.isOpen && <ChangePasswordDialog username={sessionUser.username} actions={passwordActions} />}
       {toast && <Toast message={toast.message} type={toast.type} onClose={clearToast} />}
 
       {confirmState && (

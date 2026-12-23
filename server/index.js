@@ -1,3 +1,4 @@
+import { createPasswordRouter, createAuthIpLimiter } from './routes/auth-password.js';
 import { linkTicketAssets, resolveAssetBranchCode } from '../shared/asset-relations.js';
 import { normalizeAssetArea } from '../shared/asset-identity.js';
 import { getMissingRetailTicketClassification } from '../shared/ticket-classification.js';
@@ -154,13 +155,7 @@ if (IS_PRODUCTION && CORS_ORIGINS.length === 0) {
 }
 const TRUST_PROXY = process.env.TRUST_PROXY;
 
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: leerEnteroDeEntorno('AUTH_RATE_LIMIT_MAX', { porDefecto: 30, min: 10 }),
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: 'Demasiados intentos de autenticación. Intenta más tarde.' },
-});
+const authLimiter = createAuthIpLimiter();
 
 const uploadLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -1149,6 +1144,8 @@ app.patch('/api/catalogos', requireAuth, async (req, res, next) => {
   }
 });
 
+app.use('/api/auth', createPasswordRouter(authRuntime));
+
 app.post('/api/auth/login', authLimiter, async (req, res, next) => {
   try {
     const username = asNonEmptyString(req.body?.username).toLowerCase();
@@ -1746,9 +1743,8 @@ app.use((error, _req, res, _next) => {
 
 // --- App factory & entry point ---
 
-export function createApp() {
+export function createApp(authRuntime = createAuthRuntime()) {
   const app = express();
-  const authRuntime = createAuthRuntime();
   configureTrustProxy(app);
   configureCommonMiddleware(app);
   registerRoutes(app, authRuntime);
