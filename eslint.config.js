@@ -9,7 +9,7 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 export default defineConfig([
   globalIgnores(['dist', 'coverage']),
   {
-    files: ['server/**/*.js', 'shared/**/*.js'],
+    files: ['server/**/*.js', 'shared/**/*.js', 'src/reports/itamLabelPdf.js'],
     extends: [
       js.configs.recommended,
     ],

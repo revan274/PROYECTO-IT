@@ -3,6 +3,7 @@ export type Permission =
   | 'itam.manage'
   | 'itam.read'
   | 'itam.write'
+  | 'itam.labels.issue'
   | 'users.manage'
   | 'activos.deleteAll'
   | 'tickets.historical'

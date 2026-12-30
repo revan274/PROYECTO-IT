@@ -19,6 +19,7 @@ export interface ItamCatalogs {
 export interface ItamRow {
   id: number;
   code: string | null;
+  labelCode?: string | null;
   tag: string;
   tipo: string;
   marca: string;
@@ -53,6 +54,8 @@ export interface ItamPage {
   revision: number;
   canWrite: boolean;
   canManage: boolean;
+  labelsAvailable?: boolean;
+  canIssueLabels?: boolean;
 }
 
 export const loadItamCatalogs = () => apiRequest<ItamCatalogs>('/itam/catalogs');
@@ -81,3 +84,42 @@ export function adoptItamAssets(ids: number[], revision: number) {
 export function saveItamCatalog(kind: ItamCatalogKind, entry: { site: string; code: string; name: string; active: boolean; parentId: number | null }) {
   return apiRequest<ItamCatalogEntry>('/itam/catalogs/' + kind, { method: 'PATCH', body: JSON.stringify(entry) });
 }
+
+export interface ItamLabelInput {
+  items: { assetId: number; code: string; previousReference: string }[];
+  copies: number;
+  reason: string;
+  revision: number;
+}
+
+export interface ItamLabelIssue {
+  id: string;
+  actorName: string;
+  createdAt: string;
+  copies: number;
+  reason: string;
+  template: string;
+  confirmedAt: string | null;
+  confirmedBy: string | null;
+  reprint?: boolean;
+  snapshot?: { code: string; equipment: string; site: string; previousReference: string };
+}
+
+async function requestLabelPdf(path: string, init?: RequestInit): Promise<Blob> {
+  let content: Promise<Blob> | undefined;
+  await apiRequest<void>(path, init, { onResponse: (response) => {
+    if (response.ok && response.headers.get('content-type')?.includes('application/pdf')) content = response.blob();
+  } });
+  if (!content) throw new Error('El servidor no devolvió un PDF de etiquetas.');
+  return content;
+}
+
+export const previewItamLabels = (input: ItamLabelInput) => requestLabelPdf('/itam/labels/preview', {
+  method: 'POST', body: JSON.stringify(input),
+});
+export const issueItamLabels = (input: ItamLabelInput, key: string) => apiRequest<ItamLabelIssue>('/itam/labels/batches', {
+  method: 'POST', headers: { 'Idempotency-Key': key }, body: JSON.stringify(input),
+});
+export const loadItamLabelPdf = (id: string) => requestLabelPdf('/itam/labels/batches/' + encodeURIComponent(id) + '/pdf');
+export const loadItamLabelHistory = (id: number) => apiRequest<{ items: ItamLabelIssue[] }>('/itam/assets/' + id + '/labels');
+export const confirmItamLabelPrint = (id: string) => apiRequest<ItamLabelIssue>('/itam/labels/batches/' + encodeURIComponent(id) + '/confirm', { method: 'POST' });

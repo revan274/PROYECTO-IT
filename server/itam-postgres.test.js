@@ -95,6 +95,11 @@ scenario('flag, migración idempotente, ETag y RBAC usan PostgreSQL real', async
   assert.equal(disabled.body.itamAvailable, false);
   process.env.ITAM_ENABLED = 'true';
   assert.equal((await call('/itam/assets')).body.code, 'ITAM_SCHEMA_REQUIRED');
+  await migrate(pool, { targetVersion: 1 });
+  const { itamSchemaReady } = await import('./modules/itam-migrations.js');
+  assert.equal(await itamSchemaReady(pool), true);
+  assert.equal(await itamSchemaReady(pool, 2), false);
+  assert.equal((await call('/itam/assets')).status, 200);
   await Promise.all([migrate(pool), migrate(pool)]);
   const enabled = await call('/bootstrap', 'GET', undefined, 'admin', { 'If-None-Match': disabled.etag });
   assert.equal(enabled.status, 200);
@@ -221,4 +226,125 @@ scenario('importación recibe código; exclusión persistente con flag apagado y
   finally { client.release(); }
   assert.equal((await store.readDb()).activos.some((asset) => asset.id === newAsset.id), true);
   assert.equal((await call('/activos/12', 'DELETE')).status, 200);
+});
+
+scenario('etiquetas: flag independiente, vista previa sin escrituras, permisos y validaciones', async () => {
+  process.env.ITAM_ENABLED = 'true';
+  process.env.ITAM_LABELS_ENABLED = 'false';
+  assert.equal((await call('/itam/assets')).body.labelsAvailable, false);
+  assert.equal((await call('/itam/assets/11/labels')).status, 404);
+  process.env.ITAM_LABELS_ENABLED = 'true';
+  const page = await call('/itam/assets');
+  assert.equal(page.body.canIssueLabels, true);
+  assert.equal((await call('/itam/assets', 'GET', undefined, 'consulta')).body.canIssueLabels, false);
+  const body = { revision: page.body.revision, items: [{ assetId: 11, code: 'TJ03-IMP-C02', previousReference: 'C02' }], copies: 1, reason: 'Prueba ficticia' };
+  const preview = await fetch(base + '/itam/labels/preview', { method: 'POST', headers: { Authorization: 'Bearer ' + tokens.tecnico, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  assert.equal(preview.status, 200);
+  assert.match(preview.headers.get('content-type'), /application\/pdf/);
+  assert.equal(Buffer.from(await preview.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
+  assert.equal((await call('/itam/assets')).body.revision, body.revision);
+  assert.equal((await pool.query('SELECT count(*)::integer AS n FROM itam_asset_label_code')).rows[0].n, 0);
+  for (const role of ['consulta', 'solicitante', 'gerente']) {
+    assert.equal((await call('/itam/labels/preview', 'POST', body, role)).status, 403);
+    assert.equal((await call('/itam/labels/batches', 'POST', body, role, { 'Idempotency-Key': randomUUID() })).status, 403);
+  }
+  for (const bad of [
+    { copies: 11 }, { reason: '' }, { items: [] }, { revision: body.revision - 1 },
+    { items: [{ assetId: 11, code: 'ABC-ABCDEFGHIJKLMNOPQRSTUVWXYZ' }] },
+    { items: [{ assetId: 11, code: '<script>' }] },
+  ]) assert.ok([400, 412].includes((await call('/itam/labels/batches', 'POST', { ...body, ...bad }, 'admin', { 'Idempotency-Key': randomUUID() })).status));
+  assert.equal((await call('/itam/labels/batches', 'POST', body)).status, 400);
+});
+
+scenario('emisión concurrente idempotente: código principal único, búsquedas e historial sin renumerar', async () => {
+  const page = await call('/itam/assets');
+  const body = { revision: page.body.revision, items: [{ assetId: 11, code: 'TJ03-IMP-C02', previousReference: 'C02' }], copies: 2, reason: 'Primera emisión de prueba' };
+  const key = randomUUID();
+  const send = () => call('/itam/labels/batches', 'POST', body, 'tecnico', { 'Idempotency-Key': key });
+  const results = await Promise.all([send(), send()]);
+  assert.deepEqual(results.map((row) => row.status).sort(), [200, 201]);
+  assert.equal(results[0].body.id, results[1].body.id);
+  const batch = results[0].body;
+  assert.equal(batch.confirmedAt, null);
+  assert.equal(batch.items[0].reprint, false);
+  assert.equal((await pool.query('SELECT count(*)::integer AS n FROM itam_label_batch')).rows[0].n, 1);
+  assert.equal((await call('/itam/labels/batches', 'POST', { ...body, copies: 3 }, 'tecnico', { 'Idempotency-Key': key })).status, 409);
+  const asset = await call('/itam/assets/11');
+  assert.equal(asset.body.labelCode, 'TJ03-IMP-C02');
+  assert.match(asset.body.code, /^SMLG-IT-/);
+  assert.equal((await call('/itam/assets/scan/tj03-imp-c02')).body.id, 11);
+  assert.equal((await call('/itam/assets?q=IMP-C02')).body.items[0].id, 11);
+  const history = await call('/itam/assets/11/labels', 'GET', undefined, 'consulta');
+  assert.equal(history.body.items[0].id, batch.id);
+  assert.equal(history.body.items[0].copies, 2);
+  assert.equal((await store.readDb()).activos.find((row) => row.id === 11).etiquetaImpresa, false);
+  await assert.rejects(pool.query("UPDATE itam_asset_label_code SET code='OTRO-01' WHERE asset_id=11"), { code: 'PIT01' });
+  await assert.rejects(pool.query('DELETE FROM itam_label_batch WHERE id=$1', [batch.id]), { code: 'PIT01' });
+  const changedCode = await call('/itam/labels/batches', 'POST', { ...body, revision: asset.body.revision, items: [{ assetId: 11, code: 'OTRO-01' }] }, 'tecnico', { 'Idempotency-Key': randomUUID() });
+  assert.equal(changedCode.status, 409);
+});
+
+scenario('reimpresión: PDF histórico privado, confirmación explícita y persistencia al mover el activo', async () => {
+  let asset = await call('/itam/assets/11');
+  const body = { revision: asset.body.revision, items: [{ assetId: 11, code: asset.body.labelCode, previousReference: 'C02' }], copies: 1, reason: 'Etiqueta deteriorada' };
+  const batch = await call('/itam/labels/batches', 'POST', body, 'tecnico', { 'Idempotency-Key': randomUUID() });
+  assert.equal(batch.status, 201);
+  assert.equal(batch.body.items[0].reprint, true);
+  const pdfPath = '/itam/labels/batches/' + batch.body.id + '/pdf';
+  const pdf = await fetch(base + pdfPath, { headers: { Authorization: 'Bearer ' + tokens.consulta } });
+  const savedPdf = Buffer.from(await pdf.arrayBuffer());
+  assert.equal(pdf.status, 200);
+  assert.equal(savedPdf.subarray(0, 5).toString(), '%PDF-');
+  assert.match(pdf.headers.get('cache-control'), /no-store/);
+  assert.equal((await call(pdfPath, 'GET', undefined, null)).status, 401);
+  assert.equal((await call(pdfPath, 'GET', undefined, 'solicitante')).status, 403);
+  assert.equal((await call('/itam/labels/batches/' + randomUUID() + '/pdf')).status, 404);
+  assert.equal((await call('/itam/labels/batches/' + batch.body.id + '/confirm', 'POST', undefined, 'consulta')).status, 403);
+  const confirmed = await call('/itam/labels/batches/' + batch.body.id + '/confirm', 'POST', undefined, 'tecnico');
+  assert.equal(confirmed.status, 200);
+  assert.ok(confirmed.body.confirmedAt);
+  const revision = (await call('/itam/assets')).body.revision;
+  assert.equal((await call('/itam/labels/batches/' + batch.body.id + '/confirm', 'POST')).status, 200);
+  assert.equal((await call('/itam/assets')).body.revision, revision);
+  assert.equal((await store.readDb()).activos.find((row) => row.id === 11).etiquetaImpresa, true);
+  asset = await call('/itam/assets/11');
+  const moved = await call('/itam/assets/11', 'PATCH', { sitio: 'TJ01' }, 'admin', { 'If-Match': asset.etag });
+  assert.equal(moved.status, 200);
+  assert.equal(moved.body.labelCode, body.items[0].code);
+  assert.equal((await store.readDb()).activos.find((row) => row.id === 11).etiquetaImpresa, false);
+  const history = await call('/itam/assets/11/labels');
+  assert.ok(history.body.items.every((row) => row.snapshot.site === 'TJ03'));
+  const identical = await fetch(base + pdfPath, { headers: { Authorization: 'Bearer ' + tokens.admin } });
+  assert.deepEqual(Buffer.from(await identical.arrayBuffer()), savedPdf);
+  const previous = history.body.items.find((row) => !row.confirmedAt);
+  assert.equal((await call('/itam/labels/batches/' + previous.id + '/confirm', 'POST')).status, 409);
+  const other = await call('/itam/assets/' + newAsset.id);
+  const duplicate = await call('/itam/labels/batches', 'POST', { ...body, revision: other.body.revision, items: [{ assetId: newAsset.id, code: body.items[0].code }] }, 'admin', { 'Idempotency-Key': randomUUID() });
+  assert.equal(duplicate.status, 409);
+  const { itamSchemaReady } = await import('./modules/itam-migrations.js');
+  assert.equal(await itamSchemaReady(pool, 1), true);
+  assert.equal(await itamSchemaReady(pool, 2), true);
+  assert.equal(await itamSchemaReady(pool, 3), false);
+  await Promise.all([migrate(pool), migrate(pool)]);
+});
+
+scenario('un conflicto revierte todo el lote y dos asignaciones concurrentes no comparten código', async () => {
+  const page = await call('/itam/assets');
+  const candidates = page.body.items.filter((asset) => asset.code && !asset.labelCode && asset.sitio === 'TJ03').slice(0, 2);
+  assert.equal(candidates.length, 2);
+  const before = (await pool.query('SELECT count(*)::integer AS n FROM itam_label_batch')).rows[0].n;
+  const input = { revision: page.body.revision, copies: 1, reason: 'Lote ficticio con conflicto', items: [
+    { assetId: candidates[0].id, code: 'TJ03-TST-A1' },
+    { assetId: candidates[1].id, code: 'LEG-01' },
+  ] };
+  const failed = await call('/itam/labels/batches', 'POST', input, 'admin', { 'Idempotency-Key': randomUUID() });
+  assert.equal(failed.status, 409);
+  assert.equal((await pool.query("SELECT 1 FROM itam_asset_label_code WHERE code='TJ03-TST-A1'")).rowCount, 0);
+  assert.equal((await pool.query('SELECT count(*)::integer AS n FROM itam_label_batch')).rows[0].n, before);
+  assert.equal((await call('/itam/assets')).body.revision, page.body.revision);
+  const concurrent = await Promise.all(candidates.map((asset) => call('/itam/labels/batches', 'POST', {
+    ...input, items: [{ assetId: asset.id, code: 'TJ03-TST-A1' }],
+  }, 'tecnico', { 'Idempotency-Key': randomUUID() })));
+  assert.deepEqual(concurrent.map((result) => result.status).sort(), [201, 412]);
+  assert.equal((await pool.query("SELECT 1 FROM itam_asset_label_code WHERE code='TJ03-TST-A1'")).rowCount, 1);
 });

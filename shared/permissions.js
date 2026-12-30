@@ -28,6 +28,7 @@ export const ADMIN_ONLY_PERMISSIONS = Object.freeze([
 export const EDITOR_PERMISSIONS = Object.freeze([
   'activos.create',
   'itam.write',
+  'itam.labels.issue',
   'activos.update',
   'activos.delete',
   'activos.import',

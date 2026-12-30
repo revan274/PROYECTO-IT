@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import { adoptItamAssets, loadItamAsset, loadItamCatalogs, loadItamPage, scanItamAsset } from '../../api/itam';
 import type { ItamCatalogs, ItamDetail, ItamPage, ItamRow } from '../../api/itam';
@@ -14,6 +14,7 @@ import { Select } from '../ui/Select';
 import { panelSkin } from '../ui/panelSkin';
 
 const filtersInitial = { q: '', sitio: '', categoryId: '', statusId: '', adoption: '' };
+const ItamLabelsDialog = lazy(() => import('../itam/ItamLabelsDialog').then((module) => ({ default: module.ItamLabelsDialog })));
 
 export default function ItamView({ onInventoryChanged }: { onInventoryChanged: () => Promise<void> }) {
   const uid = useId();
@@ -25,6 +26,7 @@ export default function ItamView({ onInventoryChanged }: { onInventoryChanged: (
   const [detail, setDetail] = useState<ItamDetail>();
   const [dialog, setDialog] = useState<'new' | 'edit'>();
   const [showCatalogs, setShowCatalogs] = useState(false);
+  const [labelSelection, setLabelSelection] = useState<{ assets: ItamRow[]; revision: number }>();
   const [chosen, setChosen] = useState<number[]>([]);
   const [ambiguous, setAmbiguous] = useState<ItamRow[]>([]);
   const [message, setMessage] = useState('');
@@ -175,7 +177,7 @@ export default function ItamView({ onInventoryChanged }: { onInventoryChanged: (
         {!!ambiguous.length && <div className="space-y-2" role="status">
           <p>El código coincide con varios activos. Selecciona el equipo.</p>
           <div className="flex flex-wrap gap-2">{ambiguous.map((item) => <Button key={item.id} disabled={acting}
-            onClick={() => void run(() => showDetail(item.id))}>{item.code || item.tag} · {item.tipo} · {item.sitio || 'Sin sucursal'}</Button>)}</div>
+            onClick={() => void run(() => showDetail(item.id))}>{item.labelCode || item.code || item.tag} · {item.tipo} · {item.sitio || 'Sin sucursal'}</Button>)}</div>
         </div>}
       </div>
 
@@ -184,15 +186,18 @@ export default function ItamView({ onInventoryChanged }: { onInventoryChanged: (
 
       {detail && <section className={`${panelSkin.solid} space-y-3 p-4`} aria-label="Ficha del activo">
         <div className="flex flex-wrap justify-between gap-2">
-          <h2 className="font-semibold">{detail.nombreVisible || [detail.tipo, detail.marca, detail.modelo].filter(Boolean).join(' ')} · {detail.code || detail.tag}</h2>
+          <h2 className="font-semibold">{detail.nombreVisible || [detail.tipo, detail.marca, detail.modelo].filter(Boolean).join(' ')} · {detail.labelCode || detail.code || detail.tag}</h2>
           <div className="flex flex-wrap gap-2">
             {page?.canWrite && catalogs && <Button onClick={() => setDialog('edit')}>Editar ficha</Button>}
+            {page?.labelsAvailable && <Button onClick={() => setLabelSelection({ assets: [detail], revision: detail.revision })}>
+              {page.canIssueLabels ? 'Etiquetas e historial' : 'Historial de etiquetas'}
+            </Button>}
             <Button onClick={() => setDetail(undefined)}>Cerrar ficha</Button>
           </div>
         </div>
         <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
           {[
-            ['Etiqueta anterior', detail.tag], ['Otras referencias', detail.previousIdentifiers.join(', ')],
+            ['Identidad técnica', detail.code], ['Etiqueta anterior', detail.tag], ['Otras referencias', detail.previousIdentifiers.join(', ')],
             ['Serie', detail.serial], ['Sucursal', detail.sitio], ['Categoría', catalogName(detail.categoryId)],
             ['Departamento', catalogName(detail.departmentId) || detail.departamento],
             ['Ubicación', [catalogName(detail.locationId), detail.ubicacion].filter(Boolean).join(' · ')],
@@ -205,6 +210,12 @@ export default function ItamView({ onInventoryChanged }: { onInventoryChanged: (
       </section>}
 
       <section className={`${panelSkin.solid} space-y-3 p-4`} aria-label={awaiting ? 'Activos pendientes de incorporación' : 'Inventario ITAM'} aria-busy={loading}>
+        {!awaiting && page?.canIssueLabels && <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm">Selecciona activos incorporados para emitir etiquetas de 60 × 40 mm.</p>
+          <Button disabled={loading || acting || !chosen.length} onClick={() => setLabelSelection({ assets: page.items.filter((item) => chosen.includes(item.id)), revision: page.revision })}>
+            Etiquetar seleccionados ({chosen.length})
+          </Button>
+        </div>}
         {awaiting && <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm">Selecciona los activos revisados para asignarles un código permanente.</p>
           <Button variant="primary" disabled={loading || acting || !chosen.length} onClick={adopt}>Incorporar seleccionados ({chosen.length})</Button>
@@ -214,22 +225,27 @@ export default function ItamView({ onInventoryChanged }: { onInventoryChanged: (
         {!loading && page?.items.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-3 last:border-b-0">
           <div className="min-w-0 flex-1 break-words">
             <p className="font-medium">{item.nombreVisible || [item.tipo, item.marca, item.modelo].filter(Boolean).join(' ')}</p>
-            <p className="text-sm text-text-muted">{[item.code || item.tag, item.sitio || 'Sin sucursal', item.serial].filter(Boolean).join(' · ')}</p>
+            <p className="text-sm text-text-muted">{[item.labelCode || item.code || item.tag, item.sitio || 'Sin sucursal', item.serial].filter(Boolean).join(' · ')}</p>
             {!!item.issues?.length && <p className="text-sm text-warning">{item.issues.join(' · ')}</p>}
           </div>
           <Badge variant={item.estado}>{catalogName(item.statusId) || item.estado}</Badge>
-          {awaiting && <label className="flex min-h-11 items-center gap-2 text-sm">
-            <input type="checkbox" disabled={acting || !!item.issues?.length} checked={chosen.includes(item.id)}
+          {(awaiting || page.canIssueLabels) && <label className="flex min-h-11 items-center gap-2 text-sm">
+            <Input variant="plain" type="checkbox" disabled={acting || !!item.issues?.length || (!awaiting && !item.code)} checked={chosen.includes(item.id)}
               onChange={(event) => setChosen(event.target.checked ? [...chosen, item.id] : chosen.filter((id) => id !== item.id))} />
             Seleccionar {item.tag}
           </label>}
-          <Button disabled={acting} onClick={() => void run(() => showDetail(item.id))}>Ver ficha<span className="sr-only"> {item.tag}</span></Button>
+          <Button disabled={acting} aria-label={'Ver ficha ' + (item.labelCode || item.tag)} onClick={() => void run(() => showDetail(item.id))}>Ver ficha<span className="sr-only"> {item.tag}</span></Button>
         </div>)}
         <div className="flex flex-wrap justify-end gap-2">
           <Button disabled={loading || acting || cursors.length <= 1} onClick={() => { setChosen([]); setCursors(cursors.slice(0, -1)); }}>Anterior</Button>
           <Button disabled={loading || acting || !page?.nextCursor} onClick={() => { if (page?.nextCursor) { setChosen([]); setCursors([...cursors, page.nextCursor]); } }}>Siguiente</Button>
         </div>
       </section>
+      {labelSelection && <Suspense fallback={<p role="status">Cargando etiquetado…</p>}><ItamLabelsDialog assets={labelSelection.assets} revision={labelSelection.revision} canIssue={!!page?.canIssueLabels}
+        onClose={() => setLabelSelection(undefined)} onChanged={() => {
+          changed();
+          if (detail) void loadItamAsset(detail.id).then(setDetail).catch(() => setError('Vuelve a abrir la ficha para actualizar su revisión.'));
+        }} /></Suspense>}
       {dialog && catalogs && <ItamAssetDialog asset={dialog === 'edit' ? detail : undefined}
         catalogs={catalogs} onClose={() => setDialog(undefined)} onSaved={(asset) => {
           setDialog(undefined); setDetail(asset); setMessage('Activo guardado.'); changed();
