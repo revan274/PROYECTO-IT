@@ -18,6 +18,7 @@
     "test:ui:coverage": "vitest run --coverage",
     "preview": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy",
+    "itam:migrate": "node server/scripts/itam-migrate.js",
     "integrity:check": "node server/scripts/integrity-check.js",
     "persistence:measure": "node server/scripts/persistence-measure.js",
     "state:restore": "node server/scripts/state-restore.js",

@@ -137,6 +137,7 @@ import {
 const LazyUsersView = lazy(() => import('./components/views/UsersView'));
 const LazyDashboardView = lazy(() => import('./components/views/DashboardView'));
 const LazyReportsView = lazy(() => import('./components/views/ReportsView'));
+const LazyItamView = lazy(() => import('./components/views/ItamView'));
 const LazyInventoryView = lazy(() => import('./components/views/InventoryView'));
 const LazySuppliesView = lazy(() => import('./components/views/SuppliesView'));
 const LazyAuditView = lazy(() => import('./components/views/AuditView'));
@@ -497,6 +498,7 @@ export default function App() {
   const canManageUsers = canManageUsersByRole(sessionUser?.rol);
   const isReadOnly = !canEdit;
   const isRestrictedUser = isRestrictedViewer(sessionUser?.rol);
+  const itamAvailable = useAppStore((state) => state.itamAvailable);
   const {
     view,
     setView,
@@ -505,6 +507,7 @@ export default function App() {
     isDashboardView,
     isReportsView,
   } = useAppNavigation({
+    itamAvailable,
     canManageUsers,
     isRestrictedUser,
   });
@@ -2275,6 +2278,13 @@ export default function App() {
                   protectedViewOptions,
                 )}
               />
+              <Route path={VIEW_PATHS.itam} element={isRestrictedUser
+                ? <Navigate to={defaultViewPath} replace />
+                : itamAvailable
+                  ? renderLazyView('Cargando gestión de activos…', <LazyItamView onInventoryChanged={() => refreshData({ silent: true, force: true })} />)
+                  : backendConnected
+                    ? <Navigate to={defaultViewPath} replace />
+                    : <p role="status">Esperando conexión para comprobar el acceso a Gestión de activos.</p>} />
               <Route
                 path={VIEW_PATHS.inventory}
                 element={renderProtectedView(

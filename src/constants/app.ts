@@ -63,6 +63,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { id: 'reports', icon: BarChart3, label: 'Reporteria' },
   { id: 'inventory', icon: Monitor, label: 'Inventario' },
+  { id: 'itam', icon: Monitor, label: 'Gestión de activos' },
   { id: 'supplies', icon: Package, label: 'Insumos' },
   { id: 'tickets', icon: Ticket, label: 'Tickets' },
   { id: 'history', icon: History, label: 'Auditoría' },

@@ -842,8 +842,9 @@ function normalizeAsset(item) {
   copy.modelo = text(copy.modelo);
   copy.ubicacion = text(copy.ubicacion || 'SIN UBICACION');
   copy.estado = normalizeAssetStatus(copy.estado || copy.edo);
-  copy.serial = text(copy.serial || copy.idInterno || `${copy.tag}-SN`).toUpperCase();
-  copy.fechaCompra = normalizeDate(copy.fechaCompra);
+  const hasItamFicha = copy.itam && typeof copy.itam === 'object';
+  copy.serial = text(hasItamFicha ? copy.serial : copy.serial || copy.idInterno || `${copy.tag}-SN`).toUpperCase();
+  copy.fechaCompra = hasItamFicha && !copy.fechaCompra ? '' : normalizeDate(copy.fechaCompra);
 
   copy.idInterno = text(copy.idInterno).toUpperCase();
   copy.equipo = text(copy.equipo || copy.tipo).toUpperCase();

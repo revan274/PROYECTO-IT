@@ -15,6 +15,9 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { createInsumosRouter } from './routes/insumos.js';
 import { createActivosRouter } from './routes/activos.js';
+import { createItamRouter } from './routes/itam.js';
+import { itamEnabled, itamSchemaReady } from './modules/itam-migrations.js';
+import { roleHasPermission as hasItamPermission } from '../shared/permissions.js';
 import { createTicketsRouter } from './routes/tickets.js';
 import { createUsersRouter } from './routes/users.js';
 import { startKeepAlive } from './utils/keepAlive.js';
@@ -362,6 +365,7 @@ function stripSensitiveAssetFields(asset, role) {
   const safe = { ...asset };
   delete safe.passwordRemota;
   delete safe.pass;
+  delete safe.itam;
   return safe;
 }
 
@@ -721,11 +725,11 @@ function importAssets(db, options) {
 
 // --- Route registration ---
 
-function buildBootstrapEtag(req) {
+function buildBootstrapEtag(req, itamAvailable) {
   const version = Math.max(0, Math.trunc(Number(req.appDbVersion) || 0));
   const userId = Math.max(0, Math.trunc(Number(req.authUser?.id) || 0));
   const role = asNonEmptyString(req.authUser?.rol).toLowerCase().replace(/[^a-z0-9_-]/g, '');
-  return `W/"mesa-it-bootstrap-v3-${version}-${userId}-${role || 'unknown'}"`;
+  return `W/"mesa-it-bootstrap-v4-${version}-${userId}-${role || 'unknown'}-${Number(itamAvailable)}"`;
 }
 
 function requestAcceptsEtag(req, etag) {
@@ -1294,7 +1298,9 @@ app.post('/api/auth/logout', requireAuth, async (req, res, next) => {
 
 app.get('/api/bootstrap', requireAuth, async (req, res, next) => {
   try {
-    const etag = buildBootstrapEtag(req);
+    const itamAvailable = itamEnabled() && getStorageBackend() === 'postgres'
+      && hasItamPermission(req.authUser?.rol, 'itam.read') && await itamSchemaReady(await getSharedPostgresPool());
+    const etag = buildBootstrapEtag(req, itamAvailable);
     res.setHeader('ETag', etag);
     res.setHeader('Cache-Control', 'private, no-cache, max-age=0');
     res.vary('Authorization');
@@ -1318,6 +1324,7 @@ app.get('/api/bootstrap', requireAuth, async (req, res, next) => {
       auditoria: requesterOnly ? [] : getBootstrapAuditRows(db.auditoria),
       users: requesterOnly ? [] : users,
       catalogos: getCatalogsFromDb(db),
+      itamAvailable,
       riskSummary: requesterOnly ? undefined : riskSummary,
       ticketStates: TICKET_STATES,
       slaPolicyHours: SLA_HOURS,
@@ -1701,6 +1708,7 @@ const usersRouteDeps = {
 app.use('/api/tickets/:id/attachments', uploadLimiter);
 app.use('/api/tickets', createTicketsRouter(ticketRouteDeps));
 app.use('/api/activos', createActivosRouter(activosRouteDeps));
+app.use('/api/itam', createItamRouter(requireAuth));
 app.use('/api/insumos', createInsumosRouter(insumosRouteDeps));
 app.use('/api/users', createUsersRouter(usersRouteDeps));
 
@@ -1723,6 +1731,11 @@ app.use((_req, res) => {
 });
 
 app.use((error, _req, res, _next) => {
+  if (error.code === 'PIT02') return res.status(409).json({ code: 'ITAM_ASSET_PROTECTED', error: 'Un activo incorporado a ITAM debe conservar su historial.' });
+  if (error.code === 'PIT05') return res.status(409).json({ code: 'ITAM_BRANCH_IN_USE', error: 'La sucursal tiene catálogos ITAM asociados. Desactívala en lugar de eliminarla.' });
+  if (error.code === 'PIT06') return res.status(409).json({ code: 'ITAM_STATUS_CONFLICT', error: 'Actualiza el estado del activo desde Gestión de activos.' });
+  if (error.code === 'PIT04') return res.status(409).json({ code: 'ITAM_SITE_CONFLICT', error: 'Actualiza la ubicación y el departamento del activo desde Gestión de activos.' });
+  if (error.code === '2200H') return res.status(409).json({ code: 'ITAM_CODES_EXHAUSTED', error: 'Se agotaron los códigos de activos.' });
   const isJsonParseError = error?.type === 'entity.parse.failed'
     || (error instanceof SyntaxError && Object.prototype.hasOwnProperty.call(error, 'body'));
   if (isJsonParseError) {

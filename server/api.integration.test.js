@@ -493,7 +493,7 @@ test('GET /api/bootstrap responde 304 cuando la revisión no cambió', async () 
   assert.equal(first.response.status, 200, JSON.stringify(first.data));
   const etag = first.response.headers.get('etag');
   assert.equal(typeof etag, 'string');
-  assert.ok(etag?.startsWith('W/"mesa-it-bootstrap-v3-'));
+  assert.ok(etag?.startsWith('W/"mesa-it-bootstrap-v4-'));
   assert.equal(Number.isFinite(Number(first.data?.meta?.revision)), true);
   assert.match(first.response.headers.get('vary') || '', /Authorization/i);
 

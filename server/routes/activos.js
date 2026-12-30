@@ -390,7 +390,7 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
         modulo: 'activos',
         entidad: 'activo',
         entidadId: nextItem.id,
-        after: nextItem,
+        after: stripSensitiveAssetFields(nextItem, req.authUser?.rol),
       });
       return { ok: true, item: nextItem };
     });
@@ -516,7 +516,7 @@ router.delete('/:id', requireAuth, async (req, res, next) => {
         modulo: 'activos',
         entidad: 'activo',
         entidadId: activo.id,
-        before: activo,
+        before: stripSensitiveAssetFields(activo, req.authUser?.rol),
       });
       return activo;
     });

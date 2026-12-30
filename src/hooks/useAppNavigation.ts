@@ -7,6 +7,7 @@ export const VIEW_PATHS: Record<ViewType, string> = {
   dashboard: '/dashboard',
   reports: '/reports',
   inventory: '/inventory',
+  itam: '/gestion-activos',
   supplies: '/supplies',
   tickets: '/tickets',
   myTickets: '/mis-tickets',
@@ -27,11 +28,13 @@ function getViewFromPathname(pathname: string): ViewType | null {
 
 interface UseAppNavigationOptions {
   canManageUsers: boolean;
+  itamAvailable?: boolean;
   isRestrictedUser: boolean;
 }
 
 export function useAppNavigation({
   canManageUsers,
+  itamAvailable = false,
   isRestrictedUser,
 }: UseAppNavigationOptions) {
   const location = useLocation();
@@ -43,11 +46,12 @@ export function useAppNavigation({
   const defaultView: ViewType = isRestrictedUser ? 'myTickets' : 'dashboard';
   const accessibleRouteView = useMemo(() => {
     if (routeView === null) return null;
+    if (routeView === 'itam' && !itamAvailable) return null;
     if (routeView === 'users') return canManageUsers ? routeView : null;
     if (isRestrictedUser && routeView !== 'myTickets') return null;
     if (!isRestrictedUser && routeView === 'myTickets') return null;
     return routeView;
-  }, [canManageUsers, isRestrictedUser, routeView]);
+  }, [canManageUsers, isRestrictedUser, itamAvailable, routeView]);
   const view: ViewType = accessibleRouteView ?? defaultView;
 
   const setView = useCallback(
@@ -62,8 +66,8 @@ export function useAppNavigation({
   const visibleNavItems = useMemo(() => {
     if (isRestrictedUser) return NAV_ITEMS.filter((item) => item.id === 'tickets')
       .map((item) => ({ ...item, id: 'myTickets' as const, label: 'Mis tickets' }));
-    return canManageUsers ? NAV_ITEMS : NAV_ITEMS.filter((item) => item.id !== 'users');
-  }, [canManageUsers, isRestrictedUser]);
+    return NAV_ITEMS.filter((item) => (canManageUsers || item.id !== 'users') && (itamAvailable || item.id !== 'itam'));
+  }, [canManageUsers, isRestrictedUser, itamAvailable]);
 
   return {
     view,

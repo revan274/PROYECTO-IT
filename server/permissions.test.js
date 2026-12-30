@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import {
   PERMISSIONS,
+  READ_PERMISSIONS,
   ADMIN_ONLY_PERMISSIONS,
   EDITOR_PERMISSIONS,
   TICKET_AUTHOR_PERMISSIONS,
@@ -59,13 +60,11 @@ test('los permisos de autoría de tickets equivalen exactamente a canCreateTicke
 });
 
 test('el rol consulta no obtiene ningún permiso de escritura', () => {
-  for (const permission of PERMISSIONS) {
-    assert.equal(roleHasPermission('consulta', permission), false, permission);
-  }
+  assert.deepEqual(PERMISSIONS.filter((permission) => roleHasPermission('consulta', permission)), READ_PERMISSIONS);
 });
 
-test('los tres grupos cubren el catálogo completo y no se solapan', () => {
-  const union = [...ADMIN_ONLY_PERMISSIONS, ...EDITOR_PERMISSIONS, ...TICKET_AUTHOR_PERMISSIONS];
+test('los grupos cubren el catálogo completo y no se solapan', () => {
+  const union = [...ADMIN_ONLY_PERMISSIONS, ...EDITOR_PERMISSIONS, ...TICKET_AUTHOR_PERMISSIONS, ...READ_PERMISSIONS];
   assert.equal(new Set(union).size, union.length, 'ningún permiso puede estar en dos grupos');
   assert.deepEqual([...union].sort(), [...PERMISSIONS].sort());
 });

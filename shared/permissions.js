@@ -15,6 +15,7 @@
 /** Solo administradores. */
 export const ADMIN_ONLY_PERMISSIONS = Object.freeze([
   'catalogos.manage',
+  'itam.manage',
   'users.manage',
   'activos.deleteAll',
   'tickets.historical',
@@ -26,6 +27,7 @@ export const ADMIN_ONLY_PERMISSIONS = Object.freeze([
 /** Operación IT: hoy admin y técnico (equivalente a `canEditByRole`). */
 export const EDITOR_PERMISSIONS = Object.freeze([
   'activos.create',
+  'itam.write',
   'activos.update',
   'activos.delete',
   'activos.import',
@@ -47,22 +49,25 @@ export const TICKET_AUTHOR_PERMISSIONS = Object.freeze([
   'tickets.attach',
 ]);
 
+export const READ_PERMISSIONS = Object.freeze(['itam.read']);
+
 export const PERMISSIONS = Object.freeze([
   ...ADMIN_ONLY_PERMISSIONS,
   ...EDITOR_PERMISSIONS,
   ...TICKET_AUTHOR_PERMISSIONS,
+  ...READ_PERMISSIONS,
 ]);
 
 const PERMISSION_SET = new Set(PERMISSIONS);
 
 /**
- * Rol -> permisos otorgados. `consulta` no aparece: es de solo lectura y no recibe ninguno.
+ * Rol -> permisos otorgados. Consulta solo obtiene la lectura de ITAM.
  * Un rol ausente de esta tabla no obtiene permisos (falla cerrado).
  */
 export const ROLE_PERMISSIONS = Object.freeze({
-  admin: Object.freeze([...ADMIN_ONLY_PERMISSIONS, ...EDITOR_PERMISSIONS, ...TICKET_AUTHOR_PERMISSIONS]),
-  tecnico: Object.freeze([...EDITOR_PERMISSIONS, ...TICKET_AUTHOR_PERMISSIONS]),
-  consulta: Object.freeze([]),
+  admin: Object.freeze([...ADMIN_ONLY_PERMISSIONS, ...EDITOR_PERMISSIONS, ...TICKET_AUTHOR_PERMISSIONS, ...READ_PERMISSIONS]),
+  tecnico: Object.freeze([...EDITOR_PERMISSIONS, ...TICKET_AUTHOR_PERMISSIONS, ...READ_PERMISSIONS]),
+  consulta: READ_PERMISSIONS,
   solicitante: Object.freeze([...TICKET_AUTHOR_PERMISSIONS]),
   gerente: Object.freeze([...TICKET_AUTHOR_PERMISSIONS]),
 });

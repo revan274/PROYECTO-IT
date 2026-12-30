@@ -1,4 +1,5 @@
 import { leerEnteroDeEntorno } from '../utils/env.js';
+import { itamEnabled } from './itam-migrations.js';
 
 const PG_STATE_TABLE = 'mesa_it_state';
 const PG_HISTORY_TABLE = 'mesa_it_state_history';
@@ -85,7 +86,8 @@ async function writeStateVersion(client, db, version) {
        WHERE id = 1`,
       [JSON.stringify(db), version],
     );
-  } catch {
+  } catch (error) {
+    if (['PIT02', 'PIT04', 'PIT05', 'PIT06', '2200H'].includes(error.code)) throw error;
     throw new Error(`No se pudo escribir el estado de Mesa IT. Versión ${version}.`);
   }
 }
@@ -115,10 +117,11 @@ export async function mutatePostgresStateWithLock(client, normalizeDb, mutator) 
     // documento y subía la versión — acá además dentro del lock global y forzando a cada
     // cliente conectado a volver a bajar el bootstrap.
     const snapshotBefore = JSON.stringify(db);
-    const result = await mutator(db);
+    const result = await mutator(db, client);
     const snapshotAfter = JSON.stringify(db);
 
     if (snapshotAfter !== snapshotBefore) {
+      if (itamEnabled()) await client.query("SELECT set_config('mesa.itam_enabled', 'on', true)");
       await snapshotStateVersion(client, { version: currentVersion, rawJson, origen: 'mutacion' });
       await writeStateVersion(client, db, currentVersion + 1);
     }
@@ -202,6 +205,11 @@ export async function restoreStateVersion(client, version) {
       `SELECT data FROM ${PG_HISTORY_TABLE} WHERE version = $1`, [version],
     );
     if (!target) throw new Error(`No existe la versión ${version} en el historial.`);
+    const { rows: [schema] } = await client.query("SELECT to_regclass('itam_asset_identity') IS NOT NULL AS present");
+    if (schema.present) {
+      const { rowCount } = await client.query('SELECT 1 FROM itam_asset_identity LIMIT 1');
+      if (rowCount) throw new Error('Hay identidades ITAM asignadas. Restaura el respaldo coordinado de PostgreSQL.');
+    }
     const currentVersion = Number(current);
     const nextVersion = currentVersion + 1;
     const restored = target.data;
