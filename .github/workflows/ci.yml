@@ -18,6 +18,20 @@ jobs:
     name: Quality and tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: itam_test
+          POSTGRES_PASSWORD: itam_ci_fixture
+          POSTGRES_DB: mesa_it_itam_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U itam_test -d mesa_it_itam_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
     steps:
       - name: Checkout repository
@@ -39,6 +53,8 @@ jobs:
         run: npm run lint
 
       - name: Test server
+        env:
+          ITAM_TEST_DATABASE_URL: postgresql://itam_test:itam_ci_fixture@127.0.0.1:${{ job.services.postgres.ports[5432] }}/mesa_it_itam_test
         run: npm run test:server:coverage
 
       - name: Test UI

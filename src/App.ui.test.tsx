@@ -231,6 +231,7 @@ function resetUiState() {
   document.documentElement.removeAttribute('data-theme');
   useAppStore.setState({
     sessionUser: null,
+    itamAvailable: false,
     theme: 'light',
     sidebarOpen: false,
     toast: null,
@@ -274,6 +275,49 @@ describe('App UI flow', () => {
     vi.unstubAllGlobals();
     resetUiState();
     vi.mocked(compressImage).mockResolvedValue(new Blob(['jpeg'], { type: 'image/jpeg' }));
+  });
+
+  test.each([false, true])('Gestión de activos sigue la capacidad de bootstrap (%s)', async (available) => {
+    // Cargar el módulo antes de medir la interacción; la suite instrumentada compila el chunk en frío.
+    if (available) await import('./components/views/ItamView');
+    const user = { ...ADMIN_USER, rol: 'admin' as const };
+    useAppStore.getState().setStoredSession({ user, token: 'itam-ui-token', loggedAt: new Date().toISOString() });
+    const entries = [
+      { kind: 'category', name: 'Impresoras', site: '', id: 1 },
+      { kind: 'department', name: 'Recibo', site: 'TJ01', id: 2 },
+      { kind: 'location', name: 'Mostrador', site: 'TJ01', id: 3 },
+      { kind: 'status', name: 'Operativo', site: '', id: 4 },
+    ].map((entry) => ({ ...entry, active: true, parent_id: null }));
+    const fetchMock = installFetchMock([
+      { method: 'GET', path: '/api/auth/me', response: { user } },
+      { method: 'GET', path: '/api/bootstrap', response: { ...buildAdminBootstrap(), itamAvailable: available } },
+      { method: 'GET', path: '/api/itam/catalogs', response: { branches: BASE_CATALOGS.sucursales, entries } },
+      { method: 'POST', path: '/api/itam/assets', response: (_input: string | URL | Request, init?: RequestInit) => ({
+        ...JSON.parse(String(init?.body)), id: 111, code: 'SMLG-IT-000111', tag: 'IMP-00111',
+        estado: 'Operativo', revision: 2, previousIdentifiers: [],
+      }) },
+      { method: 'GET', path: '/api/itam/assets', response: { items: [], nextCursor: null, revision: 1, canWrite: true, canManage: true } },
+    ]);
+    renderApp();
+    await waitFor(() => expect(useAppStore.getState().backendConnected).toBe(true));
+    if (available) {
+      fireEvent.click(await screen.findByRole('link', { name: 'Gestión de activos' }));
+      expect(await screen.findByRole('heading', { name: 'Gestión de activos' })).toBeTruthy();
+      fireEvent.click(await screen.findByRole('button', { name: 'Registrar activo' }));
+      const form = within(screen.getByRole('dialog', { name: 'Registrar activo' }));
+      for (const [label, value] of [
+        ['Sucursal', 'TJ01'], ['Categoría o subcategoría', '1'], ['Departamento', '2'],
+        ['Ubicación física', '3'], ['Estado operativo', '4'],
+        ['Tipo de equipo', 'IMPRESORA'], ['Marca', 'Prueba ITAM'], ['Detalle de ubicación', 'Mostrador'],
+      ]) fireEvent.change(form.getByLabelText(label, { exact: true }), { target: { value } });
+      fireEvent.click(form.getByRole('button', { name: 'Guardar activo' }));
+      expect(await screen.findByRole('heading', { name: /SMLG-IT-000111/ })).toBeTruthy();
+      const call = fetchMock.mock.calls.find(([url, init]) => getRequestPath(url) === '/api/itam/assets' && init?.method === 'POST');
+      expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({ sitio: 'TJ01', locationId: 3, statusId: 4, tipo: 'IMPRESORA' });
+    } else {
+      expect(screen.queryByRole('link', { name: 'Gestión de activos' })).toBeNull();
+      expect(fetchMock.mock.calls.some(([url]) => getRequestPath(url).startsWith('/api/itam'))).toBe(false);
+    }
   });
 
   test.each([false, true])('admin adopta retail, refresca y muestra cantidades reales del servidor (sin altas: %s)', async (noAdditions) => {

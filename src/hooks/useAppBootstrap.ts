@@ -51,6 +51,7 @@ export function useAppBootstrap({
       const request = (async () => {
         if (!silent) setIsSyncing(true);
 
+        const requestToken = getStoredSessionToken();
         try {
           const headers = new Headers();
           if (!force && bootstrapEtagRef.current) {
@@ -68,10 +69,12 @@ export function useAppBootstrap({
               },
             },
           );
+          if (getStoredSessionToken() !== requestToken) return;
           if (responseEtag) bootstrapEtagRef.current = responseEtag;
 
           if (data) {
             setCoreData({
+              itamAvailable: data.itamAvailable === true,
               activos: data.activos || [],
               insumos: data.insumos || [],
               tickets: data.tickets || [],

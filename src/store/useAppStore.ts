@@ -53,6 +53,7 @@ interface AppStore {
   setTickets: (value: StoreUpdater<TicketItem[]>) => void;
   users: UserItem[];
   setUsers: (value: StoreUpdater<UserItem[]>) => void;
+  itamAvailable: boolean;
   catalogos: CatalogState;
   setCatalogos: (value: StoreUpdater<CatalogState>) => void;
   auditoria: RegistroAuditoria[];
@@ -62,6 +63,7 @@ interface AppStore {
     insumos?: Insumo[];
     tickets?: TicketItem[];
     users?: UserItem[];
+    itamAvailable?: boolean;
     catalogos?: CatalogState;
     auditoria?: RegistroAuditoria[];
   }) => void;
@@ -89,12 +91,16 @@ export const useAppStore = create<AppStore>((set, get) => ({
   sessionUser: readStoredSession()?.user || null,
   setStoredSession: (session) => {
     writeStoredSession(session);
-    set({ sessionUser: session?.user || null });
+    set((state) => ({
+      sessionUser: session?.user || null,
+      itamAvailable: session && state.sessionUser?.id === session.user.id
+        && state.sessionUser.rol === session.user.rol ? state.itamAvailable : false,
+    }));
   },
   setSessionUser: (user) => {
     if (!user) {
       writeStoredSession(null);
-      set({ sessionUser: null });
+      set({ sessionUser: null, itamAvailable: false });
       return;
     }
 
@@ -150,6 +156,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   setTickets: (value) => set((state) => ({ tickets: resolveUpdater(value, state.tickets) })),
   users: [],
   setUsers: (value) => set((state) => ({ users: resolveUpdater(value, state.users) })),
+  itamAvailable: false,
   catalogos: DEFAULT_CATALOGS,
   setCatalogos: (value) => set((state) => ({ catalogos: resolveUpdater(value, state.catalogos) })),
   auditoria: [],
@@ -160,6 +167,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       insumos: payload.insumos ?? state.insumos,
       tickets: payload.tickets ?? state.tickets,
       users: payload.users ?? state.users,
+      itamAvailable: payload.itamAvailable ?? state.itamAvailable,
       catalogos: payload.catalogos ?? state.catalogos,
       auditoria: payload.auditoria ?? state.auditoria,
     })),
@@ -169,6 +177,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       insumos: [],
       tickets: [],
       users: [],
+      itamAvailable: false,
       catalogos: DEFAULT_CATALOGS,
       auditoria: [],
     }),

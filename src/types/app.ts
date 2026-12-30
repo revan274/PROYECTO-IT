@@ -12,7 +12,7 @@ export type TicketAttentionType =
 export type UserRole = 'admin' | 'tecnico' | 'consulta' | 'solicitante' | 'gerente';
 export type ToastType = 'success' | 'error' | 'warning';
 export type ModalType = 'activo' | 'insumo' | 'ticket' | null;
-export type ViewType = 'dashboard' | 'reports' | 'inventory' | 'supplies' | 'tickets' | 'myTickets' | 'history' | 'users';
+export type ViewType = 'dashboard' | 'reports' | 'inventory' | 'itam' | 'supplies' | 'tickets' | 'myTickets' | 'history' | 'users';
 export type SupplyStatusFilter = 'TODOS' | 'AGOTADO' | 'BAJO' | 'OK';
 export type InventoryRiskFilter = 'TODOS' | 'SIN_IP' | 'SIN_MAC' | 'SIN_RESP' | 'DUP_RED' | 'VIDA_ALTA';
 export type InventorySortField = 'tag' | 'tipo' | 'estado' | 'responsable' | 'ubicacion' | 'aniosVida';
@@ -612,6 +612,7 @@ export interface StoredSession {
 }
 
 export interface BootstrapResponse {
+  itamAvailable?: boolean;
   activos: Activo[];
   insumos: Insumo[];
   tickets: TicketItem[];

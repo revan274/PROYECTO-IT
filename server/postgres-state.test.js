@@ -45,6 +45,7 @@ function createSharedPostgresState({ failUpdate = false, failDeleteSessions = fa
         const statement = String(sql).trim();
         shared.statements.push(statement);
         if (statement === 'BEGIN') return { rows: [] };
+        if (statement.includes("to_regclass('itam_asset_identity')")) return { rows: [{ present: false }] };
         if (statement.includes('FOR UPDATE')) {
           await acquire();
           ownsLock = true;
