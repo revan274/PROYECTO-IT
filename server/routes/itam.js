@@ -7,7 +7,8 @@ import {
   ItamError, CATALOG_KINDS, activeSite, applyAssetPatch, assetDetail, assetSummary,
   boundedText, ensureIdentity, invalid, loadIdentityMap, positiveId, resolveAssetCode, validateAssetPatch,
 } from '../modules/itam-inventory.js';
-import { itamEnabled, itamSchemaReady } from '../modules/itam-migrations.js';
+import { itamEnabled, itamSchemaReady, itamLabelsAvailable } from '../modules/itam-migrations.js';
+import { createItamLabelsRouter } from './itam-labels.js';
 
 const notFound = () => new ItamError(404, 'ITAM_NOT_FOUND', 'Activo no encontrado.');
 const siteScoped = (kind) => kind === 'department' || kind === 'location';
@@ -97,6 +98,7 @@ export function createItamRouter(requireAuth) {
     req.itamManage = roleHasPermission(req.authUser.rol, 'itam.manage');
     next();
   }));
+  router.use(createItamLabelsRouter());
   router.get('/catalogs', handler(async (req, res) => res.json(await catalogPayload(await getRequestDb(req), req.itamPool))));
   router.patch('/catalogs/:kind', handler(async (req, res) => {
     if (!ensurePermission(req, res, 'itam.manage')) return;
@@ -116,8 +118,10 @@ export function createItamRouter(requireAuth) {
     if (adoption && !ensurePermission(req, res, 'itam.manage')) return;
     let matched = new Set();
     if (search) {
+      const labelsReady = await itamSchemaReady(req.itamPool, 2);
       const { rows } = await req.itamPool.query(`SELECT asset_id FROM itam_asset_identity WHERE strpos(public_code, $1) > 0
-        UNION SELECT asset_id FROM itam_asset_identifier WHERE strpos(value, $1) > 0`, [search]);
+        UNION SELECT asset_id FROM itam_asset_identifier WHERE strpos(value, $1) > 0
+        ${labelsReady ? 'UNION SELECT asset_id FROM itam_asset_label_code WHERE strpos(code, $1) > 0' : ''}`, [search]);
       matched = new Set(rows.map((row) => Number(row.asset_id)));
     }
     let assets = db.activos.filter((asset) => asset.id > after
@@ -138,6 +142,8 @@ export function createItamRouter(requireAuth) {
       items: page.map((asset) => ({ ...assetSummary(asset, identities.get(asset.id)), ...(issuesFor ? { issues: issuesFor(asset, db) } : {}) })),
       nextCursor: assets.length > limit ? page.at(-1).id : null, canWrite: req.itamEdit, canManage: req.itamManage,
       revision: Number(db.meta.revision),
+      labelsAvailable: await itamLabelsAvailable(req.itamPool),
+      canIssueLabels: roleHasPermission(req.authUser.rol, 'itam.labels.issue') && await itamLabelsAvailable(req.itamPool),
     });
   }));
 

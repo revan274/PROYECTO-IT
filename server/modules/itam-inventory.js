@@ -1,4 +1,5 @@
 import { verifySignedAssetQrToken } from './qr-token.js';
+import { itamSchemaReady } from './itam-migrations.js';
 
 export const CATALOG_KINDS = ['category', 'department', 'location', 'status'];
 const catalogFields = { categoryId: 'category', departmentId: 'department', locationId: 'location', statusId: 'status' };
@@ -133,10 +134,12 @@ export async function ensureIdentity(client, asset, previousIdentifier) {
 
 export async function loadIdentityMap(client, assets) {
   if (!assets.length) return new Map();
-  const { rows } = await client.query(`SELECT i.asset_id, i.public_code,
+  const labelsReady = await itamSchemaReady(client, 2);
+  const { rows } = await client.query(`SELECT i.asset_id, i.public_code, ${labelsReady ? 'l.code' : 'NULL::text'} AS label_code,
     COALESCE(array_agg(a.value ORDER BY a.value) FILTER (WHERE a.kind = 'PREVIOUS'), '{}') AS previous_identifiers
     FROM itam_asset_identity i LEFT JOIN itam_asset_identifier a ON a.asset_id = i.asset_id
-    WHERE i.asset_id = ANY($1::bigint[]) GROUP BY i.asset_id`, [assets.map(({ id }) => id)]);
+    ${labelsReady ? 'LEFT JOIN itam_asset_label_code l ON l.asset_id = i.asset_id' : ''}
+    WHERE i.asset_id = ANY($1::bigint[]) GROUP BY i.asset_id ${labelsReady ? ', l.code' : ''}`, [assets.map(({ id }) => id)]);
   return new Map(rows.map((identity) => [Number(identity.asset_id), identity]));
 }
 
@@ -146,6 +149,7 @@ export function assetSummary(asset, identity) {
   return {
     id, tag, tipo, marca, modelo, serial, sitio, ubicacion, departamento, responsable, estado,
     code: identity?.public_code || null, nombreVisible: asset.nombreVisible || '',
+    labelCode: identity?.label_code || null,
     categoryId: classification.categoryId ?? null, departmentId: classification.departmentId ?? null,
     locationId: classification.locationId ?? null, statusId: classification.statusId ?? null,
   };
@@ -165,6 +169,10 @@ export function assetDetail(asset, identity, canEdit) {
 
 export async function resolveAssetCode(pool, db, raw) {
   const code = normalized(raw);
+  if (await itamSchemaReady(pool, 2)) {
+    const { rows: [primary] } = await pool.query('SELECT asset_id FROM itam_asset_label_code WHERE code=$1', [code]);
+    if (primary) return db.activos.filter((asset) => asset.id === Number(primary.asset_id));
+  }
   if (raw.startsWith('mtiqr1.')) {
     const signed = verifySignedAssetQrToken(raw);
     return signed.ok ? db.activos.filter((asset) => asset.id === signed.payload.aid) : [];
