@@ -1,5 +1,5 @@
 import React from 'react';
-import { Upload, Download, ScanLine, Trash2, Plus, ChevronRight, Inbox, SlidersHorizontal, MapPin, Tags } from 'lucide-react';
+import { Upload, Download, ScanLine, Trash2, Plus, ChevronDown, Search, X, SlidersHorizontal, MapPin, Tags } from 'lucide-react';
 import { AssetFormModal } from '../modals/AssetFormModal';
 import { AssetLabelBatchModal } from '../modals/AssetLabelBatchModal';
 import { AssetSiteAssignmentModal } from '../modals/AssetSiteAssignmentModal';
@@ -8,9 +8,10 @@ import type { SiteAssignmentRow } from '../../hooks/actions/useAssetSiteAssignme
 import { AssetDetailModal } from '../modals/AssetDetailModal';
 import { ImportPreviewModal } from '../modals/ImportPreviewModal';
 import { QrScannerModal } from '../modals/QrScannerModal';
-import { Badge } from '../ui/Badge';
+import { InventoryResults } from '../inventory/InventoryResults';
+import { Field } from '../ui/Field';
+import { Panel } from '../ui/Panel';
 import { Button } from '../ui/Button';
-import { EmptyState } from '../ui/EmptyState';
 import { FilterChip } from '../ui/FilterChip';
 import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
@@ -124,13 +125,13 @@ interface InventoryViewProps {
   setInventorySortField: React.Dispatch<React.SetStateAction<InventorySortField>>;
   inventorySortDirection: InventorySortDirection;
   setInventorySortDirection: React.Dispatch<React.SetStateAction<InventorySortDirection>>;
+  searchTerm: string;
   setSearchTerm: (term: string) => void;
   applyInventoryFocus: (focus: InventoryRiskFilter | 'FALLA') => void;
   activosEnFalla: number;
   duplicateIpEntries: DuplicateRiskItem[];
   duplicateMacEntries: DuplicateRiskItem[];
   updateInventorySort: (field: InventorySortField) => void;
-  getInventorySortIndicator: (field: InventorySortField) => React.ReactNode;
   sortedFilteredActivos: Activo[];
   selectedAsset: Activo | null;
   setSelectedAsset: (asset: Activo | null) => void;
@@ -206,13 +207,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   setInventorySortField,
   inventorySortDirection,
   setInventorySortDirection,
+  searchTerm,
   setSearchTerm,
   applyInventoryFocus,
   activosEnFalla,
   duplicateIpEntries,
   duplicateMacEntries,
   updateInventorySort,
-  getInventorySortIndicator,
   sortedFilteredActivos,
   selectedAsset,
   setSelectedAsset,
@@ -250,20 +251,41 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   assetFormModal,
 }) => {
   const [showMoreFilters, setShowMoreFilters] = React.useState(false);
+  const [showActions, setShowActions] = React.useState(false);
+  const filtersId = React.useId();
+  const actionsId = React.useId();
+  const searchId = React.useId();
+  const searchHintId = React.useId();
+  const searchRef = React.useRef<HTMLInputElement>(null);
   const activeMoreFilters =
     (inventoryRiskFilter !== 'TODOS' ? 1 : 0) +
     (inventorySortField !== 'tag' ? 1 : 0) +
     (inventorySortDirection !== 'asc' ? 1 : 0);
+  const activeFilters = [inventorySiteFilter, inventoryDepartmentFilter, inventoryEquipmentFilter, inventoryStatusFilter, inventoryRiskFilter]
+    .filter((value) => value !== 'TODOS').length;
+  const hasActiveFilters = activeFilters > 0 || !!searchTerm.trim();
+  const filterKey = JSON.stringify([searchTerm, inventorySiteFilter, inventoryDepartmentFilter, inventoryEquipmentFilter,
+    inventoryStatusFilter, inventoryRiskFilter, inventorySortField, inventorySortDirection]);
+  const resetFilters = () => {
+    setInventoryDepartmentFilter('TODOS');
+    setInventorySiteFilter('TODOS');
+    setInventoryEquipmentFilter('TODOS');
+    setInventoryStatusFilter('TODOS');
+    setInventoryRiskFilter('TODOS');
+    setInventorySortField('tag');
+    setInventorySortDirection('asc');
+    setSearchTerm('');
+  };
 
   return (
     <>
-      <div className="bg-surface rounded-(--radius-card) shadow-(--shadow-card) border border-border overflow-hidden">
+      <Panel aria-label="Inventario de activos" className="min-w-0 overflow-hidden [&_button]:min-h-11 [&_select]:min-h-11 [&_select]:min-w-0 [&_select]:max-w-full [&_select]:text-base">
         <div className="p-4 sm:p-6 border-b border-border flex flex-col xl:flex-row xl:justify-between xl:items-center gap-4">
           <div className="min-w-0">
             <p className="text-xs font-medium tracking-wide text-text-subtle">Inventario de equipos</p>
-            <h3 className="truncate text-lg font-semibold text-text">Activos IT</h3>
+            <h3 className="text-2xl font-semibold text-text">Activos IT</h3>
           </div>
-          <div className="grid grid-cols-1 min-[460px]:grid-cols-2 xl:flex xl:flex-wrap items-stretch xl:items-center gap-3 w-full xl:w-auto">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch xl:items-center gap-3 w-full xl:w-auto">
             <Input
               variant="plain"
               ref={inventoryImportInputRef}
@@ -273,34 +295,51 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               className="hidden"
               onChange={(event) => void handleImportInventory(event)}
             />
-            {/* Jerarquía: "Nuevo activo" es la única acción primaria. */}
             <Button
-              variant="secondary"
-              size="toolbar"
-              disabled={!canEdit || isImportingInventory}
-              onClick={() => inventoryImportInputRef.current?.click()}
+              variant="primary"
+              size="md"
+              className="col-span-2 sm:col-span-1"
+              disabled={!canEdit}
+              onClick={() => openModal('activo')}
             >
-              <Upload size={16} /> {isImportingInventory ? 'Importando...' : 'Importar Excel'}
-            </Button>
-            <Button variant="secondary" size="toolbar" onClick={exportarInventarioFiltrado}>
-              <Download size={16} /> Exportar CSV
+              <Plus size={18} aria-hidden="true" /> Nuevo activo
             </Button>
             <Button
               variant="secondary"
-              size="toolbar"
+              size="md"
               onClick={() => {
                 setQrManualInput('');
                 setQrScannerStatus('Escanea el QR, el tag o el número de serie.');
                 setShowQrScanner(true);
               }}
             >
-              <ScanLine size={16} /> Escanear QR
+              <ScanLine size={16} aria-hidden="true" /> Escanear QR
+            </Button>
+            <Button className="xl:hidden" aria-expanded={showActions} aria-controls={actionsId}
+              onClick={() => setShowActions((open) => !open)}>
+              Más acciones <ChevronDown size={16} aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+        <div id={actionsId} className={showActions
+          ? 'grid gap-3 border-b border-border p-4 sm:grid-cols-2 xl:flex xl:flex-wrap sm:px-6'
+          : 'hidden gap-3 border-b border-border p-4 xl:flex xl:flex-wrap sm:px-6'}>
+            <Button
+              variant="secondary"
+              size="toolbar"
+              disabled={!canEdit || isImportingInventory}
+              onClick={() => inventoryImportInputRef.current?.click()}
+            >
+              <Upload size={16} aria-hidden="true" /> {isImportingInventory ? 'Importando...' : 'Importar Excel'}
+            </Button>
+            <Button variant="secondary" size="toolbar" onClick={exportarInventarioFiltrado}>
+              <Download size={16} aria-hidden="true" /> Exportar CSV
             </Button>
             <Button variant="secondary" size="toolbar" disabled={!canEdit} onClick={siteAssignment.open}>
-              <MapPin size={16} /> Asignar sitio/área{siteAssignment.rows.length > 0 ? ` (${siteAssignment.rows.length})` : ''}
+              <MapPin size={16} aria-hidden="true" /> Asignar sitio/área{siteAssignment.rows.length > 0 ? ` (${siteAssignment.rows.length})` : ''}
             </Button>
             <Button variant="secondary" size="toolbar" disabled={!canEdit} onClick={labelBatch.open}>
-              <Tags size={16} /> Etiquetas por lote
+              <Tags size={16} aria-hidden="true" /> Etiquetas por lote
             </Button>
             {canManageUsers && (
               <Button
@@ -309,144 +348,153 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 disabled={activos.length === 0}
                 onClick={() => void eliminarTodosActivos()}
               >
-                <Trash2 size={16} /> Vaciar activos
+                <Trash2 size={16} aria-hidden="true" /> Vaciar activos
               </Button>
             )}
-            <Button
-              variant="primary"
-              size="md"
-              disabled={!canEdit}
-              onClick={() => openModal('activo')}
-            >
-              <Plus size={18} /> Nuevo activo
-            </Button>
-          </div>
         </div>
 
-        <div className="p-4 sm:p-6 border-b border-border bg-surface-sunken space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4 sm:p-6">
+        <div className="p-4 sm:p-6 border-b border-border bg-surface-sunken space-y-4">
+          <Field htmlFor={searchId} label="Buscar activos" hintId={searchHintId}
+            hint="Busca por TAG, serie, ID interno, equipo, responsable, ubicación o datos de red.">
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="relative min-w-0 flex-1">
+                <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-subtle" />
+                <Input id={searchId} ref={searchRef} type="search" value={searchTerm} aria-describedby={searchHintId}
+                  placeholder="TAG, serie, responsable…" className="min-h-11 w-full pl-10 text-base"
+                  onChange={(event) => setSearchTerm(event.target.value)} />
+              </div>
+              {searchTerm && <Button size="icon" className="min-w-11" aria-label="Limpiar búsqueda de activos"
+                onClick={() => { setSearchTerm(''); searchRef.current?.focus(); }}><X size={18} aria-hidden="true" /></Button>}
+            </div>
+          </Field>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Panel className="min-w-0 p-3 sm:p-4">
               <p className="text-xs font-medium tracking-wide text-text-subtle">Con IP</p>
-              <p className="text-3xl font-semibold text-text tabular-nums">{activosConIp} <span className="text-sm text-text-subtle">/ {activosEvaluablesIp}</span></p>
-            </div>
-            <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4 sm:p-6">
+              <p className="text-2xl font-semibold sm:text-3xl text-text tabular-nums">{activosConIp} <span className="text-sm text-text-subtle">/ {activosEvaluablesIp}</span></p>
+            </Panel>
+            <Panel className="min-w-0 p-3 sm:p-4">
               <p className="text-xs font-medium tracking-wide text-text-subtle">Con MAC</p>
-              <p className="text-3xl font-semibold text-text tabular-nums">{activosConMac} <span className="text-sm text-text-subtle">/ {activosEvaluablesMac}</span></p>
-            </div>
-            <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4 sm:p-6">
+              <p className="text-2xl font-semibold sm:text-3xl text-text tabular-nums">{activosConMac} <span className="text-sm text-text-subtle">/ {activosEvaluablesMac}</span></p>
+            </Panel>
+            <Panel className="min-w-0 p-3 sm:p-4">
               <p className="text-xs font-medium tracking-wide text-text-subtle">Sin responsable</p>
-              <p className={`text-3xl font-semibold tabular-nums ${activosSinResponsable > 0 ? 'text-warning' : 'text-text'}`}>{activosSinResponsable} <span className="text-sm text-text-subtle">/ {activosEvaluablesResponsable}</span></p>
-            </div>
-            <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4 sm:p-6">
+              <p className={`text-2xl font-semibold sm:text-3xl tabular-nums ${activosSinResponsable > 0 ? 'text-warning' : 'text-text'}`}>{activosSinResponsable} <span className="text-sm text-text-subtle">/ {activosEvaluablesResponsable}</span></p>
+            </Panel>
+            <Panel className="min-w-0 p-3 sm:p-4">
               <p className="text-xs font-medium tracking-wide text-text-subtle">Vida útil alta (&gt;=4)</p>
-              <p className={`text-3xl font-semibold tabular-nums ${activosVidaAlta > 0 ? 'text-warning' : 'text-text'}`}>{activosVidaAlta}</p>
-            </div>
+              <p className={`text-2xl font-semibold sm:text-3xl tabular-nums ${activosVidaAlta > 0 ? 'text-warning' : 'text-text'}`}>{activosVidaAlta}</p>
+            </Panel>
           </div>
 
-          <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(12rem,1fr))]">
-            <Select
-              aria-label="Filtrar por sitio"
-              value={inventorySiteFilter}
-              onChange={(e) => setInventorySiteFilter(e.target.value)}
-              variant="filter"
-            >
-              <option value="TODOS">Sitio: todos</option>
-              <option value="SIN">Sin sitio</option>
-              {assetFormModal.sitios.filter((sitio) => sitio.activo !== false).map((sitio) => (
-                <option key={sitio.code} value={sitio.code}>{`${sitio.code} - ${sitio.name}`}</option>
-              ))}
-            </Select>
-            <Select
-              value={inventoryDepartmentFilter}
-              onChange={(e) => setInventoryDepartmentFilter(e.target.value)}
-              variant="filter"
-            >
-              <option value="TODOS">Departamento: todos</option>
-              {departamentoOptions.map((departamento) => (
-                <option key={departamento} value={departamento}>{departamento}</option>
-              ))}
-            </Select>
-            <Select
-              value={inventoryEquipmentFilter}
-              onChange={(e) => setInventoryEquipmentFilter(e.target.value)}
-              variant="filter"
-            >
-              <option value="TODOS">Equipo: todos</option>
-              {equipoOptions.map((equipo) => (
-                <option key={equipo} value={equipo}>{equipo}</option>
-              ))}
-            </Select>
-            <Select
-              value={inventoryStatusFilter}
-              onChange={(e) => setInventoryStatusFilter(e.target.value as 'TODOS' | EstadoActivo)}
-              variant="filter"
-            >
-              <option value="TODOS">Estado: todos</option>
-              <option value="Operativo">Operativo</option>
-              <option value="Falla">Falla</option>
-            </Select>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-sm font-semibold text-text">Filtrar activos</h4>
+            <span className="text-xs text-text-muted">{activeFilters ? `${activeFilters} filtros activos` : 'Todos los activos accesibles'}</span>
+          </div>
+          <div className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Field htmlFor={filtersId + '-inventorySiteFilter'} label="Sitio">
+              <Select id={filtersId + '-inventorySiteFilter'}
+                aria-label="Filtrar por sitio"
+                value={inventorySiteFilter}
+                onChange={(e) => setInventorySiteFilter(e.target.value)}
+                variant="filter" className="w-full"
+              >
+                <option value="TODOS">Sitio: todos</option>
+                <option value="SIN">Sin sitio</option>
+                {assetFormModal.sitios.filter((sitio) => sitio.activo !== false).map((sitio) => (
+                  <option key={sitio.code} value={sitio.code}>{`${sitio.code} - ${sitio.name}`}</option>
+                ))}
+              </Select>
+            </Field>
+            <Field htmlFor={filtersId + '-inventoryDepartmentFilter'} label="Departamento">
+              <Select id={filtersId + '-inventoryDepartmentFilter'}
+                value={inventoryDepartmentFilter}
+                onChange={(e) => setInventoryDepartmentFilter(e.target.value)}
+                variant="filter" className="w-full"
+              >
+                <option value="TODOS">Departamento: todos</option>
+                {departamentoOptions.map((departamento) => (
+                  <option key={departamento} value={departamento}>{departamento}</option>
+                ))}
+              </Select>
+            </Field>
+            <Field htmlFor={filtersId + '-inventoryEquipmentFilter'} label="Equipo">
+              <Select id={filtersId + '-inventoryEquipmentFilter'}
+                value={inventoryEquipmentFilter}
+                onChange={(e) => setInventoryEquipmentFilter(e.target.value)}
+                variant="filter" className="w-full"
+              >
+                <option value="TODOS">Equipo: todos</option>
+                {equipoOptions.map((equipo) => (
+                  <option key={equipo} value={equipo}>{equipo}</option>
+                ))}
+              </Select>
+            </Field>
+            <Field htmlFor={filtersId + '-inventoryStatusFilter'} label="Estado">
+              <Select id={filtersId + '-inventoryStatusFilter'}
+                value={inventoryStatusFilter}
+                onChange={(e) => setInventoryStatusFilter(e.target.value as 'TODOS' | EstadoActivo)}
+                variant="filter" className="w-full"
+              >
+                <option value="TODOS">Estado: todos</option>
+                <option value="Operativo">Operativo</option>
+                <option value="Falla">Falla</option>
+              </Select>
+            </Field>
             <Button
               variant="secondary"
               aria-expanded={showMoreFilters}
+              aria-controls={filtersId}
               onClick={() => setShowMoreFilters((open) => !open)}
             >
-              <SlidersHorizontal size={16} /> Más filtros{activeMoreFilters > 0 ? ` (${activeMoreFilters})` : ''}
+              <SlidersHorizontal size={16} aria-hidden="true" /> Más filtros{activeMoreFilters > 0 ? ` (${activeMoreFilters})` : ''}
             </Button>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setInventoryDepartmentFilter('TODOS');
-                setInventorySiteFilter('TODOS');
-                setInventoryEquipmentFilter('TODOS');
-                setInventoryStatusFilter('TODOS');
-                setInventoryRiskFilter('TODOS');
-                setInventorySortField('tag');
-                setInventorySortDirection('asc');
-                setSearchTerm('');
-              }}
-            >
-              Limpiar filtros
-            </Button>
+            <Button onClick={resetFilters}>Limpiar filtros</Button>
           </div>
 
-          {showMoreFilters && (
-            <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(12rem,1fr))]">
-              <Select
-                value={inventoryRiskFilter}
-                onChange={(e) => setInventoryRiskFilter(e.target.value as InventoryRiskFilter)}
-                variant="filter"
-              >
-                <option value="TODOS">Riesgo: todos</option>
-                <option value="SIN_IP">Sin IP</option>
-                <option value="SIN_MAC">Sin MAC</option>
-                <option value="SIN_RESP">Sin responsable</option>
-                <option value="DUP_RED">Duplicado de red</option>
-                <option value="VIDA_ALTA">Vida útil &gt;= 4</option>
-              </Select>
-              <Select
-                value={inventorySortField}
-                onChange={(e) => setInventorySortField(e.target.value as InventorySortField)}
-                variant="filter"
-              >
-                <option value="tag">Orden: Tag</option>
-                <option value="tipo">Orden: Equipo</option>
-                <option value="estado">Orden: Estado</option>
-                <option value="responsable">Orden: Responsable</option>
-                <option value="ubicacion">Orden: Ubicación</option>
-                <option value="aniosVida">Orden: Vida útil</option>
-              </Select>
-              <Select
-                value={inventorySortDirection}
-                onChange={(e) => setInventorySortDirection(e.target.value as InventorySortDirection)}
-                variant="filter"
-              >
-                <option value="asc">Ascendente</option>
-                <option value="desc">Descendente</option>
-              </Select>
+          <div id={filtersId} hidden={!showMoreFilters}>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Field htmlFor={filtersId + '-inventoryRiskFilter'} label="Riesgo">
+                <Select id={filtersId + '-inventoryRiskFilter'}
+                  value={inventoryRiskFilter}
+                  onChange={(e) => setInventoryRiskFilter(e.target.value as InventoryRiskFilter)}
+                  variant="filter" className="w-full"
+                >
+                  <option value="TODOS">Riesgo: todos</option>
+                  <option value="SIN_IP">Sin IP</option>
+                  <option value="SIN_MAC">Sin MAC</option>
+                  <option value="SIN_RESP">Sin responsable</option>
+                  <option value="DUP_RED">Duplicado de red</option>
+                  <option value="VIDA_ALTA">Vida útil &gt;= 4</option>
+                </Select>
+              </Field>
+              <Field htmlFor={filtersId + '-inventorySortField'} label="Ordenar por">
+                <Select id={filtersId + '-inventorySortField'}
+                  value={inventorySortField}
+                  onChange={(e) => setInventorySortField(e.target.value as InventorySortField)}
+                  variant="filter" className="w-full"
+                >
+                  <option value="tag">Orden: Tag</option>
+                  <option value="tipo">Orden: Equipo</option>
+                  <option value="estado">Orden: Estado</option>
+                  <option value="responsable">Orden: Responsable</option>
+                  <option value="ubicacion">Orden: Ubicación</option>
+                  <option value="aniosVida">Orden: Vida útil</option>
+                </Select>
+              </Field>
+              <Field htmlFor={filtersId + '-inventorySortDirection'} label="Dirección del orden">
+                <Select id={filtersId + '-inventorySortDirection'}
+                  value={inventorySortDirection}
+                  onChange={(e) => setInventorySortDirection(e.target.value as InventorySortDirection)}
+                  variant="filter" className="w-full"
+                >
+                  <option value="asc">Ascendente</option>
+                  <option value="desc">Descendente</option>
+                </Select>
+              </Field>
             </div>
-          )}
+          </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtros rápidos de inventario">
             <FilterChip
               active={inventoryStatusFilter === 'Falla' && inventoryRiskFilter === 'TODOS'}
               onClick={() => applyInventoryFocus('FALLA')}
@@ -474,120 +522,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
           </div>
         </div>
 
-        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <table className="w-full text-left min-w-[1200px]">
-            <thead className="bg-surface-sunken text-xs font-medium text-text-subtle">
-              <tr>
-                <th className="px-6 py-4">
-                  <Button variant="plain" size="bare"
-                    onClick={() => updateInventorySort('tag')}
-                    className="flex items-center gap-1 hover:text-text transition-colors"
-                  >
-                    TAG / SERIAL <span>{getInventorySortIndicator('tag')}</span>
-                  </Button>
-                </th>
-                <th className="px-6 py-4">
-                  <Button variant="plain" size="bare"
-                    onClick={() => updateInventorySort('tipo')}
-                    className="flex items-center gap-1 hover:text-text transition-colors"
-                  >
-                    Equipo <span>{getInventorySortIndicator('tipo')}</span>
-                  </Button>
-                </th>
-                <th className="px-6 py-4">Hardware</th>
-                <th className="px-6 py-4">
-                  <Button variant="plain" size="bare"
-                    onClick={() => updateInventorySort('responsable')}
-                    className="flex items-center gap-1 hover:text-text transition-colors"
-                  >
-                    Red / Responsable <span>{getInventorySortIndicator('responsable')}</span>
-                  </Button>
-                </th>
-                <th className="px-6 py-4">
-                  <Button variant="plain" size="bare"
-                    onClick={() => updateInventorySort('ubicacion')}
-                    className="flex items-center gap-1 hover:text-text transition-colors"
-                  >
-                    Ubicación <span>{getInventorySortIndicator('ubicacion')}</span>
-                  </Button>
-                </th>
-                <th className="px-6 py-4">
-                  <Button variant="plain" size="bare"
-                    onClick={() => updateInventorySort('estado')}
-                    className="flex items-center gap-1 hover:text-text transition-colors"
-                  >
-                    Estado <span>{getInventorySortIndicator('estado')}</span>
-                  </Button>
-                </th>
-                <th className="px-6 py-4 text-right">Acción</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {sortedFilteredActivos.map((asset) => (
-                <tr key={asset.id} onClick={() => setSelectedAsset(asset)} className="hover:bg-surface-hover transition-colors cursor-pointer group">
-                  <td className="px-6 py-4">
-                    <p className="font-semibold text-text text-sm">{asset.tag}</p>
-                    <p className="text-xs text-text-subtle">{asset.serial}</p>
-                    <p className="text-xs text-text-subtle">{asset.idInterno || 'Sin ID interno'}</p>
-                  </td>
-                  <td className="px-6 py-4 text-xs">
-                    <p className="font-medium text-text">{asset.tipo}</p>
-                    <p className="text-text-muted">
-                      {asset.marca}
-                      {asset.modelo ? ` | ${asset.modelo}` : ''}
-                    </p>
-                  </td>
-                  <td className="px-6 py-4 text-xs">
-                    <p className="font-medium text-text">
-                      {asset.cpu || <span className="text-text-subtle">CPU N/D</span>} | {asset.ram ? `${asset.ram}${asset.ramTipo ? ` ${asset.ramTipo}` : ''}` : <span className="text-text-subtle">RAM N/D</span>}
-                    </p>
-                    <p className="text-text-muted">
-                      {asset.disco ? `${asset.disco}${asset.tipoDisco ? ` ${asset.tipoDisco}` : ''}` : <span className="text-text-subtle">Disco N/D</span>}
-                    </p>
-                  </td>
-                  <td className="px-6 py-4 text-xs">
-                    <p className="font-medium text-text">
-                      {asset.ipAddress || <span className="text-text-subtle">IP N/D</span>} | {asset.macAddress || <span className="text-text-subtle">MAC N/D</span>}
-                    </p>
-                    <p className="text-text-muted">
-                      {asset.responsable || <span className="text-text-subtle">Sin responsable</span>}
-                      {asset.departamento ? ` | ${asset.departamento}` : ''}
-                    </p>
-                  </td>
-                  <td className="px-6 py-4 text-xs text-text-muted">{asset.ubicacion}</td>
-                  <td className="px-6 py-4">
-                    <Badge variant={asset.estado}>{asset.estado}</Badge>
-                    <p className="text-xs mt-2 text-text-subtle tabular-nums">{asset.aniosVida || 'N/D'}</p>
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    <div className="flex justify-end gap-3 items-center">
-                      <Button variant="quietDanger" size="icon"
-                        aria-label={`Eliminar activo ${asset.tag}`}
-                        disabled={!canEdit}
-                        onClick={(event) => eliminarActivo(asset.id, event)}
-                      >
-                        <Trash2 size={18} />
-                      </Button>
-                      <ChevronRight className="text-text-subtle" />
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {sortedFilteredActivos.length === 0 && (
-                <tr>
-                  <td colSpan={7}>
-                    <EmptyState
-                      title="El inventario se encuentra vacío"
-                      description="Intenta modificar o limpiar los filtros de búsqueda superior."
-                      icon={<Inbox size={20} />}
-                    />
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+        <InventoryResults assets={sortedFilteredActivos} totalAssets={activos.length} filterKey={filterKey}
+          hasActiveFilters={hasActiveFilters} canEdit={canEdit} sortField={inventorySortField} sortDirection={inventorySortDirection}
+          onSort={updateInventorySort} onView={setSelectedAsset}
+          onDelete={eliminarActivo} onReset={resetFilters} />
+      </Panel>
 
       <AssetFormModal
         isOpen={assetFormModal.isOpen}
