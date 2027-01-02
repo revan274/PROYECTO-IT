@@ -1,6 +1,8 @@
+import type { HTMLAttributes } from 'react';
+
 export type ProgressBarTone = 'brand' | 'neutral' | 'ok' | 'warning' | 'critical';
 
-export interface ProgressBarProps {
+export interface ProgressBarProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   value: number;
   /** Por defecto 100. */
   max?: number;
@@ -22,13 +24,14 @@ function toPercent(value: number, max: number): number {
   return Math.min(100, Math.max(0, (value / max) * 100));
 }
 
-export function ProgressBar({ value, max = 100, tone = 'neutral', className }: ProgressBarProps) {
+export function ProgressBar({ value, max = 100, tone = 'neutral', className, ...rest }: ProgressBarProps) {
   const percent = toPercent(value, max);
   const classes = ['h-1.5 w-full rounded-full bg-surface-sunken overflow-hidden', className]
     .filter(Boolean)
     .join(' ');
   return (
     <div
+      {...rest}
       role="progressbar"
       aria-valuenow={Number.isFinite(value) ? value : 0}
       aria-valuemin={0}

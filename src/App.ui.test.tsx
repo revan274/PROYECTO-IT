@@ -798,7 +798,7 @@ describe('App UI flow', () => {
     expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Mis tickets']);
     expect(screen.queryByRole('link', { name: /^Dashboard$/i })).toBeNull();
     expect(screen.queryByRole('link', { name: /^Usuarios$/i })).toBeNull();
-    expect(screen.queryByText('Estado del sistema')).toBeNull();
+    expect(screen.queryByText('Prioridades de atención')).toBeNull();
     expect(screen.getByText(/Terminal sin conexión al servidor/i)).toBeTruthy();
     expect(screen.queryByText(/BAS-010\s+\|/i)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Ver detalle/i }));
@@ -875,6 +875,42 @@ describe('App UI flow', () => {
     await screen.findByText('Tickets IT');
     expect(await screen.findByText(/Los tickets que puedas consultar aparecerán aquí/i)).toBeTruthy();
     expect(screen.queryByText(/POS-001\s+\|/i)).toBeNull();
+  });
+
+  test('Dashboard conserva pendientes antiguos al cambiar el período y navega con filtros existentes', async () => {
+    const bootstrap = buildAdminBootstrap();
+    const oldCritical = {
+      ...bootstrap.tickets[0], id: 799, activoTag: '', prioridad: 'CRITICA',
+      descripcion: 'Servicio crítico antiguo pendiente', fechaCreacion: '2020-01-01T10:00:00Z', fecha: '2020-01-01',
+    };
+    const closedCritical = { ...oldCritical, id: 798, estado: 'Cerrado', descripcion: 'Crítico ya cerrado' };
+    bootstrap.tickets.push(oldCritical, closedCritical);
+    installFetchMock([
+      { method: 'POST', path: '/api/auth/login', response: { user: ADMIN_USER, token: 'token-dashboard-priorities', loggedAt: '2027-01-01T10:00:00Z' } },
+      { method: 'GET', path: '/api/bootstrap', response: bootstrap },
+    ]);
+    renderApp();
+    fillLoginForm(ADMIN_USER.username, 'Admin.Ui.123');
+    const dashboard = within(await screen.findByRole('region', { name: 'Dashboard de Mesa IT' }));
+    const queue = within(dashboard.getByRole('region', { name: 'Atender primero' }));
+    await queue.findByText(/Servicio crítico antiguo pendiente/);
+    expect(queue.getAllByRole('button', { name: /Ver ticket #/ })[0].textContent).toContain(oldCritical.descripcion);
+    expect(queue.queryByText(/Crítico ya cerrado/)).toBeNull();
+    fireEvent.click(dashboard.getByRole('button', { name: 'Hoy' }));
+    expect(queue.getByText(/Servicio crítico antiguo pendiente/)).toBeTruthy();
+    const indicators = within(dashboard.getByRole('group', { name: 'Indicadores del sistema' }));
+    fireEvent.click(indicators.getByRole('button', { name: /Críticos/ }));
+    expect(await screen.findByText('Tickets IT')).toBeTruthy();
+    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Filtrar por ciclo de vida' }).value).toBe('ABIERTOS');
+    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Filtrar por prioridad' }).value).toBe('CRITICA');
+    expect(screen.getByText(/Servicio crítico antiguo pendiente/)).toBeTruthy();
+    expect(screen.queryByText(/Crítico ya cerrado/)).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: 'Dashboard' }));
+    const returned = within(await screen.findByRole('region', { name: 'Atender primero' }));
+    fireEvent.click(returned.getByRole('button', { name: /Ver ticket #799/ }));
+    await screen.findByText('Tickets IT');
+    await waitFor(() => expect(screen.getByText(/Mostrando 1–1 de 1 filtrados/)).toBeTruthy());
+    for (const input of screen.getAllByPlaceholderText('Buscar...')) expect((input as HTMLInputElement).value).toBe('799');
   });
 
   test('Inventario sincroniza búsqueda local y global, combina filtros y recupera resultados', async () => {

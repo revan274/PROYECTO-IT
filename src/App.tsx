@@ -1320,6 +1320,7 @@ export default function App() {
 
   const {
     dashboardWindow,
+    dashboardPriorityTickets,
     dashboardBacklogTickets,
     dashboardBacklogCriticalTickets,
     dashboardUnassignedCount,
@@ -2112,6 +2113,9 @@ export default function App() {
                     'Cargando Dashboard...',
                     <LazyDashboardView
                       dashboardWindow={dashboardWindow}
+                      dashboardPriorityTickets={dashboardPriorityTickets}
+                      dashboardNow={liveNow}
+                      onOpenTicket={openTicketFromAsset}
                       dashboardBacklogTickets={dashboardBacklogTickets}
                       dashboardBacklogCriticalTickets={dashboardBacklogCriticalTickets}
                       dashboardUnassignedCount={dashboardUnassignedCount}
@@ -2124,7 +2128,6 @@ export default function App() {
                       setView={setView}
                       applyTicketFocus={applyTicketFocus}
                       dashboardRecentTickets={dashboardRecentTickets}
-                      setSearchTerm={setGlobalSearchTerm}
                       dashboardTopOwners={dashboardTopOwners}
                       dashboardOwnerMax={dashboardOwnerMax}
                       dashboardInProcessCount={dashboardInProcessCount}
