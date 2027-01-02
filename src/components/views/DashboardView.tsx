@@ -7,6 +7,7 @@ import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { FilterChip } from '../ui/FilterChip';
+import { PageHeading } from '../ui/PageHeading';
 import { Panel } from '../ui/Panel';
 import { panelSkin } from '../ui/panelSkin';
 import { ProgressBar } from '../ui/ProgressBar';
@@ -258,11 +259,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   ];
 
   return (
-    <section aria-label="Dashboard de Mesa IT" className="min-w-0 space-y-6 sm:space-y-8 [&_button]:min-h-11">
+    <section aria-label="Dashboard de Mesa IT" className="min-w-0 space-y-6 sm:space-y-8">
       <Panel variant="glass" className="flex flex-col gap-4 p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
-          <p className={KICKER}>Operación actual · todos los períodos</p>
-          <h2 className="mt-1 text-2xl font-semibold text-text">Prioridades de atención</h2>
+          <PageHeading eyebrow="Operación actual · todos los períodos" title="Prioridades de atención" />
           <p className="mt-2 text-sm text-text-muted">
             {dashboardBacklogTickets.length}{' '}
             {dashboardBacklogTickets.length === 1 ? 'ticket pendiente' : 'tickets pendientes'},{' '}
@@ -274,7 +274,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             Un ticket puede ser crítico, estar vencido y sin asignar a la vez.
           </p>
         </div>
-        <Button variant="primary" className="shrink-0" onClick={() => applyTicketFocus('ABIERTOS')}>
+        <Button variant="primary" size="md" className="shrink-0" onClick={() => applyTicketFocus('ABIERTOS')}>
           Ir a pendientes <ArrowRight size={16} aria-hidden="true" />
         </Button>
       </Panel>
@@ -329,6 +329,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 icon={<Inbox size={20} aria-hidden="true" />}
                 title="Sin tickets pendientes"
                 description="Los tickets abiertos que puedas consultar aparecerán aquí."
+                action={<Button onClick={() => applyTicketFocus('ABIERTOS')}>Ver tickets</Button>}
               />
             )}
           </div>
@@ -389,7 +390,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2" role="group" aria-label="Recursos del sistema">
               <Button
                 className="min-w-0 flex-col items-start gap-2 p-4 text-left"
-                size="bare"
+                size="md"
                 onClick={() => setView('supplies')}
               >
                 <span className={KICKER}>Stock bajo</span>
@@ -401,7 +402,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </Button>
               <Button
                 className="min-w-0 flex-col items-start gap-2 p-4 text-left"
-                size="bare"
+                size="md"
                 onClick={() => setView('inventory')}
               >
                 <span className={KICKER}>Activos</span>

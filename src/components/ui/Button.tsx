@@ -12,7 +12,7 @@ export type ButtonVariant =
   | 'plain';
 export type ButtonSize = 'bare' | 'icon' | 'sm' | 'md' | 'lg' | 'toolbar' | 'cta';
 
-const BASE = 'inline-flex items-center justify-center font-medium transition-[color,background-color,border-color,opacity,transform,scale] duration-150';
+const BASE = 'inline-flex min-h-11 min-w-11 items-center justify-center font-medium transition-[color,background-color,border-color,opacity,transform,scale] duration-150';
 
 /** Piel: color, borde, hover y opacidad de deshabilitado. */
 const VARIANTS: Record<ButtonVariant, string> = {
@@ -33,11 +33,11 @@ const VARIANTS: Record<ButtonVariant, string> = {
 /** Forma: padding, tipografía, radio y ancho. */
 const SIZES: Record<ButtonSize, string> = {
   bare: '',
-  icon: 'w-10 h-10 rounded-control',
+  icon: 'w-11 h-11 rounded-control',
   sm: 'gap-2 px-4 py-2.5 text-sm rounded-control',
   md: 'gap-2 px-5 py-2.5 text-sm rounded-control',
   lg: 'gap-2 px-6 py-3 text-sm rounded-control',
-  // Barra de acciones de vista (responsive, texto 11px)
+  // Barra de acciones de vista (responsive)
   toolbar: 'gap-2 w-full xl:w-auto min-w-0 px-5 py-2.5 sm:px-6 sm:py-3 text-sm leading-tight rounded-control',
   // CTA de formulario/login a ancho completo
   cta: 'gap-2 w-full py-3 text-sm font-semibold shadow-raised rounded-control',

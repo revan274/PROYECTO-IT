@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { BootstrapResponse } from '../types/app';
 import { useAppStore } from '../store/useAppStore';
 import { apiRequest, getApiErrorMessage } from '../utils/api';
@@ -36,6 +36,8 @@ export function useAppBootstrap({
   const inFlightRefreshRef = useRef<Promise<void> | null>(null);
   const inFlightIsForceRef = useRef(false);
   const initializedSessionKeyRef = useRef('');
+  const sessionKey = sessionUser ? `${sessionUser.id}:${sessionUser.username}:${getStoredSessionToken()}` : '';
+  const [loadState, setLoadState] = useState({ key: '', hasData: false, error: '' });
 
   const refreshData = useCallback(
     async (options?: boolean | { silent?: boolean; force?: boolean }) => {
@@ -52,6 +54,8 @@ export function useAppBootstrap({
         if (!silent) setIsSyncing(true);
 
         const requestToken = getStoredSessionToken();
+        const requestKey = `${sessionUser.id}:${sessionUser.username}:${requestToken}`;
+        setLoadState((previous) => ({ key: requestKey, hasData: previous.key === requestKey && previous.hasData, error: '' }));
         try {
           const headers = new Headers();
           if (!force && bootstrapEtagRef.current) {
@@ -86,8 +90,10 @@ export function useAppBootstrap({
           }
           setBackendConnected(true);
           setLastSync(new Date().toLocaleTimeString());
+          setLoadState({ key: requestKey, hasData: true, error: '' });
           onRefreshSuccess?.();
         } catch (error) {
+          if (getStoredSessionToken() !== requestToken) return;
           if (isSessionRejectedApiError(error)) {
             bootstrapEtagRef.current = '';
             onSessionRejected();
@@ -98,6 +104,11 @@ export function useAppBootstrap({
           }
 
           setBackendConnected(false);
+          setLoadState((previous) => ({
+            key: requestKey,
+            hasData: previous.key === requestKey && previous.hasData,
+            error: 'Comprueba la conexión y vuelve a intentarlo.',
+          }));
           onRefreshFailure?.();
           showToast(getApiErrorMessage(error) || 'No se pudo sincronizar con el backend', 'warning');
         } finally {
@@ -189,5 +200,7 @@ export function useAppBootstrap({
     isSyncing,
     backendConnected,
     lastSync,
+    hasBootstrapData: loadState.key === sessionKey && loadState.hasData,
+    bootstrapError: loadState.key === sessionKey ? loadState.error : '',
   };
 }
