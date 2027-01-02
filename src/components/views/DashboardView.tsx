@@ -1,14 +1,7 @@
 import React from 'react';
-import { Inbox } from 'lucide-react';
+import { ArrowRight, ChevronRight, Clock3, Inbox, TriangleAlert, UserRoundX } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type {
-  Activo,
-  DashboardRange,
-  Insumo,
-  InventoryRiskFilter,
-  TicketItem,
-  ViewType,
-} from '../../types/app';
+import type { Activo, DashboardRange, Insumo, InventoryRiskFilter, TicketItem, ViewType } from '../../types/app';
 import { DASHBOARD_RANGES } from '../../constants/app';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -19,12 +12,7 @@ import { panelSkin } from '../ui/panelSkin';
 import { ProgressBar } from '../ui/ProgressBar';
 import type { ProgressBarTone } from '../ui/ProgressBar';
 import { getSupplyHealthStatus } from '../../utils/appHelpers';
-import {
-  normalizeTicketAttentionType,
-  formatTicketAttentionType,
-  getSlaStatus,
-  ticketRequiresTravel,
-} from '../../utils/tickets';
+import { formatTicketAttentionType, getSlaStatus, ticketRequiresTravel } from '../../utils/tickets';
 import { formatDateTime } from '../../utils/format';
 
 interface Trend {
@@ -43,6 +31,9 @@ type InventoryFocusAction = InventoryRiskFilter | 'FALLA';
 interface DashboardViewProps {
   dashboardWindow: { label: string };
   dashboardBacklogTickets: TicketItem[];
+  dashboardPriorityTickets: TicketItem[];
+  dashboardNow: number;
+  onOpenTicket: (ticketId: number) => void;
   dashboardBacklogCriticalTickets: TicketItem[];
   dashboardUnassignedCount: number;
   dashboardRange: DashboardRange;
@@ -54,7 +45,6 @@ interface DashboardViewProps {
   setView: (view: ViewType) => void;
   applyTicketFocus: (focus: TicketFocusAction) => void;
   dashboardRecentTickets: TicketItem[];
-  setSearchTerm: (term: string) => void;
   dashboardTopOwners: Array<[string, number]>;
   dashboardOwnerMax: number;
   dashboardInProcessCount: number;
@@ -89,17 +79,22 @@ interface DashboardPanelProps {
   kicker: string;
   title: string;
   action?: ReactNode;
+  description?: ReactNode;
   className?: string;
   children: ReactNode;
 }
 
-function DashboardPanel({ kicker, title, action, className = '', children }: DashboardPanelProps) {
+function DashboardPanel({ kicker, title, action, description, className = '', children }: DashboardPanelProps) {
+  const titleId = React.useId();
   return (
-    <Panel className={`min-w-0 p-4 sm:p-6 ${className}`}>
+    <Panel aria-labelledby={titleId} className={`min-w-0 p-4 sm:p-6 ${className}`}>
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className={KICKER}>{kicker}</p>
-          <h3 className="break-words text-lg font-semibold text-text">{title}</h3>
+          <h3 id={titleId} className="[overflow-wrap:anywhere] text-lg font-semibold text-text">
+            {title}
+          </h3>
+          {description && <p className="mt-2 text-sm text-text-muted">{description}</p>}
         </div>
         {action}
       </div>
@@ -118,18 +113,62 @@ interface BarRowProps {
 function BarRow({ label, count, max, tone }: BarRowProps) {
   return (
     <div className="space-y-1">
-      <div className="flex items-center justify-between text-xs font-medium text-text-muted">
-        <span>{label}</span>
-        <span className="tabular-nums">{count}</span>
+      <div className="flex items-start justify-between gap-3 text-sm text-text-muted">
+        <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+        <span className="shrink-0 tabular-nums">{count}</span>
       </div>
-      <ProgressBar value={count} max={max} tone={tone} />
+      <ProgressBar value={count} max={max} tone={tone} aria-label={label} />
     </div>
   );
 }
 
+function DashboardTicketCard({ ticket, now, onOpen }: { ticket: TicketItem; now: number; onOpen: () => void }) {
+  const sla = getSlaStatus(ticket, now);
+  return (
+    <Button
+      size="md"
+      onClick={onOpen}
+      className="w-full min-w-0 flex-col items-stretch gap-3 text-left [overflow-wrap:anywhere]"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge variant={ticket.prioridad}>{ticket.prioridad}</Badge>
+        <Badge variant={sla.label}>{sla.label}</Badge>
+        <Badge variant={ticket.estado}>{ticket.estado}</Badge>
+      </div>
+      <p className="text-base font-semibold text-text">
+        {ticket.activoTag || 'Solicitud de servicio'} · {ticket.descripcion}
+      </p>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-muted">
+        <span>Asignado: {ticket.asignadoA || 'Sin asignar'}</span>
+        <span>
+          Atención: {formatTicketAttentionType(ticket.atencionTipo)}
+          {ticketRequiresTravel(ticket) ? ' · Traslado' : ''}
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-subtle">
+        <span>Creado: {formatDateTime(ticket.fechaCreacion || ticket.fecha)}</span>
+        <span>Límite: {formatDateTime(ticket.fechaLimite)}</span>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-text-muted">
+        <span>Ver ticket #{ticket.id}</span>
+        <ChevronRight size={16} aria-hidden="true" className="shrink-0" />
+      </div>
+    </Button>
+  );
+}
+
+function trendTone(value: string) {
+  if (value === 'text-green-500') return 'text-ok';
+  if (value === 'text-red-500') return 'text-critical';
+  if (value === 'text-slate-400') return 'text-text-subtle';
+  return value;
+}
 export const DashboardView: React.FC<DashboardViewProps> = ({
   dashboardWindow,
   dashboardBacklogTickets,
+  dashboardPriorityTickets,
+  dashboardNow,
+  onOpenTicket,
   dashboardBacklogCriticalTickets,
   dashboardUnassignedCount,
   dashboardRange,
@@ -141,7 +180,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   setView,
   applyTicketFocus,
   dashboardRecentTickets,
-  setSearchTerm,
   dashboardTopOwners,
   dashboardOwnerMax,
   dashboardInProcessCount,
@@ -171,148 +209,138 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   // El color significa estado: solo se aplica cuando el valor lo merece (tone) y es > 0.
   const health = Number.isFinite(systemHealth) ? Math.min(100, Math.max(0, systemHealth)) : 0;
   const tiles = [
-    { key: 'abiertos', label: 'Tickets abiertos', value: dashboardBacklogTickets.length, note: 'Todos los períodos', dot: 'bg-info', tone: '', onClick: () => applyTicketFocus('ABIERTOS') },
-    { key: 'criticos', label: 'Críticos', value: dashboardBacklogCriticalTickets.length, note: 'Todos los períodos', dot: 'bg-critical', tone: 'text-critical', onClick: () => applyTicketFocus('CRITICA') },
-    { key: 'sla', label: 'SLA vencido', value: dashboardBacklogSlaExpiredCount, note: 'Todos los períodos', dot: 'bg-critical', tone: 'text-critical', onClick: () => applyTicketFocus('SLA') },
-    { key: 'stock', label: 'Stock bajo', value: stockLowCount, note: 'Situación actual', dot: 'bg-warning', tone: 'text-warning', onClick: () => setView('supplies') },
-    { key: 'activos', label: 'Activos', value: activos.length, note: 'Situación actual', dot: 'bg-text-subtle', tone: '', onClick: () => setView('inventory') },
+    {
+      key: 'criticos',
+      label: 'Críticos',
+      value: dashboardBacklogCriticalTickets.length,
+      note: 'Revisar impacto y atención',
+      icon: TriangleAlert,
+      tone: 'text-critical',
+      focus: 'CRITICA' as const,
+    },
+    {
+      key: 'sla',
+      label: 'SLA vencido',
+      value: dashboardBacklogSlaExpiredCount,
+      note: 'Revisar compromisos vencidos',
+      icon: Clock3,
+      tone: 'text-critical',
+      focus: 'SLA' as const,
+    },
+    {
+      key: 'sin-asignar',
+      label: 'Sin asignar',
+      value: dashboardUnassignedCount,
+      note: 'Definir quién lo atiende',
+      icon: UserRoundX,
+      tone: 'text-warning',
+      focus: 'SIN_ASIGNAR' as const,
+    },
+    {
+      key: 'abiertos',
+      label: 'Tickets abiertos',
+      value: dashboardBacklogTickets.length,
+      note: 'Todos los pendientes',
+      icon: Inbox,
+      tone: 'text-text',
+      focus: 'ABIERTOS' as const,
+    },
   ];
   const risks = [
     { label: 'Sin responsable', value: activosSinResponsable, tone: 'text-critical', focus: 'SIN_RESP' as const },
     { label: 'Vida útil alta', value: activosVidaAlta, tone: 'text-warning', focus: 'VIDA_ALTA' as const },
-    { label: 'Duplicados de red', value: effectiveRiskSummary.duplicateIpCount + effectiveRiskSummary.duplicateMacCount, tone: 'text-text', focus: 'DUP_RED' as const },
+    {
+      label: 'Duplicados de red',
+      value: effectiveRiskSummary.duplicateIpCount + effectiveRiskSummary.duplicateMacCount,
+      tone: 'text-text',
+      focus: 'DUP_RED' as const,
+    },
   ];
 
   return (
-    <div className="space-y-8">
-      <Panel variant="glass" className="flex flex-col gap-6 p-4 sm:p-6 md:flex-row md:items-center md:justify-between">
+    <section aria-label="Dashboard de Mesa IT" className="min-w-0 space-y-6 sm:space-y-8 [&_button]:min-h-11">
+      <Panel variant="glass" className="flex flex-col gap-4 p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
-          <h2 className="mb-2 break-words text-xl font-semibold text-text">Estado del sistema</h2>
-          <p className="text-sm font-medium text-text-muted">Período: {dashboardWindow.label}</p>
-          <p className={`mt-3 ${KICKER}`}>
-            {dashboardBacklogTickets.length} {dashboardBacklogTickets.length === 1 ? 'ticket pendiente' : 'tickets pendientes'}, {dashboardBacklogCriticalTickets.length} {dashboardBacklogCriticalTickets.length === 1 ? 'crítico' : 'críticos'} y {dashboardUnassignedCount} sin asignar
+          <p className={KICKER}>Operación actual · todos los períodos</p>
+          <h2 className="mt-1 text-2xl font-semibold text-text">Prioridades de atención</h2>
+          <p className="mt-2 text-sm text-text-muted">
+            {dashboardBacklogTickets.length}{' '}
+            {dashboardBacklogTickets.length === 1 ? 'ticket pendiente' : 'tickets pendientes'},{' '}
+            {dashboardBacklogCriticalTickets.length}{' '}
+            {dashboardBacklogCriticalTickets.length === 1 ? 'crítico' : 'críticos'} y {dashboardUnassignedCount} sin
+            asignar
           </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {DASHBOARD_RANGES.map((range) => (
-              <FilterChip
-                key={`dash-range-${range.value}`}
-                tone="brand"
-                active={dashboardRange === range.value}
-                onClick={() => setDashboardRange(range.value)}
-              >
-                {range.label}
-              </FilterChip>
-            ))}
-          </div>
+          <p className="mt-2 text-xs text-text-subtle">
+            Un ticket puede ser crítico, estar vencido y sin asignar a la vez.
+          </p>
         </div>
-        <div className="relative size-32 shrink-0 self-center">
-          <svg viewBox="0 0 120 120" role="img" aria-label={`Salud IT: ${health} %`} className={`size-full -rotate-90 ${healthTone(health)}`}>
-            <circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" strokeWidth="7" className="text-border" />
-            <circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round" pathLength="100" strokeDasharray={`${health} 100`} />
-          </svg>
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <p className={`text-3xl font-semibold tabular-nums ${healthTone(health)}`}>{health}%</p>
-            <p className="text-xs text-text-subtle">Salud IT</p>
-          </div>
-        </div>
+        <Button variant="primary" className="shrink-0" onClick={() => applyTicketFocus('ABIERTOS')}>
+          Ir a pendientes <ArrowRight size={16} aria-hidden="true" />
+        </Button>
       </Panel>
 
-      <div role="group" aria-label="Indicadores del sistema" className="grid grid-cols-2 gap-4 sm:gap-6 xl:grid-cols-5">
+      <div
+        role="group"
+        aria-label="Indicadores del sistema"
+        className="grid min-w-0 grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4"
+      >
         {tiles.map((tile) => (
           <Button
             key={tile.key}
             variant="plain"
             size="bare"
-            onClick={tile.onClick}
-            className={`hover-lift ${panelSkin.glass} ${tile.key === 'abiertos' ? 'col-span-2 xl:col-span-1' : ''} min-w-0 w-full flex-col items-stretch justify-start p-4 text-left sm:p-6 transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand`}
+            onClick={() => applyTicketFocus(tile.focus)}
+            className={`${panelSkin.solid} min-w-0 w-full flex-col items-stretch justify-start gap-2 p-4 text-left sm:p-5 hover:border-border-strong`}
           >
-            <p className={`flex min-h-[2.5em] items-start gap-2 ${KICKER}`}>
-              {tile.value !== 0 && <span aria-hidden="true" className={`mt-1 size-1.5 shrink-0 rounded-full ${tile.dot}`} />}
-              <span>{tile.label}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className={KICKER}>{tile.label}</span>
+              <tile.icon size={18} aria-hidden="true" className={tile.value > 0 ? tile.tone : 'text-text-subtle'} />
+            </div>
+            <p className={`text-3xl font-semibold tabular-nums ${tile.value > 0 ? tile.tone : 'text-text'}`}>
+              {tile.value}
             </p>
-            <h2 className={`text-3xl font-semibold tabular-nums ${tile.value > 0 && tile.tone ? tile.tone : 'text-text'}`}>{tile.value}</h2>
-            <p className={`mt-3 ${KICKER}`}>{tile.note}</p>
+            <p className="text-xs text-text-subtle">{tile.note}</p>
           </Button>
         ))}
       </div>
 
-      <Panel className="space-y-4 p-4 sm:p-6" aria-labelledby="period-metrics-title">
-        <div>
-          <p className={KICKER}>Métricas del período</p>
-          <h3 id="period-metrics-title" className="text-lg font-semibold text-text">Actividad histórica · {dashboardWindow.label}</h3>
-        </div>
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          {[
-            { label: 'Creados', value: dashboardCreatedCount, trend: dashboardCreatedTrend },
-            { label: 'Resueltos', value: dashboardResolvedCount, trend: dashboardResolvedTrend },
-            { label: 'Cerrados', value: dashboardClosedCount, trend: dashboardClosedTrend },
-            { label: 'Cumplimiento SLA', value: dashboardSlaCompliancePct === null ? 'N/D' : `${dashboardSlaCompliancePct}%`, trend: dashboardSlaComplianceTrend },
-          ].map((metric) => (
-            <div key={metric.label} className="min-w-0">
-              <p className={KICKER}>{metric.label}</p>
-              <p className="mt-2 text-3xl font-semibold tabular-nums text-text">{metric.value}</p>
-              <p className={`mt-2 text-xs font-medium ${metric.trend.toneClass}`}>{metric.trend.label}</p>
-            </div>
-          ))}
-        </div>
-      </Panel>
-
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+      <div className="grid min-w-0 gap-6 xl:grid-cols-3">
         <DashboardPanel
-          className="lg:col-span-2"
-          kicker={`Actividad reciente | ${dashboardWindow.label}`}
-          title="Últimos tickets del período"
-          action={
-            <Button
-              size="bare"
-              onClick={() => setView('tickets')}
-              className="rounded-(--radius-control) border border-border px-5 py-2 text-xs font-medium text-text-muted hover:bg-surface-hover"
-            >
-              Ver todo
-            </Button>
-          }
+          className="xl:col-span-2"
+          kicker="Pendientes de todos los períodos"
+          title="Atender primero"
+          description="Primero críticos; después SLA vencido y sin asignar. A igual condición, prioridad, límite más cercano y antigüedad."
+          action={<Button onClick={() => applyTicketFocus('ABIERTOS')}>Ver pendientes</Button>}
         >
+          <p className="mb-4 text-sm text-text-muted">
+            {dashboardPriorityTickets.length} de {dashboardBacklogTickets.length} pendientes visibles en esta lista.
+          </p>
           <div className="space-y-3">
-            {dashboardRecentTickets.map((ticket) => (
-              <Button
-                variant="plain"
-                size="bare"
-                key={`recent-${ticket.id}`}
-                onClick={() => {
-                  setView('tickets');
-                  setSearchTerm(ticket.activoTag);
-                }}
-                className="dashboard-press w-full flex-col items-stretch justify-start rounded-(--radius-control) border border-border p-4 text-left transition-colors hover:border-border-strong hover:bg-surface-hover"
-              >
-                <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <Badge variant={ticket.prioridad}>{ticket.prioridad}</Badge>
-                  <Badge variant={ticket.estado}>{ticket.estado}</Badge>
-                  <Badge variant={normalizeTicketAttentionType(ticket.atencionTipo) || 'sin definir'}>
-                    {formatTicketAttentionType(ticket.atencionTipo)}
-                  </Badge>
-                  {ticketRequiresTravel(ticket) && (
-                    <Badge variant="traslado">Traslado</Badge>
-                  )}
-                  <Badge variant={getSlaStatus(ticket).label}>{getSlaStatus(ticket).label}</Badge>
-                  <span className={KICKER}>#{ticket.id}</span>
-                </div>
-                <p className="text-sm font-semibold text-text">{ticket.activoTag} | {ticket.descripcion}</p>
-                <p className={`mt-2 ${KICKER}`}>
-                  Asignado: {ticket.asignadoA || 'Sin asignar'} | Creado: {formatDateTime(ticket.fechaCreacion || ticket.fecha)}
-                </p>
-              </Button>
+            {dashboardPriorityTickets.map((ticket) => (
+              <DashboardTicketCard
+                key={ticket.id}
+                ticket={ticket}
+                now={dashboardNow}
+                onOpen={() => onOpenTicket(ticket.id)}
+              />
             ))}
-            {dashboardRecentTickets.length === 0 && (
-              <EmptyState icon={<Inbox size={20} />} title="Sin tickets" description="No hay tickets en el período seleccionado." />
+            {dashboardPriorityTickets.length === 0 && (
+              <EmptyState
+                icon={<Inbox size={20} aria-hidden="true" />}
+                title="Sin tickets pendientes"
+                description="Los tickets abiertos que puedas consultar aparecerán aquí."
+              />
             )}
           </div>
         </DashboardPanel>
-
-        <div className="space-y-6">
-          <DashboardPanel kicker="Carga operativa" title="Tickets por técnico">
+        <div className="min-w-0 space-y-6">
+          <DashboardPanel kicker="Pendientes de todos los períodos" title="Carga por responsable">
             <div className="space-y-3">
               {dashboardTopOwners.map(([owner, count]) => (
-                <div key={`owner-${owner}`} className="rounded-(--radius-control) border border-border bg-surface-sunken px-4 py-3">
+                <div
+                  key={`owner-${owner}`}
+                  className="rounded-(--radius-control) border border-border bg-surface-sunken px-4 py-3"
+                >
                   <BarRow label={owner} count={count} max={dashboardOwnerMax} tone="brand" />
                 </div>
               ))}
@@ -339,74 +367,244 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </Button>
             </div>
           </DashboardPanel>
-
-          <DashboardPanel kicker="Riesgos inventario" title="Atención prioritaria">
+          <DashboardPanel kicker="Pendientes de todos los períodos" title="Antigüedad de pendientes">
             <div className="space-y-3">
-              {risks.map((risk) => (
-                <Button
-                  key={risk.focus}
-                  variant="plain"
-                  size="bare"
-                  onClick={() => {
-                    setView('inventory');
-                    applyInventoryFocus(risk.focus);
-                  }}
-                  className="dashboard-press w-full flex-col items-stretch gap-1 rounded-(--radius-control) border border-border px-4 py-3 text-left hover:bg-surface-hover"
-                >
-                  <p className={KICKER}>{risk.label}</p>
-                  <p className={`text-xl font-semibold tabular-nums ${risk.tone}`}>{risk.value}</p>
-                </Button>
+              {dashboardAgingBars.map((item) => (
+                <BarRow
+                  key={item.label}
+                  label={item.label}
+                  count={item.count}
+                  max={dashboardAgingMax}
+                  tone="critical"
+                />
               ))}
             </div>
           </DashboardPanel>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-        <DashboardPanel kicker="Distribución de tickets" title={`Estado y sucursal (${dashboardWindow.label})`}>
-          <div className="space-y-6">
-            <div className="space-y-3">
-              <p className={KICKER}>Por estado</p>
-              {dashboardStateBars.map((item) => (
-                <BarRow key={`state-${item.label}`} label={item.label} count={item.count} max={dashboardStateMax} tone="neutral" />
-              ))}
+      <div className="grid min-w-0 gap-6 xl:grid-cols-3">
+        <DashboardPanel kicker="Situación actual" title="Activos e insumos" className="xl:col-span-2">
+          <div className="flex min-w-0 flex-col gap-6 sm:flex-row sm:items-center">
+            <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2" role="group" aria-label="Recursos del sistema">
+              <Button
+                className="min-w-0 flex-col items-start gap-2 p-4 text-left"
+                size="bare"
+                onClick={() => setView('supplies')}
+              >
+                <span className={KICKER}>Stock bajo</span>
+                <span
+                  className={`text-3xl font-semibold tabular-nums ${stockLowCount > 0 ? 'text-warning' : 'text-text'}`}
+                >
+                  {stockLowCount}
+                </span>
+              </Button>
+              <Button
+                className="min-w-0 flex-col items-start gap-2 p-4 text-left"
+                size="bare"
+                onClick={() => setView('inventory')}
+              >
+                <span className={KICKER}>Activos</span>
+                <span className="text-3xl font-semibold tabular-nums text-text">{activos.length}</span>
+              </Button>
             </div>
-            <div className="space-y-3">
-              <p className={KICKER}>Por sucursal</p>
-              {dashboardBranchBars.map((item) => (
-                <BarRow key={`branch-${item.label}`} label={item.label} count={item.count} max={dashboardBranchMax} tone="neutral" />
-              ))}
-              {dashboardBranchBars.length === 0 && (
-                <EmptyState icon={<Inbox size={20} />} title="Sin tickets" description="No hay tickets en el período." />
+            <div className="flex shrink-0 flex-col items-center gap-3">
+              {activos.length > 0 ? (
+                <>
+                  <div className="relative size-32 shrink-0 self-center">
+                    <svg
+                      viewBox="0 0 120 120"
+                      role="img"
+                      aria-label={`Salud IT: ${health} %`}
+                      className={`size-full -rotate-90 ${healthTone(health)}`}
+                    >
+                      <circle
+                        cx="60"
+                        cy="60"
+                        r="52"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="7"
+                        className="text-border"
+                      />
+                      <circle
+                        cx="60"
+                        cy="60"
+                        r="52"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="7"
+                        strokeLinecap="round"
+                        pathLength="100"
+                        strokeDasharray={`${health} 100`}
+                      />
+                    </svg>
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"
+                    >
+                      <p className={`text-3xl font-semibold tabular-nums ${healthTone(health)}`}>{health}%</p>
+                      <p className="text-xs text-text-subtle">Salud IT</p>
+                    </div>
+                  </div>
+
+                  <p className="max-w-48 text-center text-xs text-text-subtle">
+                    Salud IT: porcentaje de activos operativos.
+                  </p>
+                </>
+              ) : (
+                <p className="text-sm text-text-muted">Sin activos para evaluar Salud IT.</p>
               )}
             </div>
           </div>
         </DashboardPanel>
+        <DashboardPanel kicker="Activos · situación actual" title="Riesgos de inventario">
+          <div className="space-y-3">
+            {risks.map((risk) => (
+              <Button
+                key={risk.focus}
+                variant="plain"
+                size="bare"
+                onClick={() => {
+                  setView('inventory');
+                  applyInventoryFocus(risk.focus);
+                }}
+                className="dashboard-press w-full flex-col items-stretch gap-1 rounded-(--radius-control) border border-border px-4 py-3 text-left hover:bg-surface-hover"
+              >
+                <p className={KICKER}>{risk.label}</p>
+                <p className={`text-xl font-semibold tabular-nums ${risk.value > 0 ? risk.tone : 'text-text'}`}>
+                  {risk.value}
+                </p>
+              </Button>
+            ))}
+          </div>
+        </DashboardPanel>
+      </div>
 
-        <DashboardPanel kicker="SLA y antigüedad" title={`Cumplimiento y antigüedad (${dashboardWindow.label})`}>
+      <Panel className="space-y-4 p-4 sm:p-6" aria-labelledby="period-metrics-title">
+        <div>
+          <p className={KICKER}>Métricas del período</p>
+          <h3 id="period-metrics-title" className="text-lg font-semibold text-text">
+            Actividad histórica · {dashboardWindow.label}
+          </h3>
+        </div>
+        <p className="text-sm text-text-muted">
+          Este período cambia las métricas y los tickets recientes de abajo. Los pendientes de arriba incluyen todos los
+          períodos.
+        </p>
+        <div role="group" aria-label="Período de actividad histórica" className="flex flex-wrap gap-2">
+          {DASHBOARD_RANGES.map((range) => (
+            <FilterChip
+              key={range.value}
+              tone="brand"
+              active={dashboardRange === range.value}
+              onClick={() => setDashboardRange(range.value)}
+            >
+              {range.label}
+            </FilterChip>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          {[
+            { label: 'Creados', value: dashboardCreatedCount, trend: dashboardCreatedTrend },
+            { label: 'Resueltos', value: dashboardResolvedCount, trend: dashboardResolvedTrend },
+            { label: 'Cerrados', value: dashboardClosedCount, trend: dashboardClosedTrend },
+            {
+              label: 'Cumplimiento SLA',
+              value: dashboardSlaCompliancePct === null ? 'N/D' : `${dashboardSlaCompliancePct}%`,
+              trend: dashboardSlaComplianceTrend,
+            },
+          ].map((metric) => (
+            <div key={metric.label} className="min-w-0">
+              <p className={KICKER}>{metric.label}</p>
+              <p className="mt-2 text-3xl font-semibold tabular-nums text-text">{metric.value}</p>
+              <p className={`mt-2 text-xs font-medium ${trendTone(metric.trend.toneClass)}`}>{metric.trend.label}</p>
+            </div>
+          ))}
+        </div>
+      </Panel>
+
+      <div className="grid min-w-0 gap-6 lg:grid-cols-3">
+        <DashboardPanel
+          className="lg:col-span-2"
+          kicker={`Actividad reciente | ${dashboardWindow.label}`}
+          title="Últimos tickets del período"
+          action={
+            <Button size="sm" onClick={() => setView('tickets')}>
+              Ver todo
+            </Button>
+          }
+        >
+          <div className="space-y-3">
+            {dashboardRecentTickets.map((ticket) => (
+              <DashboardTicketCard
+                key={ticket.id}
+                ticket={ticket}
+                now={dashboardNow}
+                onOpen={() => onOpenTicket(ticket.id)}
+              />
+            ))}
+            {dashboardRecentTickets.length === 0 && (
+              <EmptyState
+                icon={<Inbox size={20} aria-hidden="true" />}
+                title="Sin tickets"
+                description="No hay tickets en el período seleccionado."
+              />
+            )}
+          </div>
+        </DashboardPanel>
+        <DashboardPanel
+          kicker="Tickets resueltos · período seleccionado"
+          title={`Cumplimiento SLA (${dashboardWindow.label})`}
+        >
           <div className="space-y-6">
             <div className="space-y-3 rounded-(--radius-control) border border-border bg-surface-sunken p-4">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-medium text-text-muted">SLA cumplido</p>
                 <p className="text-xl font-semibold tabular-nums text-ok">{slaPct === null ? 'N/D' : `${slaPct}%`}</p>
               </div>
-              <ProgressBar value={slaPct ?? 0} tone="ok" />
+              {slaPct !== null && <ProgressBar value={slaPct} tone="ok" aria-label="Porcentaje de SLA cumplido" />}
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-text-subtle">
                 <span>Cumplidos: {dashboardSlaCompliantCount}</span>
                 <span>Incumplidos: {dashboardSlaTotalCount - dashboardSlaCompliantCount}</span>
                 <span>Evaluables: {dashboardSlaTotalCount}</span>
               </div>
             </div>
-            <div className="space-y-3">
-              <p className={KICKER}>Antigüedad de tickets abiertos</p>
-              {dashboardAgingBars.map((item) => (
-                <BarRow key={`aging-${item.label}`} label={item.label} count={item.count} max={dashboardAgingMax} tone="critical" />
-              ))}
-            </div>
           </div>
         </DashboardPanel>
       </div>
-    </div>
+      <DashboardPanel kicker="Distribución de tickets" title={`Estado y sucursal (${dashboardWindow.label})`}>
+        <div className="space-y-6">
+          <div className="space-y-3">
+            <p className={KICKER}>Por estado</p>
+            {dashboardStateBars.map((item) => (
+              <BarRow
+                key={`state-${item.label}`}
+                label={item.label}
+                count={item.count}
+                max={dashboardStateMax}
+                tone="neutral"
+              />
+            ))}
+          </div>
+          <div className="space-y-3">
+            <p className={KICKER}>Por sucursal</p>
+            {dashboardBranchBars.map((item) => (
+              <BarRow
+                key={`branch-${item.label}`}
+                label={item.label}
+                count={item.count}
+                max={dashboardBranchMax}
+                tone="neutral"
+              />
+            ))}
+            {dashboardBranchBars.length === 0 && (
+              <EmptyState icon={<Inbox size={20} />} title="Sin tickets" description="No hay tickets en el período." />
+            )}
+          </div>
+        </div>
+      </DashboardPanel>
+    </section>
   );
 };
 export default DashboardView;

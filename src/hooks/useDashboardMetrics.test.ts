@@ -61,6 +61,7 @@ describe('deriveDashboardMetrics', () => {
 
     expect(result.dashboardBacklogTickets.map((item) => item.id)).toEqual([1, 2]);
     expect(result.dashboardBacklogCriticalTickets.map((item) => item.id)).toEqual([1]);
+    expect(result.dashboardPriorityTickets.map((item) => item.id)).toEqual([1, 2]);
     expect(result.dashboardBacklogSlaExpiredCount).toBe(1);
     expect(result.dashboardUnassignedCount).toBe(1);
     expect(result.dashboardTopOwners).toEqual([['Técnico Uno', 1]]);
@@ -76,6 +77,40 @@ describe('deriveDashboardMetrics', () => {
       isDashboardView: false, formatTicketBranch: String,
     });
     expect(result.dashboardBacklogTickets).toEqual([]);
+    expect(result.dashboardPriorityTickets).toEqual([]);
     expect(result.dashboardCreatedCount).toBe(0);
+  });
+
+  test('ordena solo pendientes autorizados por criticidad, vencimiento y asignación sin mutar datos', () => {
+    const source = [
+      ticket(11, { prioridad: 'ALTA' }),
+      ticket(12, { fechaLimite: isoDaysAgo(1), asignadoA: 'Técnico' }),
+      ticket(13, { prioridad: 'CRITICA', fechaLimite: isoDaysAgo(-1), asignadoA: 'Técnico' }),
+      ticket(14, { prioridad: 'CRITICA', fechaLimite: isoDaysAgo(1), asignadoA: 'Técnico' }),
+      ticket(15, { prioridad: 'CRITICA', fechaLimite: isoDaysAgo(1) }),
+      ticket(16, { prioridad: 'CRITICA', estado: 'Cerrado', fechaLimite: isoDaysAgo(1) }),
+    ];
+    const snapshot = structuredClone(source);
+    const result = deriveDashboardMetrics({ scopedTickets: source, dashboardRange: 'TODAY', liveNow: NOW, isDashboardView: true, formatTicketBranch: String });
+    expect(result.dashboardPriorityTickets.map((item) => item.id)).toEqual([15, 14, 13, 12, 11]);
+    expect(source).toEqual(snapshot);
+    expect(result.dashboardCreatedCount).toBe(0);
+    expect(result.dashboardBacklogTickets).toHaveLength(5);
+  });
+
+  test('desempata por prioridad, límite y antigüedad; fechas ausentes quedan al final y mantiene máximo cinco', () => {
+    const source = [
+      ticket(1, { prioridad: 'MEDIA', asignadoA: 'Técnico', fechaLimite: isoDaysAgo(-1) }),
+      ticket(2, { prioridad: 'ALTA', asignadoA: 'Técnico', fechaLimite: isoDaysAgo(-2) }),
+      ticket(3, { prioridad: 'ALTA', asignadoA: 'Técnico', fechaLimite: isoDaysAgo(-1), fechaCreacion: isoDaysAgo(2) }),
+      ticket(4, { prioridad: 'ALTA', asignadoA: 'Técnico', fechaLimite: isoDaysAgo(-1), fechaCreacion: isoDaysAgo(3) }),
+      ticket(5, { prioridad: 'ALTA', asignadoA: 'Técnico', fechaLimite: 'fecha inválida' }),
+      ticket(6, { prioridad: 'MEDIA', asignadoA: 'Técnico', fechaLimite: 'fecha inválida' }),
+      ticket(7, { prioridad: 'MEDIA', asignadoA: 'Técnico', fechaLimite: 'fecha inválida' }),
+    ];
+    const result = deriveDashboardMetrics({ scopedTickets: source, dashboardRange: '30D', liveNow: NOW, isDashboardView: true, formatTicketBranch: String });
+    expect(result.dashboardPriorityTickets.map((item) => item.id)).toEqual([4, 3, 2, 5, 1]);
+    const wider = deriveDashboardMetrics({ scopedTickets: source, dashboardRange: '90D', liveNow: NOW, isDashboardView: true, formatTicketBranch: String });
+    expect(wider.dashboardPriorityTickets).toEqual(result.dashboardPriorityTickets);
   });
 });

@@ -9,6 +9,7 @@ import {
 } from '../utils/appHelpers';
 import { isTicketClosed, isTicketSlaExpired } from '../utils/tickets';
 import { summarizeHistoricalSla } from '../utils/sla';
+import { parseDateToTimestamp } from '../utils/format';
 
 interface UseDashboardMetricsOptions {
   scopedTickets: TicketItem[];
@@ -44,6 +45,28 @@ export function deriveDashboardMetrics({
     .filter((ticket) => !(ticket.asignadoA || '').trim()).length;
   const dashboardInProcessCount = dashboardBacklogTickets
     .filter((ticket) => ticket.estado === 'En Proceso').length;
+  // Orden de presentación sobre el mismo backlog autorizado, sin cambiar prioridad ni SLA.
+  const dashboardPriorityTickets = dashboardBacklogTickets
+    .map((ticket) => ({
+      ticket,
+      rank: [
+        ticket.prioridad === 'CRITICA' ? 0 : 1,
+        isTicketSlaExpired(ticket, liveNow) ? 0 : 1,
+        (ticket.asignadoA || '').trim() ? 1 : 0,
+        ticket.prioridad === 'ALTA' ? 0 : 1,
+        parseDateToTimestamp(ticket.fechaLimite || '') ?? Number.POSITIVE_INFINITY,
+        parseDateToTimestamp(ticket.fechaCreacion || ticket.fecha || '') ?? Number.POSITIVE_INFINITY,
+        ticket.id,
+      ],
+    }))
+    .sort((left, right) => {
+      for (let index = 0; index < left.rank.length; index += 1) {
+        if (left.rank[index] !== right.rank[index]) return left.rank[index] - right.rank[index];
+      }
+      return 0;
+    })
+    .slice(0, 5)
+    .map(({ ticket }) => ticket);
 
   // Métricas históricas: cada hito entra por su propia fecha, incluso si el ticket
   // se creó antes del período seleccionado.
@@ -113,6 +136,7 @@ export function deriveDashboardMetrics({
   return {
     dashboardWindow,
     dashboardBacklogTickets,
+    dashboardPriorityTickets,
     dashboardBacklogCriticalTickets,
     dashboardUnassignedCount,
     dashboardInProcessCount,
