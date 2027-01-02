@@ -2,6 +2,7 @@ import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '../ui/Button';
 import { ModalDialog } from '../ui/ModalDialog';
+import { ScrollRegion } from '../ui/ScrollRegion';
 
 interface ConfirmDialogProps {
   message: ReactNode;
@@ -28,17 +29,21 @@ export function ConfirmDialog({
       open
       onClose={onCancel}
       overlayClassName="z-[100]"
-      className={`bg-surface w-full max-w-sm rounded-(--radius-card) border border-border shadow-(--shadow-raised) overflow-hidden ${className || ''}`}
+      className={`bg-surface w-full max-w-sm rounded-(--radius-card) border border-border shadow-(--shadow-raised) overflow-hidden flex flex-col ${className || ''}`}
       aria-labelledby={titleId}
       aria-describedby={messageId}
     >
-      <div id={titleId} className="p-6 border-b border-border font-semibold text-sm text-text">
+      <h2 id={titleId} className="shrink-0 p-4 sm:p-6 border-b border-border font-semibold text-sm text-text">
         {title}
-      </div>
-      <div id={messageId} className="p-6 text-text-muted text-sm leading-relaxed whitespace-pre-wrap">
+      </h2>
+      <ScrollRegion
+        id={messageId}
+        aria-label="Mensaje de confirmación"
+        className="min-h-0 overflow-y-auto p-4 sm:p-6 text-text-muted text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]"
+      >
         {message}
-      </div>
-      <div className="px-8 pb-8 flex gap-3 justify-end">
+      </ScrollRegion>
+      <div className="shrink-0 px-4 pb-4 sm:px-6 sm:pb-6 flex flex-wrap gap-3 justify-end">
         <Button data-autofocus variant="secondary" size="md" onClick={onCancel}>
           Cancelar
         </Button>

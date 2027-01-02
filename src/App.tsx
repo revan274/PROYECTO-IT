@@ -15,6 +15,7 @@ import { buildTravelSheetHtml } from './reports/travelSheetReport';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAppStore } from './store/useAppStore';
 import { AppHeader } from './components/layout/AppHeader';
+import { RouteFocus } from './components/layout/RouteFocus';
 import { AppSidebar } from './components/layout/AppSidebar';
 import { useAuditUiState } from './hooks/useAuditUiState';
 import { useAppBootstrap } from './hooks/useAppBootstrap';
@@ -659,6 +660,8 @@ export default function App() {
     loginForm,
     setLoginForm,
     loginLoading,
+    loginError,
+    loginFieldErrors,
     handleLogin,
     handleLogout,
   } = useAuthActions({
@@ -2058,6 +2061,8 @@ export default function App() {
             toggleTheme={toggleTheme}
             handleLogin={handleLogin}
             loginLoading={loginLoading}
+            loginError={loginError}
+            loginFieldErrors={loginFieldErrors}
             loginForm={loginForm}
             setLoginForm={setLoginForm}
             AUTHOR_SIGNATURE={AUTHOR_SIGNATURE}
@@ -2072,6 +2077,7 @@ export default function App() {
 
   return (
     <div className="app-backdrop min-h-screen flex font-sans overflow-x-hidden bg-surface-sunken text-text">
+      <RouteFocus />
       <AppSidebar
         navItems={visibleNavItems}
         sidebarOpen={sidebarOpen}
@@ -2082,11 +2088,12 @@ export default function App() {
         onChangePassword={sessionUser.cuentaCompartida ? undefined : passwordActions.open}
       />
 
-      <main className="flex-1 min-w-0 flex flex-col h-screen overflow-hidden">
+      <div className="flex-1 min-w-0 flex flex-col h-screen overflow-hidden">
         <AppHeader
           searchTerm={searchTerm}
           onSearchChange={setGlobalSearchTerm}
           onOpenSidebar={openSidebar}
+          sidebarOpen={sidebarOpen}
           authorBrand={AUTHOR_BRAND}
           theme={theme}
           onToggleTheme={toggleTheme}
@@ -2097,8 +2104,9 @@ export default function App() {
           pushStatus={pushStatus}
           onTogglePushNotifications={togglePushNotifications}
         />
+        <div id="app-notifications" className="shrink-0 empty:hidden" />
 
-        <div className="flex-1 overflow-auto p-4 sm:p-6 lg:p-10">
+        <main id="main-content" aria-label="Contenido principal" tabIndex={-1} className="flex-1 overflow-auto p-4 sm:p-6 lg:p-10">
           {isSyncing && hasBootstrapData && (
             <FeedbackState className="max-w-7xl mx-auto mb-4" kind="loading" title="Sincronizando datos…" />
           )}
@@ -2666,8 +2674,8 @@ export default function App() {
               <Route path="*" element={<Navigate to={defaultViewPath} replace />} />
             </Routes>}
           </div>
-        </div>
-      </main>
+        </main>
+      </div>
 
       {passwordActions.isOpen && <ChangePasswordDialog username={sessionUser.username} actions={passwordActions} />}
       {toast && <Toast message={toast.message} type={toast.type} onClose={clearToast} />}

@@ -23,7 +23,7 @@
   --color-surface-hover: #f1f5f9;
   --color-border: #e2e8f0;
   /* Borde de control (switch, checkbox, scrollbar): >=3:1 por WCAG 1.4.11 */
-  --color-border-strong: #848f9f;
+  --color-border-strong: #7b8798;
   --color-text: #0f172a;
   --color-text-muted: #475569;
   --color-text-subtle: #4c596d;
@@ -85,7 +85,7 @@ html.dark {
   --color-surface-raised: #1e2940;
   --color-surface-hover: #27324a;
   --color-border: #2b3750;
-  --color-border-strong: #64748b;
+  --color-border-strong: #7a8ba3;
   --color-text: #e2e8f0;
   --color-text-muted: #cbd5e1;
   --color-text-subtle: #a5b2c4;
@@ -147,11 +147,15 @@ html {
 }
 
 /* Foco unico: outline real (sobrevive a forced-colors) con separacion del borde */
-:where(input, select, textarea, button, [tabindex]):focus-visible,
+:where(a[href], input, select, textarea, button, summary, [tabindex]):focus-visible,
 :where(input, select, textarea):focus {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
   box-shadow: none;
+}
+
+:where(input, select, textarea, button, a[href], summary, [tabindex]) {
+  scroll-margin-block: 1rem;
 }
 
 input::placeholder,

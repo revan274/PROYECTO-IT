@@ -106,9 +106,9 @@ export function ItamLabelsDialog({ assets, revision, canIssue, onClose, onChange
       {!issued.confirmedAt && <Button disabled={busy} onClick={() => confirm(issued)}>Confirmar impresión física</Button>}
     </div>}
     {pdfUrl && <section className="space-y-2" aria-label="Documento de etiquetas">
-      <a className="text-brand underline" href={pdfUrl} download="etiquetas-itam-60x40.pdf">Descargar PDF de etiquetas</a>
+      <a className="text-brand-text underline" href={pdfUrl} download="etiquetas-itam-60x40.pdf">Descargar PDF de etiquetas</a>
       <p className="text-sm text-text-muted">Imprime en papel de 60 × 40 mm a tamaño real (100 %), sin ajustar a página.</p>
-      <a className="text-brand underline" href={pdfUrl} target="_blank" rel="noopener noreferrer">Abrir vista previa PDF</a>
+      <a className="text-brand-text underline" href={pdfUrl} target="_blank" rel="noopener noreferrer">Abrir vista previa PDF</a>
     </section>}
     {singleId !== null && <section className="space-y-3" aria-label="Historial de etiquetas">
       <h3 className="font-semibold">Últimas 50 emisiones</h3>

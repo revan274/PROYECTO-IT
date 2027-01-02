@@ -16,11 +16,19 @@ export function useAuthActions({
 }: UseAuthActionsProps) {
   const [loginForm, setLoginForm] = useState({ username: '', password: '' });
   const [loginLoading, setLoginLoading] = useState(false);
+  const [loginError, setLoginError] = useState('');
+  const [loginFieldErrors, setLoginFieldErrors] = useState<{ username?: string; password?: string }>({});
 
   const handleLogin = async (e?: React.FormEvent<HTMLFormElement>) => {
     if (e) e.preventDefault();
+    setLoginError('');
+    setLoginFieldErrors({});
     if (!loginForm.username.trim() || !loginForm.password.trim()) {
-      showToast('Usuario y password son requeridos', 'warning');
+      setLoginFieldErrors({
+        username: !loginForm.username.trim() ? 'Escribe tu usuario.' : undefined,
+        password: !loginForm.password.trim() ? 'Escribe tu contraseña.' : undefined,
+      });
+      setLoginError('Completa los campos indicados para continuar.');
       return;
     }
     setLoginLoading(true);
@@ -38,7 +46,7 @@ export function useAuthActions({
       showToast(`Bienvenido ${auth.user.nombre}`, 'success');
     } catch (error) {
       const message = getApiErrorMessage(error);
-      showToast(message || 'No se pudo conectar con el backend', 'error');
+      setLoginError(message || 'No se pudo conectar con el servidor. Comprueba la conexión y vuelve a intentarlo.');
     } finally {
       setLoginLoading(false);
     }
@@ -57,6 +65,8 @@ export function useAuthActions({
     loginForm,
     setLoginForm,
     loginLoading,
+    loginError,
+    loginFieldErrors,
     handleLogin,
     handleLogout,
   };

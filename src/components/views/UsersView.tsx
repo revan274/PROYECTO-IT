@@ -5,6 +5,7 @@ import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Checkbox';
 import { EmptyState } from '../ui/EmptyState';
 import { Field } from '../ui/Field';
+import { ScrollRegion } from '../ui/ScrollRegion';
 import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
 import { TicketClassificationCatalogManager } from '../catalogs/TicketClassificationCatalogManager';
@@ -345,7 +346,7 @@ export const UsersView: React.FC<UsersViewProps> = ({
                   </div>
                 </div>
               </div>
-              <div className="overflow-x-auto">
+              <ScrollRegion aria-label="Tabla de usuarios">
                 <table className="w-full text-left min-w-[720px]">
                   <thead className="border-b border-border text-xs font-medium text-text-subtle">
                     <tr>
@@ -434,7 +435,7 @@ export const UsersView: React.FC<UsersViewProps> = ({
                     )}
                   </tbody>
                 </table>
-              </div>
+              </ScrollRegion>
             </div>
           </div>
         </>

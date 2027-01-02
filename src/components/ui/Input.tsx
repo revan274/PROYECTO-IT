@@ -18,5 +18,5 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input({
     ? (invalid ? controlStateSkin.invalid : controlStateSkin.normal)
     : (invalid ? controlStateSkin.invalid : '');
   const classes = [controlSkin[variant], stateClasses, className].filter(Boolean).join(' ');
-  return <input ref={ref} className={classes} {...rest} />;
+  return <input ref={ref} className={classes} aria-invalid={invalid || undefined} {...rest} />;
 });

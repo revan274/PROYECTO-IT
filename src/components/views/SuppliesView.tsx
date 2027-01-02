@@ -6,11 +6,19 @@ import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { ProgressBar } from '../ui/ProgressBar';
 import { FilterChip } from '../ui/FilterChip';
+import { Field } from '../ui/Field';
 import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
 import { InsumoFormModal } from '../modals/InsumoFormModal';
 import { SupplyHistoryModal } from '../modals/SupplyHistoryModal';
-import type { FormDataState, Insumo, InsumoErrors, InsumoField, InsumoTouchedState, SupplyAuditMovement } from '../../types/app';
+import type {
+  FormDataState,
+  Insumo,
+  InsumoErrors,
+  InsumoField,
+  InsumoTouchedState,
+  SupplyAuditMovement,
+} from '../../types/app';
 
 type ModalType = 'activo' | 'insumo' | 'ticket';
 type SupplyStatusFilter = 'TODOS' | 'AGOTADO' | 'BAJO' | 'OK';
@@ -125,12 +133,7 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
             </Button>
             {/* Crear un registro es la acción principal en todas las vistas: mismo color en
                 todas, para que el usuario aprenda un solo lenguaje. */}
-            <Button
-              variant="primary"
-              size="md"
-              disabled={!canEdit}
-              onClick={() => openModal('insumo')}
-            >
+            <Button variant="primary" size="md" disabled={!canEdit} onClick={() => openModal('insumo')}>
               <PlusCircle size={18} /> Registrar insumo
             </Button>
           </div>
@@ -143,11 +146,19 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
           </div>
           <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4 sm:p-6">
             <p className="text-xs font-medium tracking-wide text-text-subtle">Bajo mínimo</p>
-            <p className={`text-3xl font-semibold tabular-nums ${supplySummary.bajoMinimo > 0 ? 'text-warning' : 'text-text'}`}>{supplySummary.bajoMinimo}</p>
+            <p
+              className={`text-3xl font-semibold tabular-nums ${supplySummary.bajoMinimo > 0 ? 'text-warning' : 'text-text'}`}
+            >
+              {supplySummary.bajoMinimo}
+            </p>
           </div>
           <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4 sm:p-6">
             <p className="text-xs font-medium tracking-wide text-text-subtle">Agotados</p>
-            <p className={`text-3xl font-semibold tabular-nums ${supplySummary.agotados > 0 ? 'text-critical' : 'text-text'}`}>{supplySummary.agotados}</p>
+            <p
+              className={`text-3xl font-semibold tabular-nums ${supplySummary.agotados > 0 ? 'text-critical' : 'text-text'}`}
+            >
+              {supplySummary.agotados}
+            </p>
           </div>
           <div className="bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card) p-4 sm:p-6">
             <p className="text-xs font-medium tracking-wide text-text-subtle">Unidades totales</p>
@@ -156,37 +167,53 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-          <div className="relative md:col-span-2">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-subtle" />
-            <Input
-              variant="filter"
-              value={supplySearchTerm}
-              onChange={(e) => setSupplySearchTerm(e.target.value)}
-              placeholder="Buscar insumo..."
-              className="w-full pl-11 pr-4"
-            />
-          </div>
-          <Select
-            value={supplyCategoryFilter}
-            onChange={(e) => setSupplyCategoryFilter(e.target.value)}
-            variant="filter"
-          >
-            <option value="TODAS">Todas las categorías</option>
-            {supplyCategoryOptions.map((categoria) => (
-              <option key={categoria} value={categoria}>{categoria}</option>
-            ))}
-          </Select>
-          <div className="flex min-w-0 flex-wrap gap-2">
+          <Field label="Buscar insumos" htmlFor="supply-search" className="md:col-span-2">
+            <div className="relative">
+              <Search
+                aria-hidden="true"
+                className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-subtle"
+              />
+              <Input
+                variant="filter"
+                id="supply-search"
+                value={supplySearchTerm}
+                onChange={(e) => setSupplySearchTerm(e.target.value)}
+                placeholder="Buscar insumo..."
+                className="w-full pl-11 pr-4"
+              />
+            </div>
+          </Field>
+          <Field htmlFor="filter-supplyCategoryFilter" label="Categoría del insumo" className="min-w-0 flex-1">
             <Select
-              value={supplyStatusFilter}
-              onChange={(e) => setSupplyStatusFilter(e.target.value as SupplyStatusFilter)}
-              variant="filter" className="min-w-0 flex-1"
+              id="filter-supplyCategoryFilter"
+              value={supplyCategoryFilter}
+              onChange={(e) => setSupplyCategoryFilter(e.target.value)}
+              variant="filter"
+              className="w-full"
             >
-              <option value="TODOS">Todos</option>
-              <option value="AGOTADO">Agotado</option>
-              <option value="BAJO">Bajo</option>
-              <option value="OK">OK</option>
+              <option value="TODAS">Todas las categorías</option>
+              {supplyCategoryOptions.map((categoria) => (
+                <option key={categoria} value={categoria}>
+                  {categoria}
+                </option>
+              ))}
             </Select>
+          </Field>
+          <div className="flex min-w-0 flex-wrap gap-2">
+            <Field htmlFor="filter-supplyStatusFilter" label="Estado del stock" className="min-w-0 flex-1">
+              <Select
+                id="filter-supplyStatusFilter"
+                value={supplyStatusFilter}
+                onChange={(e) => setSupplyStatusFilter(e.target.value as SupplyStatusFilter)}
+                variant="filter"
+                className="w-full min-w-0 flex-1"
+              >
+                <option value="TODOS">Todos</option>
+                <option value="AGOTADO">Agotado</option>
+                <option value="BAJO">Bajo</option>
+                <option value="OK">OK</option>
+              </Select>
+            </Field>
             <Button
               variant="secondary"
               onClick={() => {
@@ -204,9 +231,7 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
           <p className="text-xs font-medium text-text-subtle tabular-nums">
             Mostrando: {filteredSupplies.length} / {insumos.length}
           </p>
-          <p className="text-xs text-text-subtle">
-            Orden: agotado &gt; bajo &gt; OK
-          </p>
+          <p className="text-xs text-text-subtle">Orden: agotado &gt; bajo &gt; OK</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -224,17 +249,10 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
           >
             Ver bajo mínimo ({supplySummary.bajoMinimo})
           </FilterChip>
-          <FilterChip
-            active={supplyStatusFilter === 'TODOS'}
-            onClick={() => setSupplyStatusFilter('TODOS')}
-          >
+          <FilterChip active={supplyStatusFilter === 'TODOS'} onClick={() => setSupplyStatusFilter('TODOS')}>
             Ver todos
           </FilterChip>
-          <Button
-            variant="quietSuccess"
-            disabled={!canEdit}
-            onClick={() => void reponerCriticos(5)}
-          >
+          <Button variant="quietSuccess" disabled={!canEdit} onClick={() => void reponerCriticos(5)}>
             Reponer críticos +5
           </Button>
         </div>
@@ -250,13 +268,8 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
                   ? 100
                   : 0;
             const statusTone =
-              supplyStatus === 'AGOTADO'
-                ? 'text-critical'
-                : supplyStatus === 'BAJO'
-                  ? 'text-warning'
-                  : 'text-ok';
-            const barTone =
-              supplyStatus === 'AGOTADO' ? 'critical' : supplyStatus === 'BAJO' ? 'warning' : 'ok';
+              supplyStatus === 'AGOTADO' ? 'text-critical' : supplyStatus === 'BAJO' ? 'text-warning' : 'text-ok';
+            const barTone = supplyStatus === 'AGOTADO' ? 'critical' : supplyStatus === 'BAJO' ? 'warning' : 'ok';
             const badgeVariant = supplyStatus;
             const supplyMovements = supplyAuditMovementsByInsumoId[item.id] || [];
             const latestMovement = supplyMovements[0];
@@ -296,22 +309,12 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
 
                 <h4 className="font-semibold text-text text-sm mb-2 line-clamp-2 h-10">{item.nombre}</h4>
                 <div className="flex flex-col gap-1 mb-4 h-8">
-                  {item.ubicacion && (
-                    <p className="text-xs text-text-subtle truncate">
-                      Ubic: {item.ubicacion}
-                    </p>
-                  )}
-                  {item.proveedor && (
-                    <p className="text-xs text-text-subtle truncate">
-                      Prov: {item.proveedor}
-                    </p>
-                  )}
+                  {item.ubicacion && <p className="text-xs text-text-subtle truncate">Ubic: {item.ubicacion}</p>}
+                  {item.proveedor && <p className="text-xs text-text-subtle truncate">Prov: {item.proveedor}</p>}
                 </div>
 
                 <div className="mb-4 rounded-(--radius-control) border border-border bg-surface-sunken px-4 py-3">
-                  <p className="text-xs font-medium tracking-wide text-text-subtle">
-                    Último movimiento
-                  </p>
+                  <p className="text-xs font-medium tracking-wide text-text-subtle">Último movimiento</p>
                   {latestMovement ? (
                     <>
                       <p className="mt-1 text-xs font-medium text-text">
@@ -324,7 +327,9 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
                   ) : (
                     <EmptyState title="Sin movimientos registrados" compact />
                   )}
-                  <Button variant="plain" size="bare"
+                  <Button
+                    variant="plain"
+                    size="bare"
                     type="button"
                     onClick={() => setSelectedSupplyHistoryItem(item)}
                     className="mt-2 gap-1 text-xs text-brand-text hover:text-brand-strong"
@@ -338,7 +343,12 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
                 </div>
 
                 <div className="mb-6">
-                  <ProgressBar value={progress} max={100} tone={barTone} />
+                  <ProgressBar
+                    aria-label={`Cobertura del mínimo de ${item.nombre}`}
+                    value={progress}
+                    max={100}
+                    tone={barTone}
+                  />
                   <p className="mt-2 text-xs text-text-subtle tabular-nums">
                     Cobertura mín: {progress}% | Estado: {supplyStatus}
                   </p>
@@ -351,13 +361,16 @@ export const SuppliesView: React.FC<SuppliesViewProps> = ({
                     disabled={!canEdit}
                     onClick={() => ajustarStock(item.id, -1)}
                     title="Reducir stock (-1)"
+                    aria-label={`Reducir stock de ${item.nombre} en una unidad`}
                     className="w-12 h-12 rounded-(--radius-control)"
                   >
                     <MinusCircle size={24} />
                   </Button>
 
                   <div className="flex flex-col items-center">
-                    <Input variant="plain"
+                    <Input
+                      aria-label={`Stock actual de ${item.nombre}`}
+                      variant="plain"
                       type="number"
                       disabled={!canEdit}
                       className={`w-24 text-center text-4xl font-semibold tabular-nums bg-transparent outline-none ${statusTone}`}

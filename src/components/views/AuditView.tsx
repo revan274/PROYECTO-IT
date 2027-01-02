@@ -3,6 +3,8 @@ import { Archive, Download } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
+import { Field } from '../ui/Field';
+import { ScrollRegion } from '../ui/ScrollRegion';
 import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
 import type {
@@ -87,12 +89,8 @@ export const AuditView: React.FC<AuditViewProps> = ({
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={resetAuditFilters}>
-              Limpiar filtros
-            </Button>
-            <Button onClick={() => void fetchAuditHistory()}>
-              Actualizar
-            </Button>
+            <Button onClick={resetAuditFilters}>Limpiar filtros</Button>
+            <Button onClick={() => void fetchAuditHistory()}>Actualizar</Button>
             <Button variant="primary" onClick={() => descargarAuditoria()}>
               <Download size={16} /> Exportar
             </Button>
@@ -100,38 +98,54 @@ export const AuditView: React.FC<AuditViewProps> = ({
         </div>
         <div className="p-4 sm:p-6 space-y-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Select
-              value={auditFilters.module}
-              onChange={(e) => updateAuditFilters({ module: (e.target.value || '') as '' | AuditModule })}
-              variant="filter"
-            >
-              <option value="">Módulo: todos</option>
-              <option value="tickets">Tickets</option>
-              <option value="insumos">Insumos</option>
-              <option value="activos">Activos</option>
-              <option value="otros">Otros</option>
-            </Select>
-            <Select
-              value={auditFilters.result}
-              onChange={(e) => updateAuditFilters({ result: (e.target.value || '') as '' | 'ok' | 'error' })}
-              variant="filter"
-            >
-              <option value="">Resultado: todos</option>
-              <option value="ok">OK</option>
-              <option value="error">Error</option>
-            </Select>
-            <Input
-              type="date"
-              value={auditFilters.from}
-              onChange={(e) => updateAuditFilters({ from: e.target.value })}
-              variant="filter"
-            />
-            <Input
-              type="date"
-              value={auditFilters.to}
-              onChange={(e) => updateAuditFilters({ to: e.target.value })}
-              variant="filter"
-            />
+            <Field htmlFor="filter-auditFilters-module" label="Módulo" className="min-w-0 flex-1">
+              <Select
+                id="filter-auditFilters-module"
+                value={auditFilters.module}
+                onChange={(e) => updateAuditFilters({ module: (e.target.value || '') as '' | AuditModule })}
+                variant="filter"
+                className="w-full"
+              >
+                <option value="">Módulo: todos</option>
+                <option value="tickets">Tickets</option>
+                <option value="insumos">Insumos</option>
+                <option value="activos">Activos</option>
+                <option value="otros">Otros</option>
+              </Select>
+            </Field>
+            <Field htmlFor="filter-auditFilters-result" label="Resultado" className="min-w-0 flex-1">
+              <Select
+                id="filter-auditFilters-result"
+                value={auditFilters.result}
+                onChange={(e) => updateAuditFilters({ result: (e.target.value || '') as '' | 'ok' | 'error' })}
+                variant="filter"
+                className="w-full"
+              >
+                <option value="">Resultado: todos</option>
+                <option value="ok">OK</option>
+                <option value="error">Error</option>
+              </Select>
+            </Field>
+            <Field htmlFor="filter-auditFilters-from" label="Fecha inicial de auditoría" className="min-w-0 flex-1">
+              <Input
+                id="filter-auditFilters-from"
+                type="date"
+                value={auditFilters.from}
+                onChange={(e) => updateAuditFilters({ from: e.target.value })}
+                variant="filter"
+                className="w-full"
+              />
+            </Field>
+            <Field htmlFor="filter-auditFilters-to" label="Fecha final de auditoría" className="min-w-0 flex-1">
+              <Input
+                id="filter-auditFilters-to"
+                type="date"
+                value={auditFilters.to}
+                onChange={(e) => updateAuditFilters({ to: e.target.value })}
+                variant="filter"
+                className="w-full"
+              />
+            </Field>
           </div>
           <div>
             <Button
@@ -145,30 +159,46 @@ export const AuditView: React.FC<AuditViewProps> = ({
           </div>
           {showMoreFilters && (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <Input
-                value={auditFilters.user}
-                onChange={(e) => updateAuditFilters({ user: e.target.value })}
-                placeholder="Usuario / rol / depto"
-                variant="filter"
-              />
-              <Input
-                value={auditFilters.action}
-                onChange={(e) => updateAuditFilters({ action: e.target.value })}
-                placeholder="Acción"
-                variant="filter"
-              />
-              <Input
-                value={auditFilters.entity}
-                onChange={(e) => updateAuditFilters({ entity: e.target.value })}
-                placeholder="Entidad"
-                variant="filter"
-              />
-              <Input
-                value={auditFilters.q}
-                onChange={(e) => updateAuditFilters({ q: e.target.value })}
-                placeholder="Búsqueda libre"
-                variant="filter"
-              />
+              <Field htmlFor="filter-auditFilters-user" label="Usuario, rol o departamento" className="min-w-0 flex-1">
+                <Input
+                  id="filter-auditFilters-user"
+                  value={auditFilters.user}
+                  onChange={(e) => updateAuditFilters({ user: e.target.value })}
+                  placeholder="Usuario / rol / depto"
+                  variant="filter"
+                  className="w-full"
+                />
+              </Field>
+              <Field htmlFor="filter-auditFilters-action" label="Acción" className="min-w-0 flex-1">
+                <Input
+                  id="filter-auditFilters-action"
+                  value={auditFilters.action}
+                  onChange={(e) => updateAuditFilters({ action: e.target.value })}
+                  placeholder="Acción"
+                  variant="filter"
+                  className="w-full"
+                />
+              </Field>
+              <Field htmlFor="filter-auditFilters-entity" label="Entidad" className="min-w-0 flex-1">
+                <Input
+                  id="filter-auditFilters-entity"
+                  value={auditFilters.entity}
+                  onChange={(e) => updateAuditFilters({ entity: e.target.value })}
+                  placeholder="Entidad"
+                  variant="filter"
+                  className="w-full"
+                />
+              </Field>
+              <Field htmlFor="filter-auditFilters-q" label="Búsqueda libre" className="min-w-0 flex-1">
+                <Input
+                  id="filter-auditFilters-q"
+                  value={auditFilters.q}
+                  onChange={(e) => updateAuditFilters({ q: e.target.value })}
+                  placeholder="Búsqueda libre"
+                  variant="filter"
+                  className="w-full"
+                />
+              </Field>
             </div>
           )}
         </div>
@@ -193,18 +223,16 @@ export const AuditView: React.FC<AuditViewProps> = ({
           <p className={`text-sm font-semibold ${integrityFailed ? 'text-critical' : 'text-text'}`}>
             {integrityFailed ? `Incidencias: ${auditIntegrity.invalid}` : 'Cadena OK'}
           </p>
-          <p className="text-xs text-text-subtle mt-1 tabular-nums">
-            Alertas 24h: {auditAlerts?.errorCount24h || 0}
-          </p>
+          <p className="text-xs text-text-subtle mt-1 tabular-nums">Alertas 24h: {auditAlerts?.errorCount24h || 0}</p>
         </div>
       </div>
 
-      {([
+      {[
         { module: 'tickets' as AuditModule, title: 'Auditoría Tickets', rows: auditByModule.tickets },
         { module: 'insumos' as AuditModule, title: 'Auditoría Insumos', rows: auditByModule.insumos },
         { module: 'activos' as AuditModule, title: 'Auditoría Activos IT', rows: auditByModule.activos },
         { module: 'otros' as AuditModule, title: 'Auditoría Otros', rows: auditByModule.otros },
-      ]).map((section) => (
+      ].map((section) => (
         <div key={`audit-${section.module}`} className={`${CARD} overflow-hidden`}>
           <div className="px-4 py-4 sm:px-6 border-b border-border flex justify-between items-center gap-3">
             <div className="flex min-w-0 items-center gap-3">
@@ -215,7 +243,7 @@ export const AuditView: React.FC<AuditViewProps> = ({
               <Download size={14} /> CSV
             </Button>
           </div>
-          <div className="overflow-x-auto">
+          <ScrollRegion aria-label={section.title}>
             <table className="w-full text-left min-w-[820px]">
               <thead className="text-xs font-medium text-text-subtle">
                 <tr className="border-b border-border">
@@ -232,14 +260,18 @@ export const AuditView: React.FC<AuditViewProps> = ({
                   <tr key={`${section.module}-${log.id}`} className="hover:bg-surface-hover">
                     <td className="px-6 py-3 text-xs text-text-muted tabular-nums">{log.fecha}</td>
                     <td className="px-6 py-3 text-xs font-medium text-text-muted">{log.usuario}</td>
-                    <td className="px-6 py-3"><Badge variant={log.accion}>{log.accion}</Badge></td>
+                    <td className="px-6 py-3">
+                      <Badge variant={log.accion}>{log.accion}</Badge>
+                    </td>
                     <td className="px-6 py-3 text-xs font-medium text-text">{log.item}</td>
                     <td className="px-6 py-3">
                       <Badge variant={(log.resultado || 'ok') === 'error' ? 'error' : 'ok'}>
                         {(log.resultado || 'ok') === 'error' ? 'Error' : 'OK'}
                       </Badge>
                     </td>
-                    <td className="px-6 py-3 text-sm font-semibold tabular-nums text-text text-right">{log.cantidad}</td>
+                    <td className="px-6 py-3 text-sm font-semibold tabular-nums text-text text-right">
+                      {log.cantidad}
+                    </td>
                   </tr>
                 ))}
                 {section.rows.length === 0 && (
@@ -255,7 +287,7 @@ export const AuditView: React.FC<AuditViewProps> = ({
                 )}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         </div>
       ))}
 
@@ -282,6 +314,7 @@ export const AuditView: React.FC<AuditViewProps> = ({
             <span className="text-xs text-text-subtle">Tamaño</span>
             <Select
               variant="filter"
+              aria-label="Registros por página"
               value={String(auditPageSize)}
               onChange={(e) => {
                 const size = Number(e.target.value) || 25;
