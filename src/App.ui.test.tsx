@@ -798,6 +798,8 @@ describe('App UI flow', () => {
   });
 
   test('pagina resúmenes de tickets sin montar toda la lista', async () => {
+    const user = { ...ADMIN_USER, rol: 'admin' as const };
+    useAppStore.getState().setStoredSession({ user, token: 'token-admin-pagination-ui', loggedAt: '2026-03-30T18:00:00.000Z' });
     const bootstrap = buildAdminBootstrap();
     const template = bootstrap.tickets[0];
     bootstrap.tickets = Array.from({ length: 21 }, (_, index) => ({
@@ -808,24 +810,22 @@ describe('App UI flow', () => {
       fechaCreacion: `2026-03-${String(30 - Math.min(index, 20)).padStart(2, '0')}T09:00:00.000Z`,
     }));
     installFetchMock([
-      {
-        method: 'POST',
-        path: '/api/auth/login',
-        response: { user: ADMIN_USER, token: 'token-admin-pagination-ui', loggedAt: '2026-03-30T18:00:00.000Z' },
-      },
+      { method: 'GET', path: '/api/auth/me', response: { user } },
       { method: 'GET', path: '/api/bootstrap', response: bootstrap },
     ]);
 
-    renderApp();
-    fillLoginForm(ADMIN_USER.username, 'Admin.Ui.123');
-    await screen.findByText('Conectado');
-    fireEvent.click(screen.getByRole('link', { name: /^Tickets$/i }));
-
+    // La autenticación se cubre en sus propios casos. Este recorrido solo ejercita
+    // la lista; acotar las consultas evita recorrer cientos de controles con jsdom.
+    renderApp('/tickets');
     await screen.findByText(/Mostrando 1–20 de 21 filtrados/i);
-    expect(screen.queryByText(/Incidencia paginada 21/i)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    const tickets = within(screen.getByRole('region', { name: 'Tickets IT' }));
+    expect(tickets.getAllByRole('heading', { name: /Incidencia paginada/i })).toHaveLength(20);
+    expect(tickets.queryByText(/Incidencia paginada 21/i)).toBeNull();
+    const pagination = within(tickets.getByRole('navigation', { name: 'Paginación de tickets' }));
+    fireEvent.click(pagination.getByRole('button', { name: 'Siguiente' }));
     await screen.findByText(/Mostrando 21–21 de 21 filtrados/i);
-    expect(screen.getByText(/Incidencia paginada 21/i)).toBeTruthy();
+    expect(tickets.getAllByRole('heading', { name: /Incidencia paginada/i })).toHaveLength(1);
+    expect(tickets.getByText(/Incidencia paginada 21/i)).toBeTruthy();
   });
 
   test('un solicitante entra directo a Mis tickets y solo ve esa navegación', async () => {
