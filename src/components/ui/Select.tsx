@@ -19,7 +19,7 @@ export function Select({
     : (invalid ? controlStateSkin.invalid : '');
   const classes = [controlSkin[variant], stateClasses, className].filter(Boolean).join(' ');
   return (
-    <select className={classes} {...rest}>
+    <select className={classes} aria-invalid={invalid || undefined} {...rest}>
       {children}
     </select>
   );

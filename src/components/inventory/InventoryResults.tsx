@@ -6,6 +6,7 @@ import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { Panel } from '../ui/Panel';
+import { ScrollRegion } from '../ui/ScrollRegion';
 import { Pagination } from '../ui/Pagination';
 
 interface InventoryResultsProps {
@@ -199,14 +200,7 @@ export function InventoryResults({
             <p id={tableHintId} className="px-6 pt-4 text-xs text-text-subtle">
               Ordena desde las cabeceras. Si la tabla no cabe, puedes desplazarla horizontalmente.
             </p>
-            {/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- La región con desplazamiento horizontal debe poder recorrerse con teclado. */}
-            <div
-              role="region"
-              aria-label="Tabla de activos"
-              aria-describedby={tableHintId}
-              tabIndex={0}
-              className="relative overflow-x-auto"
-            >
+            <ScrollRegion aria-label="Tabla de activos" aria-describedby={tableHintId}>
               <table className="w-full min-w-[68rem] text-left text-sm [&_td]:max-w-56 [&_td]:[overflow-wrap:anywhere]">
                 <caption className="sr-only">
                   Inventario de activos, página {page} de {totalPages}
@@ -269,8 +263,7 @@ export function InventoryResults({
                   ))}
                 </tbody>
               </table>
-            </div>
-            {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
+            </ScrollRegion>
           </div>
           <Pagination
             label="Paginación de inventario"

@@ -277,6 +277,21 @@ describe('App UI flow', () => {
     vi.mocked(compressImage).mockResolvedValue(new Blob(['jpeg'], { type: 'image/jpeg' }));
   });
 
+  test('login expone errores persistentes y enfocados, conserva credenciales y no solicita con campos vacíos', async () => {
+    const fetchMock = installFetchMock([{ method: 'POST', path: '/api/auth/login', status: 503, response: { error: 'Servicio temporalmente no disponible' } }]);
+    renderApp();
+    fireEvent.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
+    await screen.findByText('No se pudo iniciar sesión');
+    expect(document.activeElement?.id).toBe('login-error');
+    expect(screen.getByLabelText('Usuario').getAttribute('aria-invalid')).toBe('true');
+    expect(fetchMock).not.toHaveBeenCalled();
+    fillLoginForm('demo.user', 'demo-password');
+    await screen.findByText('Servicio temporalmente no disponible');
+    await waitFor(() => expect(document.activeElement?.id).toBe('login-error'));
+    expect((screen.getByLabelText('Usuario') as HTMLInputElement).value).toBe('demo.user');
+    expect((screen.getByLabelText('Contraseña') as HTMLInputElement).value).toBe('demo-password');
+  });
+
   test.each(['/dashboard', '/tickets', '/inventory'])('carga inicial y reintento coherentes en %s', async (path) => {
     const user = { ...ADMIN_USER, rol: 'admin' as const };
     useAppStore.getState().setStoredSession({ user, token: 'shared-feedback-token', loggedAt: new Date().toISOString() });
@@ -783,6 +798,8 @@ describe('App UI flow', () => {
   });
 
   test('pagina resúmenes de tickets sin montar toda la lista', async () => {
+    const user = { ...ADMIN_USER, rol: 'admin' as const };
+    useAppStore.getState().setStoredSession({ user, token: 'token-admin-pagination-ui', loggedAt: '2026-03-30T18:00:00.000Z' });
     const bootstrap = buildAdminBootstrap();
     const template = bootstrap.tickets[0];
     bootstrap.tickets = Array.from({ length: 21 }, (_, index) => ({
@@ -793,24 +810,22 @@ describe('App UI flow', () => {
       fechaCreacion: `2026-03-${String(30 - Math.min(index, 20)).padStart(2, '0')}T09:00:00.000Z`,
     }));
     installFetchMock([
-      {
-        method: 'POST',
-        path: '/api/auth/login',
-        response: { user: ADMIN_USER, token: 'token-admin-pagination-ui', loggedAt: '2026-03-30T18:00:00.000Z' },
-      },
+      { method: 'GET', path: '/api/auth/me', response: { user } },
       { method: 'GET', path: '/api/bootstrap', response: bootstrap },
     ]);
 
-    renderApp();
-    fillLoginForm(ADMIN_USER.username, 'Admin.Ui.123');
-    await screen.findByText('Conectado');
-    fireEvent.click(screen.getByRole('link', { name: /^Tickets$/i }));
-
+    // La autenticación se cubre en sus propios casos. Este recorrido solo ejercita
+    // la lista; acotar las consultas evita recorrer cientos de controles con jsdom.
+    renderApp('/tickets');
     await screen.findByText(/Mostrando 1–20 de 21 filtrados/i);
-    expect(screen.queryByText(/Incidencia paginada 21/i)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    const tickets = within(screen.getByRole('region', { name: 'Tickets IT' }));
+    expect(tickets.getAllByRole('heading', { name: /Incidencia paginada/i })).toHaveLength(20);
+    expect(tickets.queryByText(/Incidencia paginada 21/i)).toBeNull();
+    const pagination = within(tickets.getByRole('navigation', { name: 'Paginación de tickets' }));
+    fireEvent.click(pagination.getByRole('button', { name: 'Siguiente' }));
     await screen.findByText(/Mostrando 21–21 de 21 filtrados/i);
-    expect(screen.getByText(/Incidencia paginada 21/i)).toBeTruthy();
+    expect(tickets.getAllByRole('heading', { name: /Incidencia paginada/i })).toHaveLength(1);
+    expect(tickets.getByText(/Incidencia paginada 21/i)).toBeTruthy();
   });
 
   test('un solicitante entra directo a Mis tickets y solo ve esa navegación', async () => {
@@ -843,7 +858,7 @@ describe('App UI flow', () => {
     await screen.findByRole('heading', { name: 'Mis tickets' });
 
     expect(screen.getByTestId('current-path').textContent).toBe('/mis-tickets');
-    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Mis tickets']);
+    expect(within(screen.getByRole('navigation', { name: 'Navegación principal' })).getAllByRole('link').map((link) => link.textContent)).toEqual(['Mis tickets']);
     expect(screen.queryByRole('link', { name: /^Dashboard$/i })).toBeNull();
     expect(screen.queryByRole('link', { name: /^Usuarios$/i })).toBeNull();
     expect(screen.queryByText('Prioridades de atención')).toBeNull();
@@ -1231,7 +1246,7 @@ describe('App UI flow', () => {
     renderApp(path);
     await screen.findByText('Conectado');
     expect(screen.getByTestId('current-path').textContent).toBe('/mis-tickets');
-    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Mis tickets']);
+    expect(within(screen.getByRole('navigation', { name: 'Navegación principal' })).getAllByRole('link').map((link) => link.textContent)).toEqual(['Mis tickets']);
     expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).toBeNull();
   });
 
@@ -1251,7 +1266,7 @@ describe('App UI flow', () => {
     renderApp('/dashboard');
     await screen.findByText('Conectado');
     expect(screen.getByTestId('current-path').textContent).toBe('/mis-tickets');
-    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Mis tickets']);
+    expect(within(screen.getByRole('navigation', { name: 'Navegación principal' })).getAllByRole('link').map((link) => link.textContent)).toEqual(['Mis tickets']);
     expect(screen.getByText(`Reportó: ${REQUESTER_USER.nombre}`)).toBeTruthy();
     expect(screen.queryByText('AJENO-OTRA-SUCURSAL')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Mis reportes' }));

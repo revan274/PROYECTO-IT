@@ -7,7 +7,7 @@
 export type ControlVariant = 'form' | 'formMuted' | 'filter' | 'soft' | 'plain';
 
 const CONTROL =
-  'min-h-11 min-w-0 max-w-full rounded-control border border-border bg-surface text-base sm:text-sm font-normal text-text placeholder:text-text-subtle outline-none disabled:opacity-50';
+  'min-h-11 min-w-0 max-w-full rounded-control border border-border-strong bg-surface text-base sm:text-sm font-normal text-text placeholder:text-text-subtle outline-none disabled:opacity-50';
 
 export const controlSkin: Record<ControlVariant, string> = {
   form: `px-3 py-2 ${CONTROL}`,

@@ -17,5 +17,5 @@ export function TextArea({
     ? (invalid ? controlStateSkin.invalid : controlStateSkin.normal)
     : (invalid ? controlStateSkin.invalid : '');
   const classes = [controlSkin[variant], stateClasses, className].filter(Boolean).join(' ');
-  return <textarea className={classes} {...rest} />;
+  return <textarea className={classes} aria-invalid={invalid || undefined} {...rest} />;
 }

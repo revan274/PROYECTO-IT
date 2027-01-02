@@ -9,6 +9,7 @@ import { EmptyState } from '../ui/EmptyState';
 import { FilterChip } from '../ui/FilterChip';
 import { PageHeading } from '../ui/PageHeading';
 import { Panel } from '../ui/Panel';
+import { trendTone } from '../ui/trendSkin';
 import { panelSkin } from '../ui/panelSkin';
 import { ProgressBar } from '../ui/ProgressBar';
 import type { ProgressBarTone } from '../ui/ProgressBar';
@@ -158,12 +159,6 @@ function DashboardTicketCard({ ticket, now, onOpen }: { ticket: TicketItem; now:
   );
 }
 
-function trendTone(value: string) {
-  if (value === 'text-green-500') return 'text-ok';
-  if (value === 'text-red-500') return 'text-critical';
-  if (value === 'text-slate-400') return 'text-text-subtle';
-  return value;
-}
 export const DashboardView: React.FC<DashboardViewProps> = ({
   dashboardWindow,
   dashboardBacklogTickets,

@@ -16,19 +16,24 @@ function Harness({ logout, changePassword }: { logout: () => void; changePasswor
 }
 
 test('cajón móvil conserva apertura, cierre por velo, NavLink activo y navegación', () => {
+  const previousMedia = window.matchMedia;
+  window.matchMedia = vi.fn().mockReturnValue({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() } as unknown as MediaQueryList);
   render(<Harness logout={vi.fn()} />);
-  const drawer = screen.getByRole('complementary');
-  expect(drawer.className).toContain('-translate-x-full');
+  expect(screen.queryByRole('navigation')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Abrir menú' }));
-  expect(drawer.className).not.toContain('-translate-x-full');
-  fireEvent.click(screen.getByRole('button', { name: 'Cerrar menu' }));
-  expect(drawer.className).toContain('-translate-x-full');
+  expect(screen.getByRole('dialog', { name: 'Menú principal' })).toBeTruthy();
+  expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Tablero' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Cerrar diálogo al seleccionar el fondo' }));
+  expect(screen.queryByRole('navigation')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Abrir menú' }));
   fireEvent.click(screen.getByRole('link', { name: 'Tickets' }));
   expect(screen.getByRole('heading', { name: 'Lista de tickets' })).toBeTruthy();
+  expect(screen.queryByRole('navigation')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Abrir menú' }));
   expect(screen.getByRole('link', { name: 'Tickets' }).getAttribute('aria-current')).toBe('page');
-  expect(drawer.className).toContain('-translate-x-full');
-  expect(drawer.className).toContain('max-lg:bg-surface');
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByRole('dialog')).toBeNull();
+  window.matchMedia = previousMedia;
 });
 
 test('conserva la firma y Cerrar sesión', () => {

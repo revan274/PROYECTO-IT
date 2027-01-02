@@ -15,6 +15,7 @@ interface AppHeaderProps {
   searchTerm: string;
   onSearchChange: (value: string) => void;
   onOpenSidebar: () => void;
+  sidebarOpen?: boolean;
   theme: ThemeMode;
   onToggleTheme: () => void;
   backendConnected: boolean;
@@ -26,7 +27,7 @@ interface AppHeaderProps {
   onTogglePushNotifications: () => void;
 }
 
-const ICON_BUTTON = 'min-h-11 min-w-11 bg-surface rounded-(--radius-control) text-text-muted transition-colors hover:bg-surface-hover hover:text-text';
+const ICON_BUTTON = 'min-h-11 min-w-11';
 
 interface SearchBoxProps {
   value: string;
@@ -37,12 +38,13 @@ interface SearchBoxProps {
 function SearchBox({ value, onChange, className }: SearchBoxProps) {
   return (
     <div className={`relative w-full ${className}`}>
-      <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-text-subtle" />
+      <Search aria-hidden="true" className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-text-subtle" />
       <Input
-        variant="plain"
+        variant="filter"
         type="text"
+        aria-label="Buscar en la vista actual"
         placeholder="Buscar..."
-        className="w-full rounded-(--radius-control) border border-border bg-surface-sunken py-3 pl-11 pr-4 text-sm font-medium text-text outline-none"
+        className="w-full bg-surface-sunken py-3 pl-11 pr-4 font-medium"
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -59,7 +61,9 @@ interface ConnectionPillProps {
 function ConnectionPill({ connected, isSyncing, lastSync }: ConnectionPillProps) {
   const tone = connected ? 'bg-ok-soft text-ok' : 'bg-warning-soft text-warning';
   return (
-    <div className={`flex max-w-full flex-wrap items-center gap-2 rounded-(--radius-control) border border-border px-3 py-2 text-xs font-medium ${tone}`}>
+    <div
+      className={`flex max-w-full flex-wrap items-center gap-2 rounded-(--radius-control) border border-border px-3 py-2 text-xs font-medium ${tone}`}
+    >
       <span>{connected ? 'Conectado' : 'Sin conexión'}</span>
       {isSyncing && <span className="text-text-subtle">Sincronizando...</span>}
       {!isSyncing && lastSync && connected && <span className="hidden text-text-subtle sm:inline">({lastSync})</span>}
@@ -71,6 +75,7 @@ export function AppHeader({
   searchTerm,
   onSearchChange,
   onOpenSidebar,
+  sidebarOpen = false,
   theme,
   onToggleTheme,
   backendConnected,
@@ -91,17 +96,30 @@ export function AppHeader({
   return (
     <header className={`${panelSkin.glass} relative z-20 m-3 mb-0 shrink-0 px-3 py-2 sm:m-4 sm:mb-0 sm:px-4`}>
       <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] items-center gap-x-2 gap-y-3 sm:gap-x-4 lg:grid-cols-[minmax(6rem,1fr)_auto_auto_minmax(0,auto)_auto]">
-        <Button variant="plain" size="bare" className={`col-start-1 row-start-1 lg:hidden ${ICON_BUTTON}`} onClick={onOpenSidebar} aria-label="Abrir menú">
-          <Menu />
+        <Button
+          size="icon"
+          className={`col-start-1 row-start-1 lg:hidden ${ICON_BUTTON}`}
+          onClick={onOpenSidebar}
+          aria-label="Abrir menú"
+          aria-expanded={sidebarOpen}
+          aria-haspopup="dialog"
+          aria-controls={sidebarOpen ? 'primary-navigation' : undefined}
+        >
+          <Menu aria-hidden="true" />
         </Button>
-        <SearchBox value={searchTerm} onChange={onSearchChange} className="col-start-2 row-start-1 hidden max-w-md md:block lg:col-start-1" />
+        <SearchBox
+          value={searchTerm}
+          onChange={onSearchChange}
+          className="col-start-2 row-start-1 hidden max-w-md md:block lg:col-start-1"
+        />
         <Button
           size="icon"
           className={`col-start-3 row-start-1 lg:col-start-2 ${ICON_BUTTON}`}
           onClick={onToggleTheme}
           title={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+          aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
         >
-          {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+          {theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
         </Button>
         <Button
           size="icon"
@@ -111,7 +129,7 @@ export function AppHeader({
           title={pushTitle}
           aria-label={pushTitle}
         >
-          {pushEnabled ? <Bell size={16} /> : <BellOff size={16} />}
+          {pushEnabled ? <Bell size={16} aria-hidden="true" /> : <BellOff size={16} aria-hidden="true" />}
         </Button>
         <div className="col-span-full row-start-3 flex min-w-0 flex-wrap items-center justify-between gap-3 md:row-start-2 lg:col-span-1 lg:col-start-4 lg:row-start-1 lg:justify-end">
           <ConnectionPill connected={backendConnected} isSyncing={isSyncing} lastSync={lastSync} />

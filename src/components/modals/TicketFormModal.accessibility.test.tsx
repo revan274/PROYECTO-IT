@@ -37,9 +37,9 @@ function renderTicketForm(rol: UserRole, overrides: Partial<ComponentProps<typeo
 }
 
 test('todos los controles del formulario de ticket tienen nombre accesible', () => {
-  const { container } = renderTicketForm('admin');
+  renderTicketForm('admin');
 
-  const unnamed = Array.from(container.querySelectorAll('input, select, textarea, button'))
+  const unnamed = Array.from(screen.getByRole('dialog').querySelectorAll('input, select, textarea, button'))
     .filter((element) => {
       const control = element as HTMLInputElement;
       const labels = 'labels' in control ? control.labels : null;
@@ -55,11 +55,11 @@ test('todos los controles del formulario de ticket tienen nombre accesible', () 
 
 test('un envío inválido enfoca el resumen y enlaza los errores sin perder datos', async () => {
   const onSubmit = vi.fn();
-  const { container } = renderTicketForm('admin', {
+  renderTicketForm('admin', {
     onSubmit,
     formData: { sucursal: 'TJ01', descripcion: 'La caja no responde' },
   });
-  fireEvent.submit(container.querySelector('form')!);
+  fireEvent.submit(screen.getByRole('dialog').querySelector('form')!);
 
   const summary = screen.getByRole('alert');
   await waitFor(() => expect(document.activeElement).toBe(summary));
@@ -90,15 +90,15 @@ test('los errores desaparecen al corregirlos y un servicio se envía sin activo'
     onClose: vi.fn(), onSubmit, formatTicketBranchFromCatalog: (v?: string) => v || '', formatCargoFromCatalog: (v?: string) => v || '',
     normalizeTicketAttentionType: () => null, formatTicketAttentionType: String,
   };
-  const { container } = render(<StatefulForm />);
-  fireEvent.submit(container.querySelector('form')!);
+  render(<StatefulForm />);
+  fireEvent.submit(screen.getByRole('dialog').querySelector('form')!);
   expect(screen.getByRole('alert')).toBeTruthy();
   const description = screen.getByLabelText('Descripción de la falla');
   fireEvent.change(description, { target: { value: 'Necesito acceso al sistema' } });
   await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   expect(description.getAttribute('aria-invalid')).toBeNull();
   expect(document.getElementById(description.getAttribute('aria-describedby')!)?.textContent).toContain('Indica qué');
-  fireEvent.submit(container.querySelector('form')!);
+  fireEvent.submit(screen.getByRole('dialog').querySelector('form')!);
   expect(onSubmit).toHaveBeenCalledTimes(1);
 });
 

@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { BarChart3, Bookmark, Inbox } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
+import { trendTone } from '../ui/trendSkin';
 import { ProgressBar } from '../ui/ProgressBar';
+import { Field } from '../ui/Field';
 import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
 import type {
@@ -178,8 +180,8 @@ interface ReportsViewProps {
 
 const CARD = 'bg-surface border border-border rounded-(--radius-card) shadow-(--shadow-card)';
 
-function DistBar({ count, max, className }: { count: number; max: number; className?: string }) {
-  return <ProgressBar value={count} max={max} tone="neutral" className={className} />;
+function DistBar({ count, max, className, label }: { count: number; max: number; className?: string; label: string }) {
+  return <ProgressBar aria-label={label} value={count} max={max} tone="neutral" className={className} />;
 }
 
 export function ReportsView({
@@ -327,42 +329,58 @@ export function ReportsView({
         <div className="p-4 sm:p-6 space-y-4">
           {/* Con auto-fit cada filtro reclama el ancho que necesita y la fila se parte cuando toca. */}
           <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(12rem,1fr))]">
-            <Input
-              type="date"
-              value={reportDateFrom}
-              onChange={(event) => setReportDateFrom(event.target.value)}
-              variant="filter"
-            />
-            <Input
-              type="date"
-              value={reportDateTo}
-              onChange={(event) => setReportDateTo(event.target.value)}
-              variant="filter"
-            />
-            <Select
-              value={reportBranchFilter}
-              onChange={(event) => setReportBranchFilter(event.target.value)}
-              variant="filter"
-            >
-              <option value="TODAS">Sucursal: todas</option>
-              {reportBranchOptions.map((code) => (
-                <option key={`rep-branch-${code}`} value={code}>
-                  {formatTicketBranchFromCatalog(code)}
-                </option>
-              ))}
-            </Select>
-            <Select
-              value={reportStateFilter}
-              onChange={(event) => setReportStateFilter(event.target.value as ReportStateFilter)}
-              variant="filter"
-            >
-              <option value="TODOS">Estado: todos</option>
-              {ticketStates.map((state) => (
-                <option key={`rep-state-${state}`} value={state}>
-                  {state}
-                </option>
-              ))}
-            </Select>
+            <Field htmlFor="filter-reportDateFrom" label="Fecha inicial del reporte" className="min-w-0 flex-1">
+              <Input
+                id="filter-reportDateFrom"
+                type="date"
+                value={reportDateFrom}
+                onChange={(event) => setReportDateFrom(event.target.value)}
+                variant="filter"
+                className="w-full"
+              />
+            </Field>
+            <Field htmlFor="filter-reportDateTo" label="Fecha final del reporte" className="min-w-0 flex-1">
+              <Input
+                id="filter-reportDateTo"
+                type="date"
+                value={reportDateTo}
+                onChange={(event) => setReportDateTo(event.target.value)}
+                variant="filter"
+                className="w-full"
+              />
+            </Field>
+            <Field htmlFor="filter-reportBranchFilter" label="Sucursal del reporte" className="min-w-0 flex-1">
+              <Select
+                id="filter-reportBranchFilter"
+                value={reportBranchFilter}
+                onChange={(event) => setReportBranchFilter(event.target.value)}
+                variant="filter"
+                className="w-full"
+              >
+                <option value="TODAS">Sucursal: todas</option>
+                {reportBranchOptions.map((code) => (
+                  <option key={`rep-branch-${code}`} value={code}>
+                    {formatTicketBranchFromCatalog(code)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field htmlFor="filter-reportStateFilter" label="Estado del ticket" className="min-w-0 flex-1">
+              <Select
+                id="filter-reportStateFilter"
+                value={reportStateFilter}
+                onChange={(event) => setReportStateFilter(event.target.value as ReportStateFilter)}
+                variant="filter"
+                className="w-full"
+              >
+                <option value="TODOS">Estado: todos</option>
+                {ticketStates.map((state) => (
+                  <option key={`rep-state-${state}`} value={state}>
+                    {state}
+                  </option>
+                ))}
+              </Select>
+            </Field>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -382,67 +400,85 @@ export function ReportsView({
           {showMoreFilters && (
             <div className="space-y-4">
               <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(12rem,1fr))]">
-                <Select
-                  value={reportAreaFilter}
-                  onChange={(event) => setReportAreaFilter(event.target.value)}
-                  variant="filter"
-                >
-                  <option value="TODAS">Area: todas</option>
-                  {reportAreaOptions.map((area) => (
-                    <option key={`rep-area-${area}`} value={area}>
-                      {area}
-                    </option>
-                  ))}
-                </Select>
-                <Select
-                  value={reportPriorityFilter}
-                  onChange={(event) => setReportPriorityFilter(event.target.value as ReportPriorityFilter)}
-                  variant="filter"
-                >
-                  <option value="TODAS">Prioridad: todas</option>
-                  <option value="MEDIA">Media</option>
-                  <option value="ALTA">Alta</option>
-                  <option value="CRITICA">Critica</option>
-                </Select>
-                <Select
-                  value={reportAttentionFilter}
-                  onChange={(event) => setReportAttentionFilter(event.target.value as ReportAttentionFilter)}
-                  variant="filter"
-                >
-                  <option value="TODAS">Atención: todas</option>
-                  {ticketAttentionTypes.map((type) => (
-                    <option key={`rep-attention-${type}`} value={type}>
-                      {formatTicketAttentionType(type)}
-                    </option>
-                  ))}
-                </Select>
-                <Select
-                  value={reportTechnicianFilter}
-                  onChange={(event) => setReportTechnicianFilter(event.target.value)}
-                  variant="filter"
-                >
-                  <option value="TODOS">Técnico: todos</option>
-                  <option value="SIN_ASIGNAR">Técnico: sin asignar</option>
-                  {reportTechnicianOptions.map((name) => (
-                    <option key={`rep-tech-${name}`} value={name}>
-                      {name}
-                    </option>
-                  ))}
-                </Select>
+                <Field htmlFor="filter-reportAreaFilter" label="Área" className="min-w-0 flex-1">
+                  <Select
+                    id="filter-reportAreaFilter"
+                    value={reportAreaFilter}
+                    onChange={(event) => setReportAreaFilter(event.target.value)}
+                    variant="filter"
+                    className="w-full"
+                  >
+                    <option value="TODAS">Area: todas</option>
+                    {reportAreaOptions.map((area) => (
+                      <option key={`rep-area-${area}`} value={area}>
+                        {area}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field htmlFor="filter-reportPriorityFilter" label="Prioridad" className="min-w-0 flex-1">
+                  <Select
+                    id="filter-reportPriorityFilter"
+                    value={reportPriorityFilter}
+                    onChange={(event) => setReportPriorityFilter(event.target.value as ReportPriorityFilter)}
+                    variant="filter"
+                    className="w-full"
+                  >
+                    <option value="TODAS">Prioridad: todas</option>
+                    <option value="MEDIA">Media</option>
+                    <option value="ALTA">Alta</option>
+                    <option value="CRITICA">Critica</option>
+                  </Select>
+                </Field>
+                <Field htmlFor="filter-reportAttentionFilter" label="Tipo de atención" className="min-w-0 flex-1">
+                  <Select
+                    id="filter-reportAttentionFilter"
+                    value={reportAttentionFilter}
+                    onChange={(event) => setReportAttentionFilter(event.target.value as ReportAttentionFilter)}
+                    variant="filter"
+                    className="w-full"
+                  >
+                    <option value="TODAS">Atención: todas</option>
+                    {ticketAttentionTypes.map((type) => (
+                      <option key={`rep-attention-${type}`} value={type}>
+                        {formatTicketAttentionType(type)}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field htmlFor="filter-reportTechnicianFilter" label="Técnico del reporte" className="min-w-0 flex-1">
+                  <Select
+                    id="filter-reportTechnicianFilter"
+                    value={reportTechnicianFilter}
+                    onChange={(event) => setReportTechnicianFilter(event.target.value)}
+                    variant="filter"
+                    className="w-full"
+                  >
+                    <option value="TODOS">Técnico: todos</option>
+                    <option value="SIN_ASIGNAR">Técnico: sin asignar</option>
+                    {reportTechnicianOptions.map((name) => (
+                      <option key={`rep-tech-${name}`} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
               </div>
 
               <div className="flex flex-col lg:flex-row gap-3">
                 <div className="flex-1 flex flex-col sm:flex-row gap-2">
-                  <Input
-                    type="text"
-                    value={reportPresetName}
-                    onChange={(event) => setReportPresetName(event.target.value)}
-                    placeholder="Nombre del preset"
-                    variant="filter" className="flex-1"
-                  />
-                  <Button onClick={saveCurrentReportFilterPreset}>
-                    Guardar preset
-                  </Button>
+                  <Field htmlFor="filter-reportPresetName" label="Nombre del preset" className="min-w-0 flex-1">
+                    <Input
+                      id="filter-reportPresetName"
+                      type="text"
+                      value={reportPresetName}
+                      onChange={(event) => setReportPresetName(event.target.value)}
+                      placeholder="Nombre del preset"
+                      variant="filter"
+                      className="w-full flex-1"
+                    />
+                  </Field>
+                  <Button onClick={saveCurrentReportFilterPreset}>Guardar preset</Button>
                 </div>
                 <div className="text-xs text-text-subtle self-center tabular-nums">
                   Presets guardados: {reportFilterPresets.length}
@@ -451,14 +487,21 @@ export function ReportsView({
 
               <div className="flex flex-wrap gap-2">
                 {reportFilterPresets.map((preset) => (
-                  <div key={preset.id} className="flex items-center rounded-(--radius-control) border border-border overflow-hidden bg-surface">
-                    <Button variant="plain" size="bare"
+                  <div
+                    key={preset.id}
+                    className="flex items-center rounded-(--radius-control) border border-border overflow-hidden bg-surface"
+                  >
+                    <Button
+                      variant="plain"
+                      size="bare"
                       onClick={() => applyReportFilterPreset(preset)}
                       className="px-3 py-2 text-xs font-medium text-text hover:bg-surface-hover"
                     >
                       {preset.name}
                     </Button>
-                    <Button variant="plain" size="bare"
+                    <Button
+                      variant="plain"
+                      size="bare"
                       onClick={() => deleteReportFilterPreset(preset)}
                       className="px-3 py-2 text-xs font-medium text-critical border-l border-border hover:bg-critical-soft"
                     >
@@ -467,7 +510,11 @@ export function ReportsView({
                   </div>
                 ))}
                 {reportFilterPresets.length === 0 && (
-                  <EmptyState icon={<Bookmark size={20} />} title="Sin presets" description="No hay presets guardados para este usuario." />
+                  <EmptyState
+                    icon={<Bookmark size={20} />}
+                    title="Sin presets"
+                    description="No hay presets guardados para este usuario."
+                  />
                 )}
               </div>
             </div>
@@ -482,80 +529,105 @@ export function ReportsView({
             <h3 className="break-words text-lg font-semibold text-text">Formato mensual de viajes IT</h3>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={openTravelMovementSheet}>
-              Abrir formato
-            </Button>
-            <Button onClick={printTravelMovementSheet}>
-              Imprimir formato
-            </Button>
+            <Button onClick={openTravelMovementSheet}>Abrir formato</Button>
+            <Button onClick={printTravelMovementSheet}>Imprimir formato</Button>
           </div>
         </div>
         <div className={`${CARD} p-4 sm:p-6 space-y-6`}>
           <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(12rem,1fr))]">
-            <Input
-              type="month"
-              value={travelReportMonth}
-              onChange={(event) => setTravelReportMonth(event.target.value)}
-              variant="filter"
-            />
-            <Select
-              value={travelReportTechnician}
-              onChange={(event) => setTravelReportTechnician(event.target.value)}
-              variant="filter"
-            >
-              <option value="TODOS">Técnico: todos</option>
-              <option value="SIN_ASIGNAR">Técnico: sin asignar</option>
-              {travelTechnicianOptions.map((name) => (
-                <option key={`travel-tech-${name}`} value={name}>
-                  {name}
-                </option>
-              ))}
-            </Select>
-            <Input
-              type="text"
-              value={travelReportName}
-              onChange={(event) => setTravelReportName(event.target.value)}
-              placeholder="Nombre en formato"
-              variant="filter"
-            />
-            <Input
-              type="text"
-              value={travelReportDepartment}
-              onChange={(event) => setTravelReportDepartment(event.target.value.toUpperCase())}
-              placeholder="Departamento"
-              variant="filter"
-            />
-            <Input
-              type="text"
-              value={travelReportFuelEfficiency}
-              onChange={(event) => setTravelReportFuelEfficiency(event.target.value)}
-              placeholder="Rendimiento km/l"
-              variant="filter"
-            />
-            <Input
-              type="text"
-              value={travelReportAuthorizer}
-              onChange={(event) => setTravelReportAuthorizer(event.target.value.toUpperCase())}
-              placeholder="Autoriza"
-              variant="filter"
-            />
-            <Input
-              type="text"
-              value={travelReportFinance}
-              onChange={(event) => setTravelReportFinance(event.target.value.toUpperCase())}
-              placeholder="Finanzas"
-              variant="filter"
-            />
+            <Field htmlFor="filter-travelReportMonth" label="Mes de traslados" className="min-w-0 flex-1">
+              <Input
+                id="filter-travelReportMonth"
+                type="month"
+                value={travelReportMonth}
+                onChange={(event) => setTravelReportMonth(event.target.value)}
+                variant="filter"
+                className="w-full"
+              />
+            </Field>
+            <Field htmlFor="filter-travelReportTechnician" label="Técnico de traslados" className="min-w-0 flex-1">
+              <Select
+                id="filter-travelReportTechnician"
+                value={travelReportTechnician}
+                onChange={(event) => setTravelReportTechnician(event.target.value)}
+                variant="filter"
+                className="w-full"
+              >
+                <option value="TODOS">Técnico: todos</option>
+                <option value="SIN_ASIGNAR">Técnico: sin asignar</option>
+                {travelTechnicianOptions.map((name) => (
+                  <option key={`travel-tech-${name}`} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field htmlFor="filter-travelReportName" label="Nombre en formato" className="min-w-0 flex-1">
+              <Input
+                id="filter-travelReportName"
+                type="text"
+                value={travelReportName}
+                onChange={(event) => setTravelReportName(event.target.value)}
+                placeholder="Nombre en formato"
+                variant="filter"
+                className="w-full"
+              />
+            </Field>
+            <Field htmlFor="filter-travelReportDepartment" label="Departamento" className="min-w-0 flex-1">
+              <Input
+                id="filter-travelReportDepartment"
+                type="text"
+                value={travelReportDepartment}
+                onChange={(event) => setTravelReportDepartment(event.target.value.toUpperCase())}
+                placeholder="Departamento"
+                variant="filter"
+                className="w-full"
+              />
+            </Field>
+            <Field htmlFor="filter-travelReportFuelEfficiency" label="Rendimiento (km/l)" className="min-w-0 flex-1">
+              <Input
+                id="filter-travelReportFuelEfficiency"
+                type="text"
+                value={travelReportFuelEfficiency}
+                onChange={(event) => setTravelReportFuelEfficiency(event.target.value)}
+                placeholder="Rendimiento km/l"
+                variant="filter"
+                className="w-full"
+              />
+            </Field>
+            <Field htmlFor="filter-travelReportAuthorizer" label="Autoriza" className="min-w-0 flex-1">
+              <Input
+                id="filter-travelReportAuthorizer"
+                type="text"
+                value={travelReportAuthorizer}
+                onChange={(event) => setTravelReportAuthorizer(event.target.value.toUpperCase())}
+                placeholder="Autoriza"
+                variant="filter"
+                className="w-full"
+              />
+            </Field>
+            <Field htmlFor="filter-travelReportFinance" label="Finanzas" className="min-w-0 flex-1">
+              <Input
+                id="filter-travelReportFinance"
+                type="text"
+                value={travelReportFinance}
+                onChange={(event) => setTravelReportFinance(event.target.value.toUpperCase())}
+                placeholder="Finanzas"
+                variant="filter"
+                className="w-full"
+              />
+            </Field>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="rounded-(--radius-control) border border-border bg-surface-sunken p-4 space-y-3">
-              <p className="text-xs font-medium tracking-wide text-text-subtle">
-                Tabla de rutas / kms base
-              </p>
+              <p className="text-xs font-medium tracking-wide text-text-subtle">Tabla de rutas / kms base</p>
               <div className="space-y-2">
                 {travelDestinationRules.map((row) => (
-                  <div key={`travel-kms-${row.code}`} className="grid grid-cols-1 gap-2 rounded-(--radius-control) border border-border bg-surface p-3 sm:grid-cols-[42px_minmax(0,1fr)_88px_76px] sm:items-center">
+                  <div
+                    key={`travel-kms-${row.code}`}
+                    className="grid grid-cols-1 gap-2 rounded-(--radius-control) border border-border bg-surface p-3 sm:grid-cols-[42px_minmax(0,1fr)_88px_76px] sm:items-center"
+                  >
                     <div className="text-xs font-medium text-text-subtle text-center tabular-nums">#{row.index}</div>
                     <div className="text-xs font-medium text-text">{row.label}</div>
                     <div className="px-3 py-2 text-xs font-medium text-text text-center tabular-nums">{row.kms} km</div>
@@ -592,7 +664,9 @@ export function ReportsView({
                 </div>
                 <div className="rounded-(--radius-control) bg-surface border border-border px-4 py-3">
                   <p className="text-xs font-medium tracking-wide text-text-subtle">Litros</p>
-                  <p className="text-xl font-semibold tabular-nums text-text">{travelFuelEfficiencyValue > 0 ? travelFuelLiters.toFixed(1) : 'N/D'}</p>
+                  <p className="text-xl font-semibold tabular-nums text-text">
+                    {travelFuelEfficiencyValue > 0 ? travelFuelLiters.toFixed(1) : 'N/D'}
+                  </p>
                 </div>
               </div>
               <p className="text-xs text-text-subtle">
@@ -608,14 +682,14 @@ export function ReportsView({
           <p className="text-xs font-medium tracking-wide text-text-subtle">Tickets</p>
           <p className="text-3xl font-semibold tabular-nums text-text">{reportTicketsCount}</p>
           {hasReportComparison && (
-            <p className={`text-xs mt-2 ${reportTicketsTrend.toneClass}`}>{reportTicketsTrend.label}</p>
+            <p className={`text-xs mt-2 ${trendTone(reportTicketsTrend.toneClass)}`}>{reportTicketsTrend.label}</p>
           )}
         </div>
         <div className={`${CARD} p-4 sm:p-6`}>
           <p className="text-xs font-medium tracking-wide text-text-subtle">Abiertos</p>
           <p className="text-3xl font-semibold tabular-nums text-text">{reportOpenCount}</p>
           {hasReportComparison && (
-            <p className={`text-xs mt-2 ${reportOpenTrend.toneClass}`}>{reportOpenTrend.label}</p>
+            <p className={`text-xs mt-2 ${trendTone(reportOpenTrend.toneClass)}`}>{reportOpenTrend.label}</p>
           )}
         </div>
         <div className={`${CARD} p-4 sm:p-6`}>
@@ -624,19 +698,27 @@ export function ReportsView({
         </div>
         <div className={`${CARD} p-4 sm:p-6`}>
           <p className="text-xs font-medium tracking-wide text-text-subtle">Cumplimiento SLA</p>
-          <p className="text-3xl font-semibold tabular-nums text-text">{reportSlaCompliancePct === null ? 'N/D' : `${reportSlaCompliancePct}%`}</p>
+          <p className="text-3xl font-semibold tabular-nums text-text">
+            {reportSlaCompliancePct === null ? 'N/D' : `${reportSlaCompliancePct}%`}
+          </p>
           <p className="text-xs text-text-subtle">
-            {reportSlaTotalCount > 0 ? `${reportSlaCompliantCount}/${reportSlaTotalCount} resueltos en tiempo` : 'Sin resoluciones evaluables'}
+            {reportSlaTotalCount > 0
+              ? `${reportSlaCompliantCount}/${reportSlaTotalCount} resueltos en tiempo`
+              : 'Sin resoluciones evaluables'}
           </p>
           {hasReportComparison && (
-            <p className={`text-xs mt-2 ${reportSlaComplianceTrend.toneClass}`}>
+            <p className={`text-xs mt-2 ${trendTone(reportSlaComplianceTrend.toneClass)}`}>
               {reportSlaComplianceTrend.label}
             </p>
           )}
         </div>
         <div className={`${CARD} p-4 sm:p-6`}>
           <p className="text-xs font-medium tracking-wide text-text-subtle">SLA vencido</p>
-          <p className={`text-3xl font-semibold tabular-nums ${reportSlaExpiredCount > 0 ? 'text-critical' : 'text-text'}`}>{reportSlaExpiredCount}</p>
+          <p
+            className={`text-3xl font-semibold tabular-nums ${reportSlaExpiredCount > 0 ? 'text-critical' : 'text-text'}`}
+          >
+            {reportSlaExpiredCount}
+          </p>
         </div>
         <div className={`${CARD} p-4 sm:p-6`}>
           <p className="text-xs font-medium tracking-wide text-text-subtle">Traslados req.</p>
@@ -647,8 +729,12 @@ export function ReportsView({
       <section className={`${CARD} p-4 sm:p-6`} aria-labelledby="first-response-title">
         <div className="mb-5">
           <p className="text-xs font-medium tracking-wide text-text-subtle">Atención inicial</p>
-          <h4 id="first-response-title" className="text-lg font-semibold text-text">Tiempo de primera respuesta</h4>
-          <p className="mt-1 text-xs text-text-muted">Desde la creación hasta la primera atención. No es tiempo de resolución.</p>
+          <h4 id="first-response-title" className="text-lg font-semibold text-text">
+            Tiempo de primera respuesta
+          </h4>
+          <p className="mt-1 text-xs text-text-muted">
+            Desde la creación hasta la primera atención. No es tiempo de resolución.
+          </p>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {[
@@ -658,9 +744,11 @@ export function ReportsView({
           ].map((metric) => (
             <div key={metric.label} className="rounded-(--radius-control) border border-border bg-surface-sunken p-4">
               <p className="text-xs font-medium tracking-wide text-text-subtle">{metric.label}</p>
-              <p className="mt-2 text-xl font-semibold tabular-nums text-text">{metric.value === null ? 'N/D' : `${metric.value} h`}</p>
+              <p className="mt-2 text-xl font-semibold tabular-nums text-text">
+                {metric.value === null ? 'N/D' : `${metric.value} h`}
+              </p>
               {metric.label === 'Mediana' && hasReportComparison && (
-                <p className={`mt-2 text-xs ${reportFirstResponseMedianTrend.toneClass}`}>
+                <p className={`mt-2 text-xs ${trendTone(reportFirstResponseMedianTrend.toneClass)}`}>
                   {reportFirstResponseMedianTrend.label}
                 </p>
               )}
@@ -672,8 +760,12 @@ export function ReportsView({
       <section className={`${CARD} p-4 sm:p-6`} aria-labelledby="resolution-time-title">
         <div className="mb-5">
           <p className="text-xs font-medium tracking-wide text-text-subtle">Resolución técnica</p>
-          <h4 id="resolution-time-title" className="text-lg font-semibold text-text">MTTR por ciclo resuelto</h4>
-          <p className="mt-1 text-xs text-text-muted">Inicio del ciclo → resolución. El cierre administrativo no interviene.</p>
+          <h4 id="resolution-time-title" className="text-lg font-semibold text-text">
+            MTTR por ciclo resuelto
+          </h4>
+          <p className="mt-1 text-xs text-text-muted">
+            Inicio del ciclo → resolución. El cierre administrativo no interviene.
+          </p>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {[
@@ -683,9 +775,11 @@ export function ReportsView({
           ].map((metric) => (
             <div key={metric.label} className="rounded-(--radius-control) border border-border bg-surface-sunken p-4">
               <p className="text-xs font-medium tracking-wide text-text-subtle">{metric.label}</p>
-              <p className="mt-2 text-xl font-semibold tabular-nums text-text">{metric.value === null ? 'N/D' : `${metric.value} h`}</p>
+              <p className="mt-2 text-xl font-semibold tabular-nums text-text">
+                {metric.value === null ? 'N/D' : `${metric.value} h`}
+              </p>
               {metric.label === 'Mediana' && hasReportComparison && (
-                <p className={`mt-2 text-xs ${reportMttrMedianTrend.toneClass}`}>
+                <p className={`mt-2 text-xs ${trendTone(reportMttrMedianTrend.toneClass)}`}>
                   {reportMttrMedianTrend.label}
                 </p>
               )}
@@ -700,9 +794,7 @@ export function ReportsView({
             <h4 className="text-lg font-semibold text-text">
               Tendencia {reportTrendMode === 'SEMANAL' ? 'semanal' : 'diaria'}: creados vs cerrados
             </h4>
-            <p className="text-xs text-text-subtle">
-              Creado por fecha de alta y cerrado por fecha de cierre
-            </p>
+            <p className="text-xs text-text-subtle">Creado por fecha de alta y cerrado por fecha de cierre</p>
           </div>
           <div className="text-xs text-text-muted tabular-nums">
             Creados: {reportCreatedInPeriodCount} | Cerrados: {reportClosedInPeriodCount}
@@ -713,7 +805,9 @@ export function ReportsView({
             <div key={`report-trend-${item.key}`} className="space-y-2">
               <div className="flex items-center justify-between text-xs text-text-muted">
                 <span>{item.label}</span>
-                <span className="tabular-nums">Cre: {item.created} | Cer: {item.closed}</span>
+                <span className="tabular-nums">
+                  Cre: {item.created} | Cer: {item.closed}
+                </span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                 <div className="rounded-(--radius-control) border border-border p-2">
@@ -721,20 +815,34 @@ export function ReportsView({
                     <span>Creados</span>
                     <span className="tabular-nums text-text">{item.created}</span>
                   </div>
-                  <DistBar count={item.created} max={reportLifecycleTrendMax} className="mt-1" />
+                  <DistBar
+                    label={`Creados: ${item.label}`}
+                    count={item.created}
+                    max={reportLifecycleTrendMax}
+                    className="mt-1"
+                  />
                 </div>
                 <div className="rounded-(--radius-control) border border-border p-2">
                   <div className="flex items-center justify-between text-xs text-text-muted">
                     <span>Cerrados</span>
                     <span className="tabular-nums text-text">{item.closed}</span>
                   </div>
-                  <DistBar count={item.closed} max={reportLifecycleTrendMax} className="mt-1" />
+                  <DistBar
+                    label={`Cerrados: ${item.label}`}
+                    count={item.closed}
+                    max={reportLifecycleTrendMax}
+                    className="mt-1"
+                  />
                 </div>
               </div>
             </div>
           ))}
           {reportLifecycleTrend.length === 0 && (
-            <EmptyState icon={<BarChart3 size={20} />} title="Sin datos de tendencia" description="No hay datos para la tendencia en este período." />
+            <EmptyState
+              icon={<BarChart3 size={20} />}
+              title="Sin datos de tendencia"
+              description="No hay datos para la tendencia en este período."
+            />
           )}
         </div>
       </div>
@@ -746,7 +854,9 @@ export function ReportsView({
             <span className="text-xs text-text-subtle">Drill-down</span>
           </div>
           {reportStateBars.map((item) => (
-            <Button variant="plain" size="bare"
+            <Button
+              variant="plain"
+              size="bare"
               key={`report-state-${item.label}`}
               onClick={() => applyReportDrillDown({ estado: item.label as TicketEstado })}
               className="w-full flex-col items-stretch text-left space-y-1"
@@ -755,7 +865,7 @@ export function ReportsView({
                 <span>{item.label}</span>
                 <span className="tabular-nums text-text">{item.count}</span>
               </div>
-              <DistBar count={item.count} max={reportStateMax} />
+              <DistBar label={item.label} count={item.count} max={reportStateMax} />
             </Button>
           ))}
         </div>
@@ -766,7 +876,9 @@ export function ReportsView({
             <span className="text-xs text-text-subtle">Drill-down</span>
           </div>
           {reportBranchBars.map((item) => (
-            <Button variant="plain" size="bare"
+            <Button
+              variant="plain"
+              size="bare"
               key={`report-branch-${item.code}`}
               onClick={() => applyReportDrillDown({ sucursalCode: item.code })}
               className="w-full flex-col items-stretch text-left space-y-1"
@@ -775,11 +887,15 @@ export function ReportsView({
                 <span>{item.label}</span>
                 <span className="tabular-nums text-text">{item.count}</span>
               </div>
-              <DistBar count={item.count} max={reportBranchMax} />
+              <DistBar label={item.label} count={item.count} max={reportBranchMax} />
             </Button>
           ))}
           {reportBranchBars.length === 0 && (
-            <EmptyState icon={<Inbox size={20} />} title="Sin datos de sucursal" description="No hay datos de sucursal para este período." />
+            <EmptyState
+              icon={<Inbox size={20} />}
+              title="Sin datos de sucursal"
+              description="No hay datos de sucursal para este período."
+            />
           )}
         </div>
       </div>
@@ -788,7 +904,9 @@ export function ReportsView({
         <div className={`${CARD} p-4 sm:p-6 space-y-4`}>
           <h4 className="text-lg font-semibold text-text">Top áreas</h4>
           {reportAreaBars.slice(0, 8).map((item) => (
-            <Button variant="plain" size="bare"
+            <Button
+              variant="plain"
+              size="bare"
               key={`report-area-${item.label}`}
               onClick={() => applyReportDrillDown({ area: item.label })}
               className="w-full flex-col items-stretch text-left space-y-1"
@@ -797,7 +915,7 @@ export function ReportsView({
                 <span>{item.label}</span>
                 <span className="tabular-nums text-text">{item.count}</span>
               </div>
-              <DistBar count={item.count} max={reportAreaMax} />
+              <DistBar label={item.label} count={item.count} max={reportAreaMax} />
             </Button>
           ))}
         </div>
@@ -805,7 +923,9 @@ export function ReportsView({
         <div className={`${CARD} p-4 sm:p-6 space-y-4`}>
           <h4 className="text-lg font-semibold text-text">Carga por técnico</h4>
           {reportTechBars.slice(0, 8).map((item) => (
-            <Button variant="plain" size="bare"
+            <Button
+              variant="plain"
+              size="bare"
               key={`report-tech-${item.label}`}
               onClick={() => item.label !== 'SIN ASIGNAR' && applyReportDrillDown({ asignadoA: item.label })}
               className="w-full flex-col items-stretch text-left space-y-1 disabled:cursor-not-allowed"
@@ -815,7 +935,7 @@ export function ReportsView({
                 <span>{item.label}</span>
                 <span className="tabular-nums text-text">{item.count}</span>
               </div>
-              <DistBar count={item.count} max={reportTechMax} />
+              <DistBar label={item.label} count={item.count} max={reportTechMax} />
             </Button>
           ))}
         </div>
@@ -828,7 +948,7 @@ export function ReportsView({
                 <span>{item.label}</span>
                 <span className="tabular-nums text-text">{item.count}</span>
               </div>
-              <DistBar count={item.count} max={reportAuditMax} />
+              <DistBar label={item.label} count={item.count} max={reportAuditMax} />
             </div>
           ))}
           <div className="pt-2 text-xs text-text-subtle tabular-nums">
@@ -844,7 +964,9 @@ export function ReportsView({
             <span className="text-xs text-text-subtle">Area + falla</span>
           </div>
           {reportIncidentCauseBars.map((item) => (
-            <Button variant="plain" size="bare"
+            <Button
+              variant="plain"
+              size="bare"
               key={`report-cause-${item.key}`}
               onClick={() => applyReportIncidentCauseDrillDown(item.area, item.cause)}
               className="w-full flex-col items-stretch text-left space-y-1"
@@ -854,11 +976,15 @@ export function ReportsView({
                 <span>{item.cause}</span>
                 <span className="tabular-nums text-text">{item.count}</span>
               </div>
-              <DistBar count={item.count} max={reportIncidentCauseMax} />
+              <DistBar label={`${item.area}: ${item.cause}`} count={item.count} max={reportIncidentCauseMax} />
             </Button>
           ))}
           {reportIncidentCauseBars.length === 0 && (
-            <EmptyState icon={<Inbox size={20} />} title="Sin incidencias recurrentes" description="No hay incidencias recurrentes en este período." />
+            <EmptyState
+              icon={<Inbox size={20} />}
+              title="Sin incidencias recurrentes"
+              description="No hay incidencias recurrentes en este período."
+            />
           )}
         </div>
 
@@ -870,11 +996,15 @@ export function ReportsView({
                 <span>{item.label}</span>
                 <span className="tabular-nums text-text">{item.count}</span>
               </div>
-              <DistBar count={item.count} max={reportAttentionMax} />
+              <DistBar label={item.label} count={item.count} max={reportAttentionMax} />
             </div>
           ))}
           {reportAttentionBars.length === 0 && (
-            <EmptyState icon={<Inbox size={20} />} title="Sin datos de atención" description="No hay datos de atención para este período." />
+            <EmptyState
+              icon={<Inbox size={20} />}
+              title="Sin datos de atención"
+              description="No hay datos de atención para este período."
+            />
           )}
         </div>
       </div>
@@ -883,13 +1013,15 @@ export function ReportsView({
         <div className={`${CARD} p-4 sm:p-6`}>
           <p className="text-xs font-medium tracking-wide text-text-subtle">Inventario</p>
           <p className="text-sm font-medium text-text tabular-nums">
-            Activos: {reportInventorySnapshot.totalActivos} | En falla: {reportInventorySnapshot.activosEnFalla} | Sin responsable: {reportInventorySnapshot.sinResponsable}
+            Activos: {reportInventorySnapshot.totalActivos} | En falla: {reportInventorySnapshot.activosEnFalla} | Sin
+            responsable: {reportInventorySnapshot.sinResponsable}
           </p>
         </div>
         <div className={`${CARD} p-4 sm:p-6`}>
           <p className="text-xs font-medium tracking-wide text-text-subtle">Insumos</p>
           <p className="text-sm font-medium text-text tabular-nums">
-            Total: {reportSupplySnapshot.total} | Agotados: {reportSupplySnapshot.agotados} | Bajo mínimo: {reportSupplySnapshot.bajoMinimo}
+            Total: {reportSupplySnapshot.total} | Agotados: {reportSupplySnapshot.agotados} | Bajo mínimo:{' '}
+            {reportSupplySnapshot.bajoMinimo}
           </p>
         </div>
       </div>

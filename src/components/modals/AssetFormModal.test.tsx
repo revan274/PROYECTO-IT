@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { AssetFormModal } from './AssetFormModal';
 
@@ -6,6 +6,18 @@ import { AssetFormModal } from './AssetFormModal';
 // formulario permite guardar sin ellos, ese activo nunca aparecerá en un conteo.
 
 describe('AssetFormModal — sitio y área', () => {
+  test('un envío incompleto enfoca el primer error, asocia sus mensajes y conserva valores', async () => {
+    const submit = vi.fn();
+    render(<AssetFormModal isOpen title="Nuevo activo" submitLabel="Guardar" formData={{ tag: 'TAG-CONSERVADO' }}
+      isSaving={false} canSubmit onClose={vi.fn()} onSubmit={submit} onChange={vi.fn()} sitios={[]} />);
+    fireEvent.submit(screen.getByRole('dialog').querySelector('form')!);
+    const serial = screen.getByLabelText('Serial');
+    await waitFor(() => expect(document.activeElement).toBe(serial));
+    expect(serial.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(serial.getAttribute('aria-describedby')!)?.textContent).toBe('Completa este campo.');
+    expect((screen.getByLabelText('Tag del activo') as HTMLInputElement).value).toBe('TAG-CONSERVADO');
+    expect(submit).not.toHaveBeenCalled();
+  });
   test('ofrece los sitios activos y las áreas fijas, y el tag es opcional', () => {
     const onChange = vi.fn();
     render(
