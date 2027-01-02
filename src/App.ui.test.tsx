@@ -873,7 +873,7 @@ describe('App UI flow', () => {
     fireEvent.click(screen.getByRole('link', { name: /^Tickets$/i }));
 
     await screen.findByText('Tickets IT');
-    expect(await screen.findByText(/No hay tickets que requieran tu atención con los filtros actuales/i)).toBeTruthy();
+    expect(await screen.findByText(/Los tickets que puedas consultar aparecerán aquí/i)).toBeTruthy();
     expect(screen.queryByText(/POS-001\s+\|/i)).toBeNull();
   });
 

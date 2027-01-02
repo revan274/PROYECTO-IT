@@ -1,5 +1,5 @@
-import React, { useId, useMemo } from 'react';
-import { Save } from 'lucide-react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { LoaderCircle, Save } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
@@ -74,7 +74,11 @@ interface TicketFormModalProps {
   formatTicketAttentionType: (value: unknown) => string;
 }
 
-export function TicketFormModal({
+export function TicketFormModal(props: TicketFormModalProps) {
+  return props.isOpen ? <TicketFormContent {...props} /> : null;
+}
+
+function TicketFormContent({
   isOpen,
   title,
   submitLabel,
@@ -132,12 +136,93 @@ export function TicketFormModal({
   const assigneeId = useId();
   const isAssetIncident = (formData.tipoSolicitud || 'INCIDENTE_ACTIVO') === 'INCIDENTE_ACTIVO';
 
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const summaryRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const errorTitleId = useId();
+  const formHintId = useId();
+  const assetHintId = useId();
+  const descriptionHintId = useId();
+  const hasErrors = Object.keys(errors).length > 0;
+  const fieldLabels: Record<string, string> = {
+    [requestTypeId]: 'Tipo de solicitud',
+    [branchSelectId]: 'Sucursal del ticket',
+    [assetSelectId]: 'Activo afectado',
+    [areaSelectId]: 'Área afectada',
+    [categorySelectId]: 'Categoría',
+    [attentionSelectId]: 'Tipo de atención',
+    [descriptionId]: 'Descripción de la falla',
+    [requesterSelectId]: 'Solicitante',
+    [historicalCreatedAtId]: 'Fecha de creación',
+    [historicalClosedAtId]: 'Fecha de cierre o resolución',
+    [historicalClosedAtId + '-solution']: 'Solución aplicada',
+  };
+
+  // Solo refleja restricciones HTML existentes; las reglas de negocio siguen en el coordinador.
+  const readErrors = (form: HTMLFormElement) => {
+    const next: Record<string, string> = {};
+    for (const element of Array.from(form.elements)) {
+      if ((element instanceof HTMLInputElement || element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement)
+        && element.willValidate && !element.validity.valid && element.id) {
+        next[element.id] = element.validationMessage;
+      }
+    }
+    return next;
+  };
+  const validationProps = (id: string, hintId?: string) => ({
+    invalid: !!errors[id],
+    'aria-invalid': errors[id] ? true as const : undefined,
+    'aria-describedby': errors[id] ? id + '-error' : hintId,
+  });
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    const next = readErrors(event.currentTarget);
+    setErrors(next);
+    if (Object.keys(next).length > 0) {
+      event.preventDefault();
+      requestAnimationFrame(() => summaryRef.current?.focus());
+      return;
+    }
+    if (!canSubmit || isSaving) {
+      event.preventDefault();
+      return;
+    }
+    return onSubmit(event);
+  };
+
+  // Revalida solo tras un intento fallido, conservando todos los valores del formulario.
+  useEffect(() => {
+    if (!hasErrors || !formRef.current) return;
+    const next = readErrors(formRef.current);
+    setErrors((current) => JSON.stringify(current) === JSON.stringify(next) ? current : next);
+  }, [formData, hasErrors]);
+
   return (
-    <ModalLayout isOpen={isOpen} title={title} onClose={onClose} isBusy={isSaving}>
-      <form onSubmit={onSubmit} className="p-6 space-y-4 max-h-[72vh] overflow-y-auto">
-        <Field htmlFor={requestTypeId} label="Tipo de solicitud">
+    <ModalLayout isOpen={isOpen} title={title} onClose={onClose} isBusy={isSaving}
+      widthClassName="max-w-3xl" closeButtonClassName="min-h-11 min-w-11 shrink-0">
+      <form ref={formRef} onSubmit={handleSubmit} noValidate aria-busy={isSaving} aria-describedby={formHintId}
+        className="flex max-h-[calc(100dvh-11rem)] flex-col [&_select]:min-h-11 [&_select]:min-w-0 [&_select]:max-w-full [&_select]:text-base [&_input:not([type=checkbox])]:min-h-11 [&_input]:min-w-0 [&_input]:text-base [&_textarea]:text-base">
+        <div className="min-h-0 space-y-6 overflow-y-auto p-4 sm:p-6">
+          <p id={formHintId} className="text-sm text-text-muted">Describe lo que necesitas para que IT pueda atenderte. Los campos con * son obligatorios.</p>
+          {hasErrors && (
+            <div ref={summaryRef} tabIndex={-1} role="alert" aria-labelledby={errorTitleId}
+              className="rounded-(--radius-control) border border-critical bg-critical-soft p-4 text-sm text-critical">
+              <h4 id={errorTitleId} className="font-semibold">Revisa los campos indicados</h4>
+              <ul className="mt-2 list-disc space-y-2 pl-5">
+                {Object.entries(errors).map(([id, message]) => (
+                  <li key={id}><a href={'#' + id} className="underline" onClick={(event) => {
+                    event.preventDefault();
+                    document.getElementById(id)?.focus();
+                  }}>{fieldLabels[id]}: {message}</a></li>
+                ))}
+              </ul>
+            </div>
+          )}
+        <fieldset className="min-w-0 space-y-4 border-b border-border pb-6">
+          <legend className="mb-4 text-base font-semibold text-text">1. Solicitud y ubicación</legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+        <Field htmlFor={requestTypeId} error={errors[requestTypeId]} errorId={requestTypeId + '-error'} required label="Tipo de solicitud">
           <Select
-            id={requestTypeId}
+            id={requestTypeId} {...validationProps(requestTypeId)}
             required
             value={formData.tipoSolicitud || 'INCIDENTE_ACTIVO'}
             onChange={(event) => onChange({
@@ -150,9 +235,9 @@ export function TicketFormModal({
             <option value="SOLICITUD_SERVICIO">Solicitud de servicio</option>
           </Select>
         </Field>
-        <Field htmlFor={branchSelectId} label="Sucursal del ticket">
+        <Field htmlFor={branchSelectId} error={errors[branchSelectId]} errorId={branchSelectId + '-error'} required label="Sucursal del ticket">
         <Select
-          id={branchSelectId}
+          id={branchSelectId} {...validationProps(branchSelectId)}
           required
           className="w-full"
           value={formData.sucursal || ''}
@@ -167,9 +252,10 @@ export function TicketFormModal({
           )}
         </Select>
         </Field>
-        <Field htmlFor={assetSelectId} label={isAssetIncident ? 'Activo afectado' : 'Activo relacionado (opcional)'}>
+        </div>
+        <Field htmlFor={assetSelectId} error={errors[assetSelectId]} errorId={assetSelectId + '-error'} required={isAssetIncident} label={isAssetIncident ? 'Activo afectado' : 'Activo relacionado (opcional)'}>
         <Select
-          id={assetSelectId}
+          id={assetSelectId} {...validationProps(assetSelectId, assetHintId)}
           required={isAssetIncident}
           disabled={!formData.sucursal || (isAssetIncident && ticketAssetOptions.length === 0)}
           className="w-full"
@@ -192,7 +278,7 @@ export function TicketFormModal({
           ))}
         </Select>
         </Field>
-        <p className="text-xs text-text-subtle font-semibold">
+        <p id={assetHintId} className="text-sm text-text-muted">
           Activos en sucursal seleccionada: {ticketAssetOptions.length}{!isAssetIncident ? ' · opcional para servicios' : ''}
         </p>
         {selectedTicketAssetContext && (
@@ -210,10 +296,13 @@ export function TicketFormModal({
             )}
           </div>
         )}
+        </fieldset>
+        <fieldset className="min-w-0 space-y-4 border-b border-border pb-6">
+          <legend className="mb-4 text-base font-semibold text-text">2. Clasificación y descripción</legend>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <Field htmlFor={areaSelectId} label="Área afectada">
+          <Field htmlFor={areaSelectId} error={errors[areaSelectId]} errorId={areaSelectId + '-error'} required label="Área afectada">
             <Select
-              id={areaSelectId}
+              id={areaSelectId} {...validationProps(areaSelectId)}
               required
               value={formData.areaId || ''}
               onChange={(e) => onChange({ areaId: e.target.value, categoriaId: '', fallaComun: '' })}
@@ -225,9 +314,9 @@ export function TicketFormModal({
               ))}
             </Select>
           </Field>
-          <Field htmlFor={categorySelectId} label="Categoría">
+          <Field htmlFor={categorySelectId} error={errors[categorySelectId]} errorId={categorySelectId + '-error'} required label="Categoría">
             <Select
-              id={categorySelectId}
+              id={categorySelectId} {...validationProps(categorySelectId)}
               required
               disabled={!formData.areaId || ticketCategories.length === 0}
               value={formData.categoriaId || ''}
@@ -241,11 +330,58 @@ export function TicketFormModal({
             </Select>
           </Field>
         </div>
+        <div className="rounded-(--radius-card) border border-border bg-surface-sunken p-4 space-y-3">
+          <p className="text-xs font-semibold text-text-subtle">
+            Falla sugerida por sucursal y lugar
+          </p>
+          <Field htmlFor={suggestedIssueId} label="Falla sugerida">
+          <Select
+            id={suggestedIssueId}
+            value={formData.fallaComun || ''}
+            disabled={issueOptionsForSelectedArea.length === 0}
+            onChange={(e) =>
+              onChange({
+                fallaComun: e.target.value,
+                descripcion: e.target.value,
+              })
+            }
+            className="w-full"
+          >
+            <option value="">
+              {issueOptionsForSelectedArea.length === 0
+                ? selectedTicketAssetContext
+                  ? 'Sin fallas sugeridas para este contexto'
+                  : !selectedIssueArea
+                    ? 'Selecciona área o TAG primero'
+                    : 'Sin fallas configuradas para esta área'
+                : 'Selecciona una falla sugerida...'}
+            </option>
+            {issueOptionsForSelectedArea.map((issue) => (
+              <option key={`${selectedIssueArea}-${issue}`} value={issue}>{issue}</option>
+            ))}
+          </Select>
+          </Field>
+        </div>
+
+        <p id={descriptionHintId} className="text-sm text-text-muted">Indica qué intentabas hacer, el mensaje de error y cómo afecta al trabajo. Puedes editar la falla sugerida.</p>
+        <Field htmlFor={descriptionId} error={errors[descriptionId]} errorId={descriptionId + '-error'} required label="Descripción de la falla">
+        <TextArea
+          id={descriptionId} {...validationProps(descriptionId, descriptionHintId)}
+          required
+          placeholder="¿Qué ocurrió y desde cuándo?"
+          value={formData.descripcion || ''}
+          className="min-h-32 w-full resize-y"
+          onChange={(e) => onChange({ descripcion: e.target.value })}
+        />
+        </Field>
+        </fieldset>
+        <fieldset className="min-w-0 space-y-4 border-b border-border pb-6">
+          <legend className="mb-4 text-base font-semibold text-text">3. Atención y responsable</legend>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_13rem]">
           {canEdit && (
-            <Field htmlFor={attentionSelectId} label="Tipo de atención">
+            <Field htmlFor={attentionSelectId} error={errors[attentionSelectId]} errorId={attentionSelectId + '-error'} required label="Tipo de atención">
             <Select
-              id={attentionSelectId}
+              id={attentionSelectId} {...validationProps(attentionSelectId)}
               required
               value={formData.atencionTipo || ''}
               onChange={(e) => {
@@ -288,55 +424,12 @@ export function TicketFormModal({
                   onChange={(e) => onChange({ trasladoRequerido: e.target.checked })}
                   className="peer sr-only"
                 />
-                <span className="absolute inset-0 rounded-full bg-border-strong transition-colors peer-checked:bg-ok" />
+                <span className="absolute inset-0 rounded-full bg-border-strong transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus peer-checked:bg-ok" />
                 <span className="absolute left-1 top-1 h-5 w-5 rounded-full bg-surface toggle-thumb shadow-sm transition-transform peer-checked:translate-x-5" />
               </span>
             </label>
           )}
         </div>
-        <Field htmlFor={descriptionId} label="Descripción de la falla">
-        <TextArea
-          id={descriptionId}
-          required
-          placeholder="Describe la falla"
-          value={formData.descripcion || ''}
-          className="w-full h-24"
-          onChange={(e) => onChange({ descripcion: e.target.value })}
-        />
-        </Field>
-        <div className="rounded-(--radius-card) border border-border bg-surface-sunken p-4 space-y-3">
-          <p className="text-xs font-semibold text-text-subtle">
-            Falla sugerida por sucursal y lugar
-          </p>
-          <Field htmlFor={suggestedIssueId} label="Falla sugerida">
-          <Select
-            id={suggestedIssueId}
-            value={formData.fallaComun || ''}
-            disabled={issueOptionsForSelectedArea.length === 0}
-            onChange={(e) =>
-              onChange({
-                fallaComun: e.target.value,
-                descripcion: e.target.value,
-              })
-            }
-            className="w-full"
-          >
-            <option value="">
-              {issueOptionsForSelectedArea.length === 0
-                ? selectedTicketAssetContext
-                  ? 'Sin fallas sugeridas para este contexto'
-                  : !selectedIssueArea
-                    ? 'Selecciona área o TAG primero'
-                    : 'Sin fallas configuradas para esta área'
-                : 'Selecciona una falla sugerida...'}
-            </option>
-            {issueOptionsForSelectedArea.map((issue) => (
-              <option key={`${selectedIssueArea}-${issue}`} value={issue}>{issue}</option>
-            ))}
-          </Select>
-          </Field>
-        </div>
-
         {isRequester ? (
           <p className="text-xs text-text-subtle">IT asignará la prioridad al revisar tu reporte.</p>
         ) : (
@@ -372,10 +465,13 @@ export function TicketFormModal({
             El ticket se registrará sin asignación inicial.
           </div>
         )}
-        <Field htmlFor={requesterSelectId} label="Solicitante">
+        </fieldset>
+        <fieldset className="min-w-0 space-y-4 border-b border-border pb-6">
+          <legend className="mb-4 text-base font-semibold text-text">4. Solicitante y registro</legend>
+        <Field htmlFor={requesterSelectId} error={errors[requesterSelectId]} errorId={requesterSelectId + '-error'} required={canEdit} label="Solicitante">
           {canEdit ? (
             <Select
-              id={requesterSelectId}
+              id={requesterSelectId} {...validationProps(requesterSelectId)}
               required
               value={String(formData.requesterUserId || sessionUser?.id || '')}
               onChange={(event) => onChange({ requesterUserId: Number(event.target.value) })}
@@ -386,15 +482,15 @@ export function TicketFormModal({
               ))}
             </Select>
           ) : (
-            <Input id={requesterSelectId} disabled value={sessionUser?.nombre || ''} className="w-full" />
+            <Input id={requesterSelectId} {...validationProps(requesterSelectId)} readOnly value={sessionUser?.nombre || ''} className="w-full" />
           )}
         </Field>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <Field htmlFor={creatorNameId} label="Registrado por">
-            <Input id={creatorNameId} disabled value={sessionUser?.nombre || ''} className="w-full" />
+            <Input id={creatorNameId} readOnly value={sessionUser?.nombre || ''} className="w-full" />
           </Field>
           <Field htmlFor={branchNameId} label="Sucursal">
-            <Input id={branchNameId} disabled value={formatTicketBranchFromCatalog(formData.sucursal)} className="w-full" />
+            <Input id={branchNameId} readOnly value={formatTicketBranchFromCatalog(formData.sucursal)} className="w-full" />
           </Field>
         </div>
         <p className="text-xs text-text-subtle font-semibold">
@@ -406,7 +502,7 @@ export function TicketFormModal({
 
         {isAdmin && (
           <div className="rounded-(--radius-card) border border-info/30 bg-info-soft p-4 space-y-3">
-            <label htmlFor={historicalToggleId} className="flex items-center justify-between gap-3">
+            <label htmlFor={historicalToggleId} className="flex min-h-11 items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-info">
                   Registro retroactivo
@@ -430,7 +526,7 @@ export function TicketFormModal({
                   }
                   className="peer sr-only"
                 />
-                <span className="absolute inset-0 rounded-full bg-border-strong transition-colors peer-checked:bg-info" />
+                <span className="absolute inset-0 rounded-full bg-border-strong transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus peer-checked:bg-info" />
                 <span className="absolute left-1 top-1 h-5 w-5 rounded-full bg-surface toggle-thumb shadow-sm transition-transform peer-checked:translate-x-5" />
               </span>
             </label>
@@ -439,10 +535,10 @@ export function TicketFormModal({
               <div className="space-y-3">
                 <div className="space-y-1">
                   <label htmlFor={historicalCreatedAtId} className="block text-xs font-medium text-text-muted">
-                    Fecha de creación (pasada)
+                    Fecha de creación (pasada) *
                   </label>
                   <Input
-                    id={historicalCreatedAtId}
+                    id={historicalCreatedAtId} {...validationProps(historicalCreatedAtId)}
                     type="datetime-local"
                     required
                     max={dateTimeMax}
@@ -450,6 +546,7 @@ export function TicketFormModal({
                     onChange={(e) => onChange({ fechaHistorica: e.target.value })}
                     className="w-full"
                   />
+                  {errors[historicalCreatedAtId] && <p id={historicalCreatedAtId + '-error'} className="text-xs text-critical">{errors[historicalCreatedAtId]}</p>}
                 </div>
                 <div className="space-y-1">
                   <label htmlFor={historicalStateId} className="block text-xs font-medium text-text-muted">
@@ -469,10 +566,10 @@ export function TicketFormModal({
                 {historicalIsClosed && (
                   <div className="space-y-1">
                     <label htmlFor={historicalClosedAtId} className="block text-xs font-medium text-text-muted">
-                      {formData.estadoHistorico === 'Resuelto' ? 'Fecha de resolución' : 'Fecha de cierre'}
+                      {formData.estadoHistorico === 'Resuelto' ? 'Fecha de resolución *' : 'Fecha de cierre *'}
                     </label>
                     <Input
-                      id={historicalClosedAtId}
+                      id={historicalClosedAtId} {...validationProps(historicalClosedAtId)}
                       type="datetime-local"
                       required
                       max={dateTimeMax}
@@ -481,11 +578,12 @@ export function TicketFormModal({
                       onChange={(e) => onChange({ fechaCierreHistorica: e.target.value })}
                       className="w-full"
                     />
+                  {errors[historicalClosedAtId] && <p id={historicalClosedAtId + '-error'} className="text-xs text-critical">{errors[historicalClosedAtId]}</p>}
                   </div>
                 )}
-                <Field htmlFor={`${historicalClosedAtId}-solution`} label={historicalIsClosed ? 'Solución aplicada (obligatoria)' : 'Comentario histórico (opcional)'}>
+                <Field htmlFor={historicalClosedAtId + '-solution'} error={errors[historicalClosedAtId + '-solution']} errorId={historicalClosedAtId + '-solution-error'} required={historicalIsClosed} label={historicalIsClosed ? 'Solución aplicada' : 'Comentario histórico (opcional)'}>
                 <TextArea
-                  id={`${historicalClosedAtId}-solution`}
+                  id={historicalClosedAtId + '-solution'} {...validationProps(historicalClosedAtId + '-solution')}
                   required={historicalIsClosed}
                   maxLength={8000}
                   value={formData.resolucionHistorica || ''}
@@ -501,9 +599,15 @@ export function TicketFormModal({
           </div>
         )}
 
-        <Button variant="primary" size="cta" className="mt-4" disabled={!canSubmit} type="submit">
-          <Save size={18} /> {submitLabel}
-        </Button>
+        </fieldset>
+        </div>
+        <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-end sm:px-6">
+          <Button onClick={onClose} disabled={isSaving} className="min-h-11">Cancelar</Button>
+          <Button variant="primary" size="md" className="min-h-11" disabled={!canSubmit || isSaving} type="submit">
+            {isSaving ? <LoaderCircle size={18} aria-hidden="true" className="animate-spin" /> : <Save size={18} aria-hidden="true" />}
+            <span role="status">{isSaving ? 'Guardando…' : submitLabel}</span>
+          </Button>
+        </div>
       </form>
     </ModalLayout>
   );

@@ -9,6 +9,7 @@ import { TicketWaitModal } from '../modals/TicketWaitModal';
 import type { TicketWaitReasonValue } from '../../../shared/ticket-wait-policy.js';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { Field } from '../ui/Field';
 import { EmptyState } from '../ui/EmptyState';
 import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
@@ -234,6 +235,7 @@ export function TicketsView({
   const pageSizeSelectId = React.useId();
   const [showMoreFilters, setShowMoreFilters] = React.useState(false);
   const moreFiltersId = React.useId();
+  const filtersId = React.useId();
   const activeMoreFiltersCount = [
     ticketSlaFilter !== 'TODOS',
     ticketTechnicianFilter !== 'TODOS',
@@ -244,6 +246,11 @@ export function TicketsView({
     ticketAssetFilter !== 'TODOS',
     ticketDateFrom !== '',
     ticketDateTo !== '',
+  ].filter(Boolean).length;
+
+  const activeFiltersCount = activeMoreFiltersCount + [
+    ticketLifecycleFilter !== 'TODOS', ticketStateFilter !== 'TODOS',
+    ticketPriorityFilter !== 'TODAS', ticketAssignmentFilter !== 'TODOS',
   ].filter(Boolean).length;
 
   const totalTicketPages = Math.max(1, Math.ceil(filteredTickets.length / ticketPageSize));
@@ -317,11 +324,11 @@ export function TicketsView({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6 [&_select]:min-h-11 [&_select]:min-w-0 [&_select]:max-w-full [&_select]:text-base [&_input:not([type=checkbox])]:min-h-11 [&_button]:min-h-11">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <p className="text-xs font-medium tracking-wide text-text-subtle">Operación y seguimiento</p>
-          <h3 className="truncate text-lg font-semibold text-text">Tickets IT</h3>
+          <h3 className="text-2xl font-semibold text-text">Tickets IT</h3>
         </div>
         <Button
           variant="primary"
@@ -358,155 +365,182 @@ export function TicketsView({
       </div>
 
       <div className="rounded-(--radius-card) border border-border bg-surface p-4 shadow-(--shadow-card) sm:p-6">
-        <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(12rem,1fr))]">
-          <Select
-            aria-label="Filtrar por ciclo de vida"
-            value={ticketLifecycleFilter}
-            onChange={(event) => onTicketLifecycleFilterChange(event.target.value as TicketLifecycleFilter)}
-            variant="filter"
-          >
-            <option value="TODOS">Ciclo: todos</option>
-            <option value="ABIERTOS">Solo abiertos</option>
-            <option value="CERRADOS">Solo cerrados</option>
-          </Select>
-          <Select
-            aria-label="Filtrar por estado"
-            value={ticketStateFilter}
-            onChange={(event) => onTicketStateFilterChange(event.target.value)}
-            variant="filter"
-          >
-            <option value="TODOS">Estado: todos</option>
-            {ticketStates.map((state) => (
-              <option key={state} value={state}>{state}</option>
-            ))}
-          </Select>
-          <Select
-            aria-label="Filtrar por prioridad"
-            value={ticketPriorityFilter}
-            onChange={(event) => onTicketPriorityFilterChange(event.target.value)}
-            variant="filter"
-          >
-            <option value="TODAS">Prioridad: todas</option>
-            <option value="MEDIA">Media</option>
-            <option value="ALTA">Alta</option>
-            <option value="CRITICA">Crítica</option>
-          </Select>
-          <Select
-            aria-label="Filtrar por asignación"
-            value={ticketAssignmentFilter}
-            onChange={(event) => onTicketAssignmentFilterChange(event.target.value as TicketAssignmentFilter)}
-            variant="filter"
-          >
-            <option value="TODOS">Asignación: todos</option>
-            <option value="ASIGNADOS">Solo asignados</option>
-            <option value="SIN_ASIGNAR">Sin asignar</option>
-          </Select>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-semibold text-text">Filtrar tickets</h4><span className="text-xs text-text-muted">{activeFiltersCount ? `${activeFiltersCount} filtros activos` : 'Todos los tickets accesibles'}</span></div>
+        <div className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Field htmlFor={filtersId + '-0'} label="Ciclo de vida">
+            <Select id={filtersId + '-0'}
+              aria-label="Filtrar por ciclo de vida"
+              value={ticketLifecycleFilter}
+              onChange={(event) => onTicketLifecycleFilterChange(event.target.value as TicketLifecycleFilter)}
+              variant="filter" className="w-full"
+            >
+              <option value="TODOS">Ciclo: todos</option>
+              <option value="ABIERTOS">Solo abiertos</option>
+              <option value="CERRADOS">Solo cerrados</option>
+            </Select>
+          </Field>
+          <Field htmlFor={filtersId + '-1'} label="Estado">
+            <Select id={filtersId + '-1'}
+              aria-label="Filtrar por estado"
+              value={ticketStateFilter}
+              onChange={(event) => onTicketStateFilterChange(event.target.value)}
+              variant="filter" className="w-full"
+            >
+              <option value="TODOS">Estado: todos</option>
+              {ticketStates.map((state) => (
+                <option key={state} value={state}>{state}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field htmlFor={filtersId + '-2'} label="Prioridad">
+            <Select id={filtersId + '-2'}
+              aria-label="Filtrar por prioridad"
+              value={ticketPriorityFilter}
+              onChange={(event) => onTicketPriorityFilterChange(event.target.value)}
+              variant="filter" className="w-full"
+            >
+              <option value="TODAS">Prioridad: todas</option>
+              <option value="MEDIA">Media</option>
+              <option value="ALTA">Alta</option>
+              <option value="CRITICA">Crítica</option>
+            </Select>
+          </Field>
+          <Field htmlFor={filtersId + '-3'} label="Asignación">
+            <Select id={filtersId + '-3'}
+              aria-label="Filtrar por asignación"
+              value={ticketAssignmentFilter}
+              onChange={(event) => onTicketAssignmentFilterChange(event.target.value as TicketAssignmentFilter)}
+              variant="filter" className="w-full"
+            >
+              <option value="TODOS">Asignación: todos</option>
+              <option value="ASIGNADOS">Solo asignados</option>
+              <option value="SIN_ASIGNAR">Sin asignar</option>
+            </Select>
+          </Field>
           <Button
             aria-expanded={showMoreFilters}
             aria-controls={moreFiltersId}
             onClick={() => setShowMoreFilters((open) => !open)}
           >
             Más filtros{activeMoreFiltersCount > 0 ? ` (${activeMoreFiltersCount})` : ''}
-            {showMoreFilters ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            {showMoreFilters ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
           </Button>
           <Button onClick={() => onApplyTicketFocus('EN_PROCESO')}>
             Ver en proceso
           </Button>
           <Button onClick={onResetFilters}>
-            Limpiar filtros
+            Limpiar filtros{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}
           </Button>
         </div>
         {showMoreFilters && (
-          <div id={moreFiltersId} className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(12rem,1fr))]">
-            <Select
-              aria-label="Filtrar por SLA"
-              value={ticketSlaFilter}
-              onChange={(event) => onTicketSlaFilterChange(event.target.value as TicketSlaFilter)}
-              variant="filter"
-            >
-              <option value="TODOS">SLA: todos</option>
-              <option value="VENCIDO">Solo vencido</option>
-              <option value="EN_TIEMPO">Pendiente en tiempo</option>
-              <option value="CUMPLIDO">Resuelto dentro de SLA</option>
-              <option value="INCUMPLIDO">Resuelto fuera de SLA</option>
-              <option value="NO_EVALUABLE">SLA no evaluable</option>
-            </Select>
-            <Select
-              aria-label="Filtrar por técnico"
-              value={ticketTechnicianFilter}
-              onChange={(event) => onTicketTechnicianFilterChange(event.target.value)}
-              variant="filter"
-            >
-              <option value="TODOS">Técnico: todos</option>
-              <option value="SIN_ASIGNAR">Técnico: sin asignar</option>
-              {technicians
-                .filter((user) => user.rol === 'tecnico' || user.rol === 'admin')
-                .map((user) => <option key={user.id} value={user.id}>{user.nombre}</option>)}
-            </Select>
-            <Select
-              aria-label="Filtrar por sucursal"
-              value={ticketBranchFilter}
-              onChange={(event) => onTicketBranchFilterChange(event.target.value)}
-              variant="filter"
-            >
-              <option value="TODAS">Sucursal: todas</option>
-              {ticketBranches.map((branch) => <option key={branch.code} value={branch.code}>{branch.name}</option>)}
-            </Select>
-            <Select
-              aria-label="Filtrar por área"
-              value={ticketAreaFilter}
-              onChange={(event) => onTicketAreaFilterChange(event.target.value)}
-              variant="filter"
-            >
-              <option value="TODAS">Área: todas</option>
-              {ticketAreas.map((area) => <option key={area.id} value={area.id}>{area.nombre}</option>)}
-            </Select>
-            <Select
-              aria-label="Filtrar por categoría"
-              value={ticketCategoryFilter}
-              onChange={(event) => onTicketCategoryFilterChange(event.target.value)}
-              variant="filter"
-            >
-              <option value="TODAS">Categoría: todas</option>
-              {ticketCategories
-                .filter((category) => ticketAreaFilter === 'TODAS' || category.areaId === ticketAreaFilter)
-                .map((category) => <option key={category.id} value={category.id}>{category.nombre}</option>)}
-            </Select>
-            <Select
-              aria-label="Filtrar por solicitante"
-              value={ticketRequesterFilter}
-              onChange={(event) => onTicketRequesterFilterChange(event.target.value)}
-              variant="filter"
-            >
-              <option value="TODOS">Solicitante: todos</option>
-              {technicians.map((user) => <option key={user.id} value={user.id}>{user.nombre} ({user.username})</option>)}
-            </Select>
-            <Select
-              aria-label="Filtrar por activo"
-              value={ticketAssetFilter}
-              onChange={(event) => onTicketAssetFilterChange(event.target.value)}
-              variant="filter"
-            >
-              <option value="TODOS">Activo: todos</option>
-              <option value="SIN_ACTIVO">Sin activo</option>
-              {ticketAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.tag} · {asset.tipo}</option>)}
-            </Select>
-            <Input
-              aria-label="Fecha inicial de creación"
-              type="date"
-              variant="filter"
-              value={ticketDateFrom}
-              max={ticketDateTo || undefined}
-              onChange={(event) => onTicketDateFromChange(event.target.value)}
-            />
-            <Input
-              aria-label="Fecha final de creación"
-              type="date"
-              variant="filter"
-              value={ticketDateTo}
-              min={ticketDateFrom || undefined}
-              onChange={(event) => onTicketDateToChange(event.target.value)}
-            />
+          <div id={moreFiltersId} className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-2 xl:grid-cols-3">
+            <Field htmlFor={filtersId + '-4'} label="SLA">
+              <Select id={filtersId + '-4'}
+                aria-label="Filtrar por SLA"
+                value={ticketSlaFilter}
+                onChange={(event) => onTicketSlaFilterChange(event.target.value as TicketSlaFilter)}
+                variant="filter" className="w-full"
+              >
+                <option value="TODOS">SLA: todos</option>
+                <option value="VENCIDO">Solo vencido</option>
+                <option value="EN_TIEMPO">Pendiente en tiempo</option>
+                <option value="CUMPLIDO">Resuelto dentro de SLA</option>
+                <option value="INCUMPLIDO">Resuelto fuera de SLA</option>
+                <option value="NO_EVALUABLE">SLA no evaluable</option>
+              </Select>
+            </Field>
+            <Field htmlFor={filtersId + '-5'} label="Técnico">
+              <Select id={filtersId + '-5'}
+                aria-label="Filtrar por técnico"
+                value={ticketTechnicianFilter}
+                onChange={(event) => onTicketTechnicianFilterChange(event.target.value)}
+                variant="filter" className="w-full"
+              >
+                <option value="TODOS">Técnico: todos</option>
+                <option value="SIN_ASIGNAR">Técnico: sin asignar</option>
+                {technicians
+                  .filter((user) => user.rol === 'tecnico' || user.rol === 'admin')
+                  .map((user) => <option key={user.id} value={user.id}>{user.nombre}</option>)}
+              </Select>
+            </Field>
+            <Field htmlFor={filtersId + '-6'} label="Sucursal">
+              <Select id={filtersId + '-6'}
+                aria-label="Filtrar por sucursal"
+                value={ticketBranchFilter}
+                onChange={(event) => onTicketBranchFilterChange(event.target.value)}
+                variant="filter" className="w-full"
+              >
+                <option value="TODAS">Sucursal: todas</option>
+                {ticketBranches.map((branch) => <option key={branch.code} value={branch.code}>{branch.name}</option>)}
+              </Select>
+            </Field>
+            <Field htmlFor={filtersId + '-7'} label="Área">
+              <Select id={filtersId + '-7'}
+                aria-label="Filtrar por área"
+                value={ticketAreaFilter}
+                onChange={(event) => onTicketAreaFilterChange(event.target.value)}
+                variant="filter" className="w-full"
+              >
+                <option value="TODAS">Área: todas</option>
+                {ticketAreas.map((area) => <option key={area.id} value={area.id}>{area.nombre}</option>)}
+              </Select>
+            </Field>
+            <Field htmlFor={filtersId + '-8'} label="Categoría">
+              <Select id={filtersId + '-8'}
+                aria-label="Filtrar por categoría"
+                value={ticketCategoryFilter}
+                onChange={(event) => onTicketCategoryFilterChange(event.target.value)}
+                variant="filter" className="w-full"
+              >
+                <option value="TODAS">Categoría: todas</option>
+                {ticketCategories
+                  .filter((category) => ticketAreaFilter === 'TODAS' || category.areaId === ticketAreaFilter)
+                  .map((category) => <option key={category.id} value={category.id}>{category.nombre}</option>)}
+              </Select>
+            </Field>
+            <Field htmlFor={filtersId + '-9'} label="Solicitante">
+              <Select id={filtersId + '-9'}
+                aria-label="Filtrar por solicitante"
+                value={ticketRequesterFilter}
+                onChange={(event) => onTicketRequesterFilterChange(event.target.value)}
+                variant="filter" className="w-full"
+              >
+                <option value="TODOS">Solicitante: todos</option>
+                {technicians.map((user) => <option key={user.id} value={user.id}>{user.nombre} ({user.username})</option>)}
+              </Select>
+            </Field>
+            <Field htmlFor={filtersId + '-10'} label="Activo">
+              <Select id={filtersId + '-10'}
+                aria-label="Filtrar por activo"
+                value={ticketAssetFilter}
+                onChange={(event) => onTicketAssetFilterChange(event.target.value)}
+                variant="filter" className="w-full"
+              >
+                <option value="TODOS">Activo: todos</option>
+                <option value="SIN_ACTIVO">Sin activo</option>
+                {ticketAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.tag} · {asset.tipo}</option>)}
+              </Select>
+            </Field>
+            <Field htmlFor={filtersId + '-11'} label="Fecha inicial de creación">
+              <Input id={filtersId + '-11'}
+                aria-label="Fecha inicial de creación"
+                type="date"
+                variant="filter" className="w-full"
+                value={ticketDateFrom}
+                max={ticketDateTo || undefined}
+                onChange={(event) => onTicketDateFromChange(event.target.value)}
+              />
+            </Field>
+            <Field htmlFor={filtersId + '-12'} label="Fecha final de creación">
+              <Input id={filtersId + '-12'}
+                aria-label="Fecha final de creación"
+                type="date"
+                variant="filter" className="w-full"
+                value={ticketDateTo}
+                min={ticketDateFrom || undefined}
+                onChange={(event) => onTicketDateToChange(event.target.value)}
+              />
+            </Field>
           </div>
         )}
         <p className="mt-4 text-xs font-medium text-text-muted tabular-nums" aria-live="polite">
@@ -530,10 +564,10 @@ export function TicketsView({
             key={ticket.id}
             className="space-y-6 rounded-(--radius-card) border border-border bg-surface p-4 shadow-(--shadow-card) sm:p-6"
           >
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+            <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,0.9fr)]">
               <div className="flex min-w-0 items-start gap-4 sm:gap-6">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-(--radius-control) bg-brand-soft text-brand-text sm:h-16 sm:w-16">
-                  <Ticket size={28} />
+                  <Ticket size={28} aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
                   {/* Estado, tipo de atencion y traslado ya se leen (y se editan) en los
@@ -545,7 +579,7 @@ export function TicketsView({
                     <Badge variant={ticket.prioridad}>{ticket.prioridad}</Badge>
                     <Badge variant={getSlaStatus(ticket).label}>{getSlaStatus(ticket).label}</Badge>
                   </div>
-                  <h4 className="break-words text-sm font-semibold text-text">
+                  <h4 className="[overflow-wrap:anywhere] text-base font-semibold text-text">
                     {ticket.activoTag || 'Solicitud de servicio'} | {ticket.descripcion}
                   </h4>
                   <p className="mt-1 text-xs text-text-muted">
@@ -554,32 +588,30 @@ export function TicketsView({
                   </p>
                   {/* En caja normal y no en mayusculas: son datos que se leen, no etiquetas.
                       "Asignado" vive en el selector de la derecha, asi que no se repite. */}
-                  {/* Cada par etiqueta+valor no se parte por dentro: una fecha cortada a la
-                      mitad, o un "p.m." solo en la linea siguiente, cuesta mas de leer que
-                      la linea extra que se ahorra. */}
+                  {/* Los metadatos largos se ajustan también en pantallas pequeñas. */}
                   <p className="mt-2 flex flex-wrap gap-x-3 text-xs font-medium text-text-muted">
-                    <span className="whitespace-nowrap">
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
                       <span className="text-text-subtle">Sucursal</span>{' '}
                       <span className="font-medium text-text-muted">{formatTicketBranchFromCatalog(ticket.sucursal)}</span>
                     </span>
-                    <span className="whitespace-nowrap">
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
                       <span className="text-text-subtle">Solicitó</span>{' '}
                       <span className="font-medium text-text-muted">{ticket.solicitadoPor || 'N/D'}</span>
                       {' '}({formatCargoFromCatalog(ticket.departamento)})
                     </span>
                     {ticket.createdBy && ticket.createdByUserId !== (ticket.requesterUserId ?? ticket.solicitadoPorId) && (
-                      <span className="whitespace-nowrap">
+                      <span className="min-w-0 [overflow-wrap:anywhere]">
                         <span className="text-text-subtle">Registró</span>{' '}
                         <span className="font-medium text-text-muted">{ticket.createdBy}</span>
                       </span>
                     )}
                   </p>
                   <p className="mt-1 flex flex-wrap gap-x-3 text-xs font-medium text-text-muted tabular-nums">
-                    <span className="whitespace-nowrap">
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
                       <span className="text-text-subtle">Creado</span>{' '}
                       <span className="font-medium text-text-muted">{formatDateTimeCompact(ticket.fechaCreacion || ticket.fecha)}</span>
                     </span>
-                    <span className="whitespace-nowrap">
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
                       <span className="text-text-subtle">Límite</span>{' '}
                       <span className="font-medium text-text-muted">{formatDateTimeCompact(ticket.fechaLimite)}</span>
                     </span>
@@ -591,50 +623,55 @@ export function TicketsView({
                   )}
                 </div>
               </div>
-              <div className="flex w-full flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:w-auto">
-                <Select
-                  disabled={!canEdit || ticket.estado === 'Cancelado' || !!ticket.archivo}
-                  value={ticket.estado}
-                  onChange={(event) => {
-                    if (event.target.value === 'Resuelto') setResolutionTicketId(ticket.id);
-                    else if (event.target.value === 'En Espera' && ticket.estado !== 'En Espera') setWaitTicketId(ticket.id);
-                    else onStatusChange(ticket.id, event.target.value as TicketEstado);
-                  }}
-                  variant="filter"
-                >
-                  {ticketStates.filter((state) => state === ticket.estado || ticketTransitionTargets(ticket.estado).some((target) => target === state)).map((state) => (
-                    <option key={state} value={state}>{state}</option>
-                  ))}
-                </Select>
-                <Select
-                  aria-label={`Prioridad del ticket ${ticket.id}`}
-                  disabled={!canEdit || isTicketClosed(ticket) || !!ticket.archivo}
-                  value={ticket.prioridad}
-                  onChange={(event) => onPriorityChange(ticket.id, event.target.value as PrioridadTicket)}
-                  variant="filter"
-                >
-                  <option value="MEDIA">Prioridad media</option>
-                  <option value="ALTA">Prioridad alta</option>
-                  <option value="CRITICA">Prioridad crítica</option>
-                </Select>
-                <Select
-                  disabled={!canEdit || ticket.estado === 'Cerrado' || ticket.estado === 'Cancelado' || !!ticket.archivo}
-                  value={normalizeTicketAttentionType(ticket.atencionTipo) || ''}
-                  onChange={(event) => {
-                    const value = normalizeTicketAttentionType(event.target.value);
-                    if (!value) return;
-                    onAttentionChange(ticket.id, value);
-                  }}
-                  variant="filter" className="sm:min-w-[11rem]"
-                >
-                  <option value="">Sin definir</option>
-                  {ticketAttentionTypes.map((type) => (
-                    <option key={type} value={type}>{formatTicketAttentionType(type)}</option>
-                  ))}
-                </Select>
-                <label htmlFor={`ticket-travel-${ticket.id}`} className="flex min-w-[12rem] items-center justify-between gap-3 rounded-(--radius-control) border border-border bg-surface px-4 py-3">
+              <div className="grid min-w-0 grid-cols-1 items-end gap-3 sm:grid-cols-2">
+                <Field htmlFor={`ticket-0-${ticket.id}`} label="Estado">
+                  <Select id={`ticket-0-${ticket.id}`} aria-label={`Estado del ticket ${ticket.id}`}
+                    disabled={!canEdit || ticket.estado === 'Cancelado' || !!ticket.archivo}
+                    value={ticket.estado}
+                    onChange={(event) => {
+                      if (event.target.value === 'Resuelto') setResolutionTicketId(ticket.id);
+                      else if (event.target.value === 'En Espera' && ticket.estado !== 'En Espera') setWaitTicketId(ticket.id);
+                      else onStatusChange(ticket.id, event.target.value as TicketEstado);
+                    }}
+                    variant="filter" className="w-full"
+                  >
+                    {ticketStates.filter((state) => state === ticket.estado || ticketTransitionTargets(ticket.estado).some((target) => target === state)).map((state) => (
+                      <option key={state} value={state}>{state}</option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field htmlFor={`ticket-1-${ticket.id}`} label="Prioridad">
+                  <Select id={`ticket-1-${ticket.id}`} aria-label={`Prioridad del ticket ${ticket.id}`}
+                    disabled={!canEdit || isTicketClosed(ticket) || !!ticket.archivo}
+                    value={ticket.prioridad}
+                    onChange={(event) => onPriorityChange(ticket.id, event.target.value as PrioridadTicket)}
+                    variant="filter" className="w-full"
+                  >
+                    <option value="MEDIA">Prioridad media</option>
+                    <option value="ALTA">Prioridad alta</option>
+                    <option value="CRITICA">Prioridad crítica</option>
+                  </Select>
+                </Field>
+                <Field htmlFor={`ticket-2-${ticket.id}`} label="Tipo de atención">
+                  <Select id={`ticket-2-${ticket.id}`} aria-label={`Tipo de atención del ticket ${ticket.id}`}
+                    disabled={!canEdit || ticket.estado === 'Cerrado' || ticket.estado === 'Cancelado' || !!ticket.archivo}
+                    value={normalizeTicketAttentionType(ticket.atencionTipo) || ''}
+                    onChange={(event) => {
+                      const value = normalizeTicketAttentionType(event.target.value);
+                      if (!value) return;
+                      onAttentionChange(ticket.id, value);
+                    }}
+                    variant="filter" className="w-full"
+                  >
+                    <option value="">Sin definir</option>
+                    {ticketAttentionTypes.map((type) => (
+                      <option key={type} value={type}>{formatTicketAttentionType(type)}</option>
+                    ))}
+                  </Select>
+                </Field>
+                <label htmlFor={`ticket-travel-${ticket.id}`} className="flex min-w-0 items-center justify-between gap-3 rounded-(--radius-control) border border-border bg-surface px-4 py-3">
                   <span className="text-xs font-semibold text-text-muted">
-                    Se ocupo traslado
+                    Requiere traslado
                   </span>
                   <span className="relative inline-flex h-6 w-11 shrink-0">
                     <Input variant="plain"
@@ -645,23 +682,25 @@ export function TicketsView({
                       onChange={(event) => onTravelChange(ticket.id, event.target.checked)}
                       className="peer sr-only"
                     />
-                    <span className="absolute inset-0 rounded-full bg-border-strong transition-colors peer-checked:bg-ok peer-disabled:opacity-50" />
+                    <span className="absolute inset-0 rounded-full bg-border-strong transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus peer-checked:bg-ok peer-disabled:opacity-50" />
                     <span className="absolute left-1 top-1 h-4 w-4 rounded-full toggle-thumb shadow-sm transition-transform peer-checked:translate-x-5" />
                   </span>
                 </label>
-                <Select
-                  disabled={!canEdit || ticket.estado === 'Cerrado' || ticket.estado === 'Cancelado' || !!ticket.archivo}
-                  value={ticket.asignadoA || ''}
-                  onChange={(event) => onAssigneeChange(ticket.id, event.target.value)}
-                  variant="filter"
-                >
-                  <option value="">Sin asignar</option>
-                  {technicians
-                    .filter((user) => (user.rol === 'tecnico' || user.rol === 'admin') && user.activo !== false)
-                    .map((user) => (
-                      <option key={user.id} value={user.nombre}>{user.nombre}</option>
-                    ))}
-                </Select>
+                <Field htmlFor={`ticket-3-${ticket.id}`} label="Técnico responsable">
+                  <Select id={`ticket-3-${ticket.id}`} aria-label={`Técnico responsable del ticket ${ticket.id}`}
+                    disabled={!canEdit || ticket.estado === 'Cerrado' || ticket.estado === 'Cancelado' || !!ticket.archivo}
+                    value={ticket.asignadoA || ''}
+                    onChange={(event) => onAssigneeChange(ticket.id, event.target.value)}
+                    variant="filter" className="w-full"
+                  >
+                    <option value="">Sin asignar</option>
+                    {technicians
+                      .filter((user) => (user.rol === 'tecnico' || user.rol === 'admin') && user.activo !== false)
+                      .map((user) => (
+                        <option key={user.id} value={user.nombre}>{user.nombre}</option>
+                      ))}
+                  </Select>
+                </Field>
                 {ticket.activoTag && (
                   <Button variant="secondary" size="sm"
                     onClick={() => onViewAsset(ticket.activoTag)}
@@ -681,7 +720,7 @@ export function TicketsView({
                     disabled={!canDeleteTicket(ticket)}
                     onClick={() => onDeleteTicket(ticket.id)}
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={14} aria-hidden="true" />
                     {ticket.archivo ? 'Archivado' : isTicketClosed(ticket) ? 'Archivar' : 'Cancelar'}
                   </Button>
                 )}
@@ -695,14 +734,14 @@ export function TicketsView({
               aria-expanded={isExpanded}
               aria-controls={detailsId}
               onClick={() => toggleTicketDetails(ticket.id)}
-              className="flex w-full items-center justify-between gap-3 rounded-(--radius-control) border border-border bg-surface-sunken px-4 py-3 text-xs font-medium tracking-wide text-text-muted hover:bg-surface-hover"
+              className="flex w-full flex-wrap items-center justify-between gap-3 rounded-(--radius-control) border border-border bg-surface-sunken px-4 py-3 text-xs font-medium tracking-wide text-text-muted hover:bg-surface-hover"
             >
               <span>
-                Adjuntos ({attachmentCount}) | Eventos ({historyCount})
+                Adjuntos ({attachmentCount}) · Eventos ({historyCount})
               </span>
               <span className="flex items-center gap-2">
                 {isExpanded ? 'Ocultar' : 'Ver detalle'}
-                {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                {isExpanded ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
               </span>
             </Button>
 
@@ -762,10 +801,11 @@ export function TicketsView({
       {filteredTickets.length === 0 && (
         <div className="rounded-(--radius-card) border border-border bg-surface p-4 shadow-(--shadow-card) sm:p-6">
           <EmptyState
-            title="Buzón limpio"
-            description="No hay tickets que requieran tu atención con los filtros actuales."
+            title={scopedTicketsCount === 0 ? "Aún no hay tickets" : "Sin coincidencias"}
+            description={scopedTicketsCount === 0 ? "Los tickets que puedas consultar aparecerán aquí." : "Prueba con otros filtros o límpialos para ver los tickets accesibles."}
             icon={<Inbox size={20} />}
           />
+          {activeFiltersCount > 0 && <div className="mt-4 flex justify-center"><Button onClick={onResetFilters}>Limpiar filtros</Button></div>}
         </div>
       )}
 
