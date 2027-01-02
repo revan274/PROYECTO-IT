@@ -277,6 +277,54 @@ describe('App UI flow', () => {
     vi.mocked(compressImage).mockResolvedValue(new Blob(['jpeg'], { type: 'image/jpeg' }));
   });
 
+  test.each(['/dashboard', '/tickets', '/inventory'])('carga inicial y reintento coherentes en %s', async (path) => {
+    const user = { ...ADMIN_USER, rol: 'admin' as const };
+    useAppStore.getState().setStoredSession({ user, token: 'shared-feedback-token', loggedAt: new Date().toISOString() });
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    let attempts = 0;
+    installFetchMock([
+      { method: 'GET', path: '/api/auth/me', response: { user } },
+      { method: 'GET', path: '/api/bootstrap', response: async () => {
+        attempts += 1;
+        if (attempts === 1) { await gate; return createJsonResponse({ error: 'Sin conexión' }, 503); }
+        return buildAdminBootstrap();
+      } },
+    ]);
+    renderApp(path);
+    expect(within(screen.getByRole('main')).getByRole('status').textContent).toContain('Cargando datos');
+    expect(screen.queryByText('Aún no hay activos')).toBeNull();
+    expect(screen.queryByText('Aún no hay tickets')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Prioridades de atención' })).toBeNull();
+    await act(async () => { release(); });
+    await screen.findByText('No se pudieron cargar los datos');
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    await screen.findByRole('heading', { name: path === '/dashboard' ? 'Prioridades de atención' : path === '/tickets' ? 'Tickets IT' : 'Activos IT' }, { timeout: 5000 });
+    expect(attempts).toBe(2);
+    expect(useAppStore.getState().tickets).toHaveLength(2);
+  });
+
+  test('fallo al actualizar mantiene los datos visibles y permite recuperarse', async () => {
+    const user = { ...ADMIN_USER, rol: 'admin' as const };
+    useAppStore.getState().setStoredSession({ user, token: 'retained-feedback-token', loggedAt: new Date().toISOString() });
+    let fail = false;
+    installFetchMock([
+      { method: 'GET', path: '/api/auth/me', response: { user } },
+      { method: 'GET', path: '/api/bootstrap', response: () => fail ? createJsonResponse({ error: 'Sin conexión' }, 503) : buildAdminBootstrap() },
+    ]);
+    renderApp('/tickets');
+    await screen.findByRole('heading', { name: 'Tickets IT' });
+    fail = true;
+    await act(async () => { await useAppStore.getState().refreshAppData?.({ force: true }); });
+    await screen.findByText('No se pudieron actualizar los datos');
+    expect(screen.getByRole('heading', { name: 'Tickets IT' })).toBeTruthy();
+    expect(useAppStore.getState().tickets).toHaveLength(2);
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    await waitFor(() => expect(screen.queryByText('No se pudieron actualizar los datos')).toBeNull());
+    await waitFor(() => expect(useAppStore.getState().backendConnected).toBe(true));
+  });
+
   test.each([false, true])('Gestión de activos sigue la capacidad de bootstrap (%s)', async (available) => {
     // Cargar el módulo antes de medir la interacción; la suite instrumentada compila el chunk en frío.
     if (available) await import('./components/views/ItamView');
@@ -872,8 +920,9 @@ describe('App UI flow', () => {
 
     fireEvent.click(screen.getByRole('link', { name: /^Tickets$/i }));
 
-    await screen.findByText('Tickets IT');
-    expect(await screen.findByText(/Los tickets que puedas consultar aparecerán aquí/i)).toBeTruthy();
+    expect(await screen.findByText('No se pudieron cargar los datos')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+    expect(screen.queryByText(/Los tickets que puedas consultar aparecerán aquí/i)).toBeNull();
     expect(screen.queryByText(/POS-001\s+\|/i)).toBeNull();
   });
 

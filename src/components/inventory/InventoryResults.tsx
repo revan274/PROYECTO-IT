@@ -6,7 +6,7 @@ import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { Panel } from '../ui/Panel';
-import { Select } from '../ui/Select';
+import { Pagination } from '../ui/Pagination';
 
 interface InventoryResultsProps {
   assets: Activo[];
@@ -81,7 +81,6 @@ export function InventoryResults({
   onDelete,
   onReset,
 }: InventoryResultsProps) {
-  const pageSizeId = useId();
   const tableHintId = useId();
   const [pagination, setPagination] = useState({ page: 1, size: 20, key: filterKey });
   const totalPages = Math.max(1, Math.ceil(assets.length / pagination.size));
@@ -117,7 +116,7 @@ export function InventoryResults({
   );
 
   return (
-    <div className="min-w-0 [&_button]:min-h-11">
+    <div className="min-w-0">
       <p
         role="status"
         aria-live="polite"
@@ -137,12 +136,8 @@ export function InventoryResults({
                 : 'Prueba otra búsqueda o limpia los filtros para ver los activos disponibles.'
             }
             icon={<Inbox size={20} aria-hidden="true" />}
+            action={hasActiveFilters ? <Button onClick={onReset}>Limpiar búsqueda y filtros</Button> : undefined}
           />
-          {hasActiveFilters && (
-            <div className="flex justify-center">
-              <Button onClick={onReset}>Limpiar búsqueda y filtros</Button>
-            </div>
-          )}
         </div>
       ) : (
         <>
@@ -277,45 +272,17 @@ export function InventoryResults({
             </div>
             {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
           </div>
-          <nav
-            aria-label="Paginación de inventario"
-            className="flex flex-col gap-4 border-t border-border p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6"
-          >
-            <label htmlFor={pageSizeId} className="flex flex-wrap items-center gap-2 text-sm text-text-muted">
-              Activos por página
-              <Select
-                id={pageSizeId}
-                value={pagination.size}
-                className="min-h-11 text-base"
-                onChange={(event) => setPagination({ page: 1, size: Number(event.target.value), key: filterKey })}
-              >
-                {[20, 50, 100].map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            <p className="text-sm text-text-muted tabular-nums">
-              Página {page} de {totalPages}
-            </p>
-            <div className="flex gap-2">
-              <Button
-                className="flex-1 sm:flex-none"
-                disabled={page <= 1}
-                onClick={() => setPagination({ ...pagination, page: page - 1, key: filterKey })}
-              >
-                Anterior
-              </Button>
-              <Button
-                className="flex-1 sm:flex-none"
-                disabled={page >= totalPages}
-                onClick={() => setPagination({ ...pagination, page: page + 1, key: filterKey })}
-              >
-                Siguiente
-              </Button>
-            </div>
-          </nav>
+          <Pagination
+            label="Paginación de inventario"
+            pageSizeLabel="Activos por página"
+            className="border-t border-border p-4 sm:px-6"
+            page={page}
+            totalPages={totalPages}
+            pageSize={pagination.size}
+            pageSizes={[20, 50, 100]}
+            onPageChange={(next) => setPagination({ ...pagination, page: next, key: filterKey })}
+            onPageSizeChange={(size) => setPagination({ page: 1, size, key: filterKey })}
+          />
         </>
       )}
     </div>

@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes } from 'react';
 
 export type FilterChipTone = 'neutral' | 'critical' | 'warning' | 'brand';
 
-const BASE = 'px-3 py-2 rounded-control text-xs font-medium border transition-colors';
+const BASE = 'min-h-11 min-w-11 px-3 py-2 rounded-control text-sm font-medium border transition-colors';
 
 /** Par activo/inactivo por tono. Todos funcionan sobre superficies claras y oscuras. */
 const TONES: Record<FilterChipTone, { active: string; inactive: string }> = {
