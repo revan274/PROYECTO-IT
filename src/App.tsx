@@ -1122,11 +1122,6 @@ export default function App() {
     setInventorySortDirection('asc');
   }, [inventorySortField, setInventorySortDirection, setInventorySortField]);
 
-  const getInventorySortIndicator = useCallback((field: InventorySortField) => {
-    if (inventorySortField !== field) return '<>';
-    return inventorySortDirection === 'asc' ? '^' : 'v';
-  }, [inventorySortField, inventorySortDirection]);
-
   const {
     localRiskSummary,
     departamentoOptions,
@@ -2291,6 +2286,7 @@ export default function App() {
                   renderLazyView(
                     'Cargando Inventario...',
                     <LazyInventoryView
+                      searchTerm={searchTerm}
                       inventoryImportInputRef={inventoryImportInputRef}
                       handleImportInventory={handleImportInventory}
                       canEdit={canEdit}
@@ -2351,7 +2347,6 @@ export default function App() {
                       duplicateIpEntries={duplicateIpEntries}
                       duplicateMacEntries={duplicateMacEntries}
                       updateInventorySort={updateInventorySort}
-                      getInventorySortIndicator={getInventorySortIndicator}
                       sortedFilteredActivos={sortedFilteredActivos}
                       selectedAsset={selectedAsset}
                       setSelectedAsset={setSelectedAsset}

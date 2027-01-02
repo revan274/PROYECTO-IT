@@ -877,6 +877,33 @@ describe('App UI flow', () => {
     expect(screen.queryByText(/POS-001\s+\|/i)).toBeNull();
   });
 
+  test('Inventario sincroniza búsqueda local y global, combina filtros y recupera resultados', async () => {
+    installFetchMock([
+      { method: 'POST', path: '/api/auth/login', response: { user: ADMIN_USER, token: 'token-inventory-ux', loggedAt: '2027-01-01T10:00:00Z' } },
+      { method: 'GET', path: '/api/bootstrap', response: buildAdminBootstrap() },
+    ]);
+    renderApp();
+    fillLoginForm(ADMIN_USER.username, 'Admin.Ui.123');
+    await screen.findByText('Conectado');
+    fireEvent.click(screen.getByRole('link', { name: /^Inventario$/i }));
+    const inventory = within(await screen.findByRole('region', { name: 'Inventario de activos' }));
+    const search = inventory.getByRole<HTMLInputElement>('searchbox', { name: 'Buscar activos' });
+    fireEvent.change(search, { target: { value: 'POS-001' } });
+    await waitFor(() => expect(inventory.getByRole('status').textContent).toContain('de 1 resultados'));
+    for (const input of screen.getAllByPlaceholderText('Buscar...')) expect((input as HTMLInputElement).value).toBe('POS-001');
+    fireEvent.change(inventory.getByLabelText('Estado'), { target: { value: 'Falla' } });
+    expect(await inventory.findByText('Sin coincidencias')).toBeTruthy();
+    fireEvent.click(inventory.getByRole('button', { name: 'Limpiar búsqueda y filtros' }));
+    await waitFor(() => expect(inventory.getByRole('status').textContent).toContain('de 2 resultados'));
+    expect(search.value).toBe('');
+    expect(inventory.getByLabelText<HTMLSelectElement>('Estado').value).toBe('TODOS');
+    fireEvent.change(search, { target: { value: 'BAS' } });
+    await waitFor(() => expect(inventory.getByRole('status').textContent).toContain('de 1 resultados'));
+    fireEvent.click(inventory.getByRole('button', { name: 'Limpiar búsqueda de activos' }));
+    expect(document.activeElement).toBe(search);
+    expect(search.value).toBe('');
+  });
+
   test('rechaza QR locales: solo acepta tokens firmados, tags o series exactos', async () => {
     installFetchMock([
       {
