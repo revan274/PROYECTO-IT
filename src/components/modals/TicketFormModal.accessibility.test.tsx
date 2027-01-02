@@ -1,9 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
+import type { ComponentProps } from 'react';
 import { expect, test, vi } from 'vitest';
-import type { UserRole } from '../../types/app';
+import type { FormDataState, UserRole } from '../../types/app';
 import { TicketFormModal } from './TicketFormModal';
 
-function renderTicketForm(rol: UserRole) {
+function renderTicketForm(rol: UserRole, overrides: Partial<ComponentProps<typeof TicketFormModal>> = {}) {
   return render(
     <TicketFormModal
       isOpen
@@ -29,6 +31,7 @@ function renderTicketForm(rol: UserRole) {
       formatCargoFromCatalog={(value) => value || ''}
       normalizeTicketAttentionType={(value) => value === 'REMOTO' ? 'REMOTO' : null}
       formatTicketAttentionType={(value) => String(value)}
+      {...overrides}
     />,
   );
 }
@@ -48,6 +51,74 @@ test('todos los controles del formulario de ticket tienen nombre accesible', () 
     });
 
   expect(unnamed).toEqual([]);
+});
+
+test('un envío inválido enfoca el resumen y enlaza los errores sin perder datos', async () => {
+  const onSubmit = vi.fn();
+  const { container } = renderTicketForm('admin', {
+    onSubmit,
+    formData: { sucursal: 'TJ01', descripcion: 'La caja no responde' },
+  });
+  fireEvent.submit(container.querySelector('form')!);
+
+  const summary = screen.getByRole('alert');
+  await waitFor(() => expect(document.activeElement).toBe(summary));
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Descripción de la falla' }).value).toBe('La caja no responde');
+  const area = screen.getByLabelText('Área afectada');
+  expect(area.getAttribute('aria-invalid')).toBe('true');
+  expect(document.getElementById(area.getAttribute('aria-describedby')!)?.textContent).toBeTruthy();
+  fireEvent.click(screen.getByRole('link', { name: /Área afectada:/ }));
+  expect(document.activeElement).toBe(area);
+});
+
+test('los errores desaparecen al corregirlos y un servicio se envía sin activo', async () => {
+  const onSubmit = vi.fn((event) => event.preventDefault());
+  function StatefulForm() {
+    const [formData, setFormData] = useState<FormDataState>({
+      tipoSolicitud: 'SOLICITUD_SERVICIO', sucursal: 'TJ01', areaId: 'AREA_CAJA', categoriaId: 'CAT_POS', descripcion: '',
+    });
+    return <TicketFormModal {...baseProps} formData={formData} onChange={(updates) => setFormData((current) => ({ ...current, ...updates }))} />;
+  }
+  const baseProps = {
+    isOpen: true, title: 'Nuevo ticket', submitLabel: 'Guardar ticket', isSaving: false, canSubmit: true, canEdit: false,
+    activeTicketBranches: [{ code: 'TJ01', name: 'Tijuana', activo: true }],
+    ticketAreas: [{ id: 'AREA_CAJA', nombre: 'Caja', activo: true }],
+    ticketCategories: [{ id: 'CAT_POS', areaId: 'AREA_CAJA', nombre: 'POS', activo: true }],
+    ticketAssetOptions: [], selectedIssueArea: 'AREA_CAJA', issueOptionsForSelectedArea: [], selectedTicketAssetContext: null,
+    users: [], sessionUser: { id: 1, nombre: 'Solicitante', username: 'solicitante', rol: 'solicitante' as const },
+    onClose: vi.fn(), onSubmit, formatTicketBranchFromCatalog: (v?: string) => v || '', formatCargoFromCatalog: (v?: string) => v || '',
+    normalizeTicketAttentionType: () => null, formatTicketAttentionType: String,
+  };
+  const { container } = render(<StatefulForm />);
+  fireEvent.submit(container.querySelector('form')!);
+  expect(screen.getByRole('alert')).toBeTruthy();
+  const description = screen.getByLabelText('Descripción de la falla');
+  fireEvent.change(description, { target: { value: 'Necesito acceso al sistema' } });
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  expect(description.getAttribute('aria-invalid')).toBeNull();
+  expect(document.getElementById(description.getAttribute('aria-describedby')!)?.textContent).toContain('Indica qué');
+  fireEvent.submit(container.querySelector('form')!);
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+});
+
+test('el guardado bloquea envío y cierre y anuncia su estado', () => {
+  const onSubmit = vi.fn();
+  renderTicketForm('admin', { isSaving: true, onSubmit });
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Guardando…' }).disabled).toBe(true);
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Cancelar' }).disabled).toBe(true);
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Cerrar Nuevo ticket' }).disabled).toBe(true);
+  expect(screen.getByRole('status').textContent).toBe('Guardando…');
+  expect(screen.getByRole('dialog').querySelector('form')?.getAttribute('aria-busy')).toBe('true');
+});
+
+test.each(['tecnico', 'solicitante', 'consulta'] as const)('el rol %s no recibe registro retroactivo', (rol) => {
+  renderTicketForm(rol);
+  expect(screen.queryByLabelText(/Ticket pasado/)).toBeNull();
+  if (rol === 'solicitante') {
+    expect(screen.queryByLabelText('Técnico responsable')).toBeNull();
+    expect(screen.queryByLabelText('Tipo de atención')).toBeNull();
+  }
 });
 
 test('el solicitante ve el SLA de MEDIA aunque el formulario conserve otra prioridad', () => {
